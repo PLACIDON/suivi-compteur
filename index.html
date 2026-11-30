@@ -46,10 +46,18 @@ nav button{flex:1;max-width:144px;margin:0;background:none;color:var(--mut);bord
 nav button span{display:block;font-size:20px}
 nav button.on{color:var(--acc)}
 .tr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+header select{margin-top:8px;width:100%;padding:8px;border-radius:8px;border:0;font-size:15px;background:#fff;color:#17201c}
+select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--txt);font-size:16px}
+.menu button{display:block;width:100%;text-align:left;background:var(--card);color:var(--txt);border:1px solid var(--line);font-size:16px;padding:14px;margin:0 0 10px}
+.menu button small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+td.l,th.l{text-align:left}
+code{background:var(--acc2);padding:1px 6px;border-radius:5px;font-weight:700}
+.passe{opacity:.5}
 </style>
 </head>
 <body>
-<header><h1>⚡ Suivi Compteur Prépayé</h1><p>Recharges ENEO / SOCADEL — tarif par tranches mensuelles</p></header>
+<header><h1>⚡ Suivi Compteur Prépayé</h1><p>Recharges ENEO / SOCADEL — tarif par tranches mensuelles</p>
+<select id="c-sel" aria-label="Compteur actif"></select></header>
 <main>
 
 <section id="p-accueil" class="on">
@@ -110,7 +118,84 @@ nav button.on{color:var(--acc)}
   </div>
 </section>
 
+<section id="p-plus">
+  <div class="menu">
+    <button data-p="appareils">🔌 Appareils<small>Estimer la consommation de chaque appareil</small></button>
+    <button data-p="coupures">🚧 Coupures<small>Coupures annoncées dans votre quartier</small></button>
+    <button data-p="codes">🔢 Codes du compteur<small>Recharge, crédit disponible, totaux</small></button>
+    <button data-p="reglages">⚙️ Réglages<small>Compteurs, tarifs, sauvegarde</small></button>
+  </div>
+</section>
+
+<section id="p-appareils">
+  <div class="card"><h2>Ajouter un appareil</h2>
+    <label>Type d'appareil</label><select id="a-cat"></select>
+    <label>Nom</label><input id="a-nom" placeholder="ex. Réfrigérateur du salon">
+    <div class="tr"><div><label>Puissance (watts)</label><input type="number" id="a-w" inputmode="numeric" min="0"></div>
+    <div><label>Nombre</label><input type="number" id="a-n" inputmode="numeric" min="1" value="1"></div></div>
+    <label>Heures d'utilisation par jour</label><input type="number" id="a-h" inputmode="decimal" min="0" max="24" step="0.5" placeholder="ex. 5">
+    <p class="mut">La puissance proposée est une valeur typique. La valeur exacte figure sur l'étiquette de l'appareil (en W) : corrigez-la si besoin. Pour les appareils à thermostat (réfrigérateur, climatiseur, fer), le calcul tient compte du fait qu'ils ne tournent pas en continu.</p>
+    <button id="a-add">Ajouter l'appareil</button>
+  </div>
+  <div class="card"><h2>Mes appareils</h2><div class="scroll"><table id="a-tab"></table></div><p id="a-tot"></p></div>
+</section>
+
+<section id="p-coupures">
+  <div class="card"><h2>Mon quartier</h2>
+    <label>Quartier</label><input id="q-nom" placeholder="ex. Bonamoussadi">
+    <label>Adresse de la page officielle des coupures (facultatif)</label><input id="q-url" type="url" placeholder="https://...">
+    <div class="row"><button id="q-save">Enregistrer</button><a id="q-lien" target="_blank" rel="noopener" hidden><button class="sec" type="button">Ouvrir le programme officiel</button></a></div>
+  </div>
+  <div class="card"><h2>Noter une coupure annoncée</h2>
+    <label>Date</label><input type="date" id="k-date">
+    <div class="tr"><div><label>Début</label><input type="time" id="k-deb"></div><div><label>Fin</label><input type="time" id="k-fin"></div></div>
+    <label>Remarque (facultatif)</label><input id="k-note" placeholder="ex. travaux sur le poste">
+    <button id="k-add">Enregistrer la coupure</button>
+  </div>
+  <div class="card"><h2>Coupures notées</h2><div class="scroll"><table id="k-tab"></table></div>
+    <p class="mut">Une coupure prévue dans les 2 jours est rappelée sur l'écran d'accueil. Le programme n'est pas encore récupéré automatiquement et les alertes par e-mail ou SMS ne sont pas disponibles dans cette version.</p></div>
+</section>
+
+<section id="p-codes">
+  <div class="card"><h2>Codes du boîtier</h2>
+    <p class="mut">Tapez le code puis la touche rouge ↵. La touche bleue ← efface le dernier chiffre.</p>
+    <div class="scroll"><table>
+      <tr><th class="l">Code</th><th class="l">Fonction</th></tr>
+      <tr><td><code>20 chiffres</code></td><td class="l">Recharge : tapez le code de recharge reçu (20 chiffres) puis ↵</td></tr>
+      <tr><td><code>801</code></td><td class="l">Énergie disponible (crédit restant en kWh)</td></tr>
+      <tr><td><code>800</code></td><td class="l">Énergie totale consommée depuis l'installation</td></tr>
+      <tr><td><code>006</code></td><td class="l">Énergie totale rechargée depuis l'installation</td></tr>
+      <tr><td><code>000</code></td><td class="l">Reconnexion manuelle (rétablir le courant après une recharge)</td></tr>
+    </table></div>
+    <p class="mut">Ces quatre codes sont ceux imprimés sur votre boîtier. D'autres codes existent selon le modèle du compteur : ajoutez ci-dessous ceux que vous confirme l'agence.</p>
+  </div>
+  <div class="card"><h2>Acheter une recharge par téléphone</h2>
+    <div class="scroll"><table>
+      <tr><th class="l">Code</th><th class="l">Service</th></tr>
+      <tr><td><code>*126#</code></td><td class="l">MTN Mobile Money, puis le menu de paiement de factures</td></tr>
+      <tr><td><code>#150#</code></td><td class="l">Orange Money, puis le menu de paiement de factures</td></tr>
+    </table></div>
+    <p class="mut">Les menus des opérateurs changent : vérifiez le chemin exact auprès de votre opérateur.</p>
+  </div>
+  <div class="card"><h2>Mes codes</h2>
+    <div class="tr"><div><label>Code</label><input id="o-code" placeholder="ex. 804"></div><div><label>Fonction</label><input id="o-desc" placeholder="ex. numéro du compteur"></div></div>
+    <button id="o-add">Ajouter le code</button>
+    <div class="scroll"><table id="o-tab"></table></div>
+  </div>
+</section>
+
 <section id="p-reglages">
+  <div class="card"><h2>Compteur actif</h2>
+    <label>Nom</label><input id="m-nom" placeholder="ex. Maison">
+    <label>Numéro du compteur (11 à 13 chiffres)</label><input id="m-num" inputmode="numeric" maxlength="13" placeholder="ex. 0123456789012">
+    <div class="row"><button id="m-save">Enregistrer</button><button class="sec" id="m-del" style="color:var(--bad);border-color:var(--bad)">Supprimer ce compteur</button></div>
+  </div>
+  <div class="card"><h2>Ajouter un compteur</h2>
+    <p class="mut">Chaque compteur a ses propres recharges, relevés, appareils, coupures et tarifs. Changez de compteur avec la liste en haut de l'écran.</p>
+    <label>Nom</label><input id="n-nom" placeholder="ex. Boutique">
+    <label>Numéro du compteur (11 à 13 chiffres)</label><input id="n-num" inputmode="numeric" maxlength="13">
+    <button id="n-add">Ajouter le compteur</button>
+  </div>
   <div class="card"><h2>Tarifs par tranche</h2>
     <p class="mut">Vérifiez ces valeurs sur un reçu ou auprès de l'agence. Le cumul repart de zéro chaque 1er du mois.</p>
     <div id="g-tr"></div>
@@ -120,7 +205,7 @@ nav button.on{color:var(--acc)}
   </div>
   <div class="card"><h2>Sauvegarde</h2>
     <p class="mut">Les données restent uniquement sur cet appareil. Exportez-les régulièrement.</p>
-    <div class="row"><button class="sec" id="g-exp">Exporter</button><button class="sec" id="g-imp">Importer</button><button class="sec" id="g-clr" style="color:var(--bad);border-color:var(--bad)">Tout effacer</button></div>
+    <div class="row"><button class="sec" id="g-exp">Exporter</button><button class="sec" id="g-imp">Importer</button><button class="sec" id="g-clr" style="color:var(--bad);border-color:var(--bad)">Vider ce compteur</button></div>
     <input type="file" id="g-file" accept="application/json" hidden>
   </div>
 </section>
@@ -131,16 +216,30 @@ nav button.on{color:var(--acc)}
   <button data-p="recharges"><span>💳</span>Recharges</button>
   <button data-p="releves"><span>📟</span>Relevés</button>
   <button data-p="simu"><span>🧮</span>Simulateur</button>
-  <button data-p="reglages"><span>⚙️</span>Réglages</button>
+  <button data-p="plus"><span>☰</span>Plus</button>
 </nav>
 
 <script>
-const CLE = 'suivi-compteur-v1';
+const CLE = 'suivi-compteur-v2', CLE1 = 'suivi-compteur-v1';
 const DEF = () => ({tranches:[{max:110,prix:50},{max:400,prix:79},{max:800,prix:94},{max:null,prix:99}], tva:19.25, seuil:220});
 const COUL = ['var(--t1)','var(--t2)','var(--t3)','var(--t4)'];
-let S = {cfg:DEF(), recharges:[], releves:[]};
-try { const d = JSON.parse(localStorage.getItem(CLE)); if (d && d.cfg) S = d; } catch(e){}
-const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch(e){} };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const nouveauCompteur = (num='', nom='Mon compteur', base={}) => ({id:uid(), num, nom, cfg:DEF(), recharges:[], releves:[], appareils:[], coupures:[], codes:[], quartier:'', url:'', ...base});
+/* Une fiche par compteur : chaque numéro a ses propres données. */
+let DB = {actif:null, compteurs:[]};
+try {
+  const d = JSON.parse(localStorage.getItem(CLE));
+  if (d && Array.isArray(d.compteurs) && d.compteurs.length) DB = d;
+  else { const v1 = JSON.parse(localStorage.getItem(CLE1)); if (v1 && v1.cfg) DB.compteurs.push(nouveauCompteur('', 'Mon compteur', v1)); }
+} catch(e){}
+if (!DB.compteurs.length) DB.compteurs.push(nouveauCompteur());
+DB.compteurs = DB.compteurs.map(c => ({...nouveauCompteur(), ...c}));
+let S = DB.compteurs.find(c => c.id === DB.actif) || DB.compteurs[0];
+DB.actif = S.id;
+const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(DB)); } catch(e){} };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Appareils : [nom, puissance typique en W, part du temps où l'appareil tire réellement du courant] */
+const CAT = [['Ampoule LED',9,1],['Ampoule fluocompacte',15,1],['Ampoule à incandescence',60,1],['Tube néon',36,1],['Ventilateur',60,1],['Télévision LED 32 pouces',50,1],['Télévision LED 55 pouces',110,1],['Décodeur TV',15,1],['Radio / chaîne hi-fi',40,1],['Réfrigérateur',150,0.4],['Congélateur',200,0.4],['Climatiseur 1 CV',900,0.6],['Climatiseur 1,5 CV',1300,0.6],['Fer à repasser',1000,0.5],['Chauffe-eau',1500,1],['Bouilloire électrique',1800,1],['Four à micro-ondes',1000,1],['Plaque électrique',1500,0.7],['Machine à laver',500,1],['Mixeur',400,1],['Sèche-cheveux',1200,1],['Ordinateur portable',60,1],['Ordinateur de bureau',150,1],['Box internet / routeur',12,1],['Chargeur de téléphone',10,1],['Pompe à eau / surpresseur',750,1]];
 const $ = id => document.getElementById(id);
 const f = (n,d=1) => isFinite(n) ? n.toLocaleString('fr-FR',{maximumFractionDigits:d}) : '–';
 const maintenant = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
@@ -245,6 +344,9 @@ function rendre(){
   } else if (S.recharges.length && it > 0) {
     tips.push(['w', `Vous êtes en tranche ${it+1} : chaque kWh acheté maintenant coûte ${f(prixMarginal(cumul))} F, contre ${t1.prix} F à partir du 1er. Rechargez seulement le nécessaire.`]);
   }
+  const auj = maintenant().slice(0,10);
+  S.coupures.filter(k => { const d = (new Date(k.date) - new Date(auj)) / JOUR; return d >= 0 && d <= 2; }).sort((a,b) => a.date.localeCompare(b.date))
+    .forEach(k => tips.unshift(['w', `Coupure annoncée ${k.date === auj ? "aujourd'hui" : 'le ' + new Date(k.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}${k.deb ? ' de ' + esc(k.deb) : ''}${k.fin ? ' à ' + esc(k.fin) : ''}${S.quartier ? ' à ' + esc(S.quartier) : ''}.${k.note ? ' ' + esc(k.note) : ''}`]));
   const ecarts = R.filter(r => r.kwh != null && Math.abs(r.kwh - r.est) / Math.max(r.est,1) > 0.05).length;
   if (ecarts) tips.push(['w', `${ecarts} recharge(s) ont reçu des kWh différents de l'estimation (écart de plus de 5 %). Les tarifs des Réglages sont peut-être à corriger.`]);
   $('d-tips').innerHTML = tips.map(t => `<div class="tip ${t[0]}">${t[1]}</div>`).join('');
@@ -256,7 +358,43 @@ function rendre(){
     (V.length ? V.map(v => `<tr><td>${dateFr(v.dt)}</td><td>${f(v.kwh,2)}</td><td><button class="del" data-del="releves" data-id="${v.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="3" class="mut">Aucun relevé enregistré.</td></tr>');
 
   if ($('s-c').value === '' || $('s-c').dataset.auto === '1') { $('s-c').value = Math.round(cumul*10)/10; $('s-c').dataset.auto = '1'; }
-  simuler(); estimer();
+  simuler(); estimer(); extras(C);
+}
+function extras(C){
+  const A = S.appareils.map(a => ({...a, kwh: a.w * a.f * a.n * a.h * 30 / 1000})).sort((a,b) => b.kwh - a.kwh);
+  const tot = A.reduce((s,a) => s + a.kwh, 0), cout = coutPour(tot,0);
+  $('a-tab').innerHTML = '<tr><th>Appareil</th><th>W</th><th>h/jour</th><th>kWh/mois</th><th>FCFA/mois</th><th></th></tr>' +
+    (A.length ? A.map(a => `<tr><td>${esc(a.nom)}${a.n > 1 ? ' ×' + a.n : ''}</td><td>${f(a.w,0)}</td><td>${f(a.h)}</td><td>${f(a.kwh)}</td><td>${f(cout * a.kwh / tot,0)}</td><td><button class="del" data-del="appareils" data-id="${a.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="6" class="mut">Aucun appareil enregistré.</td></tr>');
+  $('a-tot').innerHTML = tot ? `Total estimé : <b>${f(tot,0)} kWh par mois</b>, soit environ <b>${f(cout,0)} FCFA</b>.` + (C.moy ? ` Vos relevés indiquent ${f(C.moy*30,0)} kWh par mois : ${Math.abs(C.moy*30 - tot) / (C.moy*30) < 0.2 ? 'la liste est cohérente.' : 'ajustez les heures ou complétez la liste.'}` : '') : '';
+
+  $('q-nom').value = S.quartier; $('q-url').value = S.url;
+  const ok = /^https?:\/\//i.test(S.url);
+  $('q-lien').hidden = !ok; if (ok) $('q-lien').href = S.url;
+  const auj = maintenant().slice(0,10), K = [...S.coupures].sort((a,b) => b.date.localeCompare(a.date));
+  $('k-tab').innerHTML = '<tr><th>Date</th><th>Horaire</th><th class="l">Remarque</th><th></th></tr>' +
+    (K.length ? K.map(k => `<tr class="${k.date < auj ? 'passe' : ''}"><td>${new Date(k.date).toLocaleDateString('fr-FR')}</td><td>${esc(k.deb || '?')} – ${esc(k.fin || '?')}</td><td class="l">${esc(k.note)}</td><td><button class="del" data-del="coupures" data-id="${k.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="4" class="mut">Aucune coupure notée.</td></tr>');
+
+  $('o-tab').innerHTML = S.codes.length ? '<tr><th class="l">Code</th><th class="l">Fonction</th><th></th></tr>' + S.codes.map(o => `<tr><td><code>${esc(o.code)}</code></td><td class="l">${esc(o.desc)}</td><td><button class="del" data-del="codes" data-id="${o.id}" title="Supprimer">×</button></td></tr>`).join('') : '';
+}
+function compteurs(){
+  $('c-sel').innerHTML = DB.compteurs.map(c => `<option value="${c.id}" ${c.id === S.id ? 'selected' : ''}>${esc(c.nom)}${c.num ? ' — n° ' + esc(c.num) : ''}</option>`).join('');
+  $('m-nom').value = S.nom; $('m-num').value = S.num;
+}
+function tout(){ compteurs(); reglages(); rendre(); }
+function activer(id){
+  S = DB.compteurs.find(c => c.id === id) || DB.compteurs[0];
+  DB.actif = S.id; sauver(); $('s-c').dataset.auto = '1'; tout();
+}
+const numOk = (num, sauf) => {
+  if (num && !/^\d{11,13}$/.test(num)) { alert('Le numéro de compteur doit comporter 11 à 13 chiffres.'); return false; }
+  if (num && DB.compteurs.some(c => c.num === num && c.id !== sauf)) { alert('Ce numéro de compteur est déjà enregistré.'); return false; }
+  return true;
+};
+function aller(p){
+  document.querySelectorAll('nav button, section').forEach(x => x.classList.remove('on'));
+  $('p-' + p).classList.add('on');
+  (document.querySelector(`nav button[data-p="${p}"]`) || document.querySelector('nav button[data-p="plus"]')).classList.add('on');
+  scrollTo(0,0);
 }
 function estimer(){
   const m = +$('r-m').value, dt = $('r-dt').value || maintenant();
@@ -279,7 +417,48 @@ function reglages(){
 }
 
 /* ---------- Actions ---------- */
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+$('c-sel').onchange = e => activer(e.target.value);
+$('m-save').onclick = () => {
+  const num = $('m-num').value.trim(), nom = $('m-nom').value.trim() || 'Mon compteur';
+  if (!numOk(num, S.id)) return;
+  S.num = num; S.nom = nom; sauver(); compteurs(); alert('Compteur enregistré.');
+};
+$('n-add').onclick = () => {
+  const num = $('n-num').value.trim(), nom = $('n-nom').value.trim() || 'Compteur ' + (DB.compteurs.length + 1);
+  if (!num) return alert('Indiquez le numéro du compteur.');
+  if (!numOk(num)) return;
+  const c = nouveauCompteur(num, nom); DB.compteurs.push(c); $('n-num').value = $('n-nom').value = ''; activer(c.id);
+  alert('Compteur ajouté : il est maintenant le compteur actif.');
+};
+$('m-del').onclick = () => {
+  if (DB.compteurs.length < 2) return alert('Impossible de supprimer le seul compteur. Utilisez « Vider ce compteur ».');
+  if (!confirm(`Supprimer le compteur « ${S.nom} » et toutes ses données ? Cette action est définitive.`)) return;
+  DB.compteurs = DB.compteurs.filter(c => c.id !== S.id); activer(DB.compteurs[0].id);
+};
+$('a-cat').innerHTML = '<option value="">Autre appareil</option>' + CAT.map((c,i) => `<option value="${i}">${c[0]} (${c[1]} W)</option>`).join('');
+$('a-cat').onchange = () => { const c = CAT[$('a-cat').value]; if (c) { $('a-nom').value = c[0]; $('a-w').value = c[1]; } };
+$('a-add').onclick = () => {
+  const c = CAT[$('a-cat').value], nom = $('a-nom').value.trim(), w = +$('a-w').value, n = Math.max(1, Math.round(+$('a-n').value || 1)), h = +$('a-h').value;
+  if (!nom || !(w > 0) || !(h > 0 && h <= 24)) return alert('Indiquez un nom, une puissance et un nombre d\'heures par jour (24 au maximum).');
+  S.appareils.push({id:uid(), nom, w, n, h, f: c ? c[2] : 1}); sauver();
+  $('a-cat').value = $('a-nom').value = $('a-w').value = $('a-h').value = ''; $('a-n').value = 1; rendre();
+};
+$('q-save').onclick = () => {
+  const url = $('q-url').value.trim();
+  if (url && !/^https?:\/\//i.test(url)) return alert('L\'adresse doit commencer par https://');
+  S.quartier = $('q-nom').value.trim(); S.url = url; sauver(); rendre(); alert('Quartier enregistré.');
+};
+$('k-add').onclick = () => {
+  const date = $('k-date').value;
+  if (!date) return alert('Indiquez la date de la coupure.');
+  S.coupures.push({id:uid(), date, deb:$('k-deb').value, fin:$('k-fin').value, note:$('k-note').value.trim()}); sauver();
+  $('k-date').value = $('k-deb').value = $('k-fin').value = $('k-note').value = ''; rendre();
+};
+$('o-add').onclick = () => {
+  const code = $('o-code').value.trim(), desc = $('o-desc').value.trim();
+  if (!code || !desc) return alert('Indiquez le code et sa fonction.');
+  S.codes.push({id:uid(), code, desc}); sauver(); $('o-code').value = $('o-desc').value = ''; rendre();
+};
 $('r-add').onclick = () => {
   const m = +$('r-m').value, k = $('r-k').value === '' ? null : +$('r-k').value, dt = $('r-dt').value;
   if (!dt || !(m > 0) || (k != null && !(k > 0))) return alert('Indiquez une date et un montant valides.');
@@ -295,8 +474,8 @@ $('v-add').onclick = () => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-del]');
   if (b && confirm('Supprimer cette ligne ?')) { S[b.dataset.del] = S[b.dataset.del].filter(x => x.id !== b.dataset.id); sauver(); rendre(); }
-  const n = e.target.closest('nav button');
-  if (n) { document.querySelectorAll('nav button, section').forEach(x => x.classList.remove('on')); n.classList.add('on'); $('p-' + n.dataset.p).classList.add('on'); scrollTo(0,0); }
+  const n = e.target.closest('[data-p]');
+  if (n) aller(n.dataset.p);
 });
 ['r-m','r-dt'].forEach(i => $(i).oninput = estimer);
 ['s-m','s-k'].forEach(i => $(i).oninput = simuler);
@@ -310,22 +489,27 @@ $('g-save').onclick = () => {
 $('g-reset').onclick = () => { if (confirm('Rétablir les tarifs par défaut ?')) { S.cfg = DEF(); sauver(); reglages(); rendre(); } };
 $('g-exp').onclick = () => {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,1)], {type:'application/json'}));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(DB,null,1)], {type:'application/json'}));
   a.download = 'suivi-compteur-' + maintenant().slice(0,10) + '.json'; a.click();
 };
 $('g-imp').onclick = () => $('g-file').click();
 $('g-file').onchange = async e => {
   try {
     const d = JSON.parse(await e.target.files[0].text());
-    if (!d.cfg || !Array.isArray(d.recharges) || !Array.isArray(d.releves)) throw 0;
-    if (confirm('Remplacer les données actuelles par celles du fichier ?')) { S = d; sauver(); reglages(); rendre(); }
+    if (Array.isArray(d.compteurs) && d.compteurs.length && d.compteurs.every(c => c.cfg && Array.isArray(c.recharges) && Array.isArray(c.releves))) {
+      if (!confirm('Remplacer tous les compteurs actuels par ceux du fichier ?')) return;
+      DB = {actif:d.actif, compteurs:d.compteurs.map(c => ({...nouveauCompteur(), ...c}))}; activer(DB.actif);
+    } else if (d.cfg && Array.isArray(d.recharges) && Array.isArray(d.releves)) {
+      const c = nouveauCompteur('', 'Compteur importé', d); DB.compteurs.push(c); activer(c.id);
+      alert('Les données du fichier ont été ajoutées comme nouveau compteur.');
+    } else throw 0;
   } catch(x) { alert('Fichier invalide.'); }
-  e.target.value = '';
+  finally { e.target.value = ''; }
 };
-$('g-clr').onclick = () => { if (confirm('Effacer toutes les recharges et tous les relevés ? Cette action est définitive.')) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
+$('g-clr').onclick = () => { if (confirm(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`)) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-reglages(); rendre();
+tout();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
