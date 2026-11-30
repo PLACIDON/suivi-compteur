@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b6e4f">
+<title>Suivi Compteur Prépayé</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--txt:#17201c;--mut:#62706a;--line:#dde3e0;--acc:#0b6e4f;--acc2:#e7f4ee;--warn:#b45309;--warnbg:#fef3c7;--bad:#b91c1c;--t1:#16a34a;--t2:#d97706;--t3:#dc2626;--t4:#7f1d1d}
+@media (prefers-color-scheme:dark){:root{--bg:#101513;--card:#1a211e;--txt:#e8eeeb;--mut:#9aa8a1;--line:#2c3632;--acc:#34d399;--acc2:#12342a;--warn:#fbbf24;--warnbg:#3a2e0b;--bad:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,Segoe UI,Roboto,sans-serif;padding-bottom:76px}
+header{background:var(--acc);color:#fff;padding:14px 16px}
+@media (prefers-color-scheme:dark){header{background:#0b3d2e}}
+header h1{margin:0;font-size:18px}
+header p{margin:2px 0 0;font-size:13px;opacity:.85}
+main{max-width:720px;margin:0 auto;padding:12px 16px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:15px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat b{display:block;font-size:24px;line-height:1.15}
+.stat span{font-size:13px;color:var(--mut)}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--txt);font-size:16px}
+button{padding:11px 14px;border:0;border-radius:8px;background:var(--acc);color:#fff;font-size:15px;font-weight:600;cursor:pointer;margin-top:12px}
+@media (prefers-color-scheme:dark){button{color:#06231a}}
+button.sec{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+button.del{background:transparent;color:var(--bad);margin:0;padding:4px 8px;font-size:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;padding:7px 4px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--mut);font-weight:600}
+.scroll{overflow-x:auto}
+.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden;display:flex;margin:6px 0}
+.bar i{display:block;height:100%}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff}
+.tip{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 12px;border-radius:6px;margin-bottom:8px;font-size:14px}
+.tip.w{background:var(--warnbg);border-color:var(--warn)}
+.mut{color:var(--mut);font-size:13px}
+.big{font-size:30px;font-weight:700}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center}
+nav button{flex:1;max-width:144px;margin:0;background:none;color:var(--mut);border-radius:0;font-size:11px;font-weight:600;padding:8px 2px 10px}
+nav button span{display:block;font-size:20px}
+nav button.on{color:var(--acc)}
+.tr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style>
+</head>
+<body>
+<header><h1>⚡ Suivi Compteur Prépayé</h1><p>Recharges ENEO / SOCADEL — tarif par tranches mensuelles</p></header>
+<main>
+
+<section id="p-accueil" class="on">
+  <div class="card"><h2>Ce mois-ci</h2>
+    <div class="grid">
+      <div class="stat"><b id="d-cumul">0</b><span>kWh achetés ce mois</span></div>
+      <div class="stat"><b id="d-depense">0</b><span>FCFA dépensés ce mois</span></div>
+      <div class="stat"><b id="d-prix">–</b><span>prix actuel du prochain kWh</span></div>
+      <div class="stat"><b id="d-moy">–</b><span>prix moyen payé ce mois</span></div>
+    </div>
+    <div class="bar" id="d-bar"></div>
+    <div class="mut" id="d-tranche"></div>
+  </div>
+  <div class="card"><h2>Énergie et consommation</h2>
+    <div class="grid">
+      <div class="stat"><b id="d-dispo">–</b><span>kWh disponibles (estimation)</span></div>
+      <div class="stat"><b id="d-jours">–</b><span>jours restants avant coupure</span></div>
+      <div class="stat"><b id="d-conso">–</b><span>kWh consommés par jour</span></div>
+      <div class="stat"><b id="d-proj">–</b><span>coût mensuel prévu</span></div>
+    </div>
+  </div>
+  <div class="card"><h2>Conseils</h2><div id="d-tips"></div></div>
+</section>
+
+<section id="p-recharges">
+  <div class="card"><h2>Nouvelle recharge</h2>
+    <label>Date et heure</label><input type="datetime-local" id="r-dt">
+    <label>Montant payé (FCFA)</label><input type="number" id="r-m" inputmode="numeric" min="0" placeholder="ex. 10000">
+    <label>kWh reçus (sur le reçu — facultatif mais recommandé)</label><input type="number" id="r-k" inputmode="decimal" min="0" step="0.1" placeholder="ex. 166.9">
+    <div class="mut" id="r-est"></div>
+    <button id="r-add">Enregistrer la recharge</button>
+  </div>
+  <div class="card"><h2>Historique</h2><div class="scroll"><table id="r-tab"></table></div>
+    <p class="mut">« Estimé » = kWh calculés par l'application avec les tarifs des Réglages. Un écart important avec les kWh reçus signifie que les tarifs sont à ajuster.</p></div>
+</section>
+
+<section id="p-releves">
+  <div class="card"><h2>Nouveau relevé</h2>
+    <p class="mut">Sur le boîtier, tapez <b>801</b> puis la touche rouge ↵ : l'écran affiche l'énergie disponible.</p>
+    <label>Date et heure</label><input type="datetime-local" id="v-dt">
+    <label>Énergie disponible (kWh)</label><input type="number" id="v-k" inputmode="decimal" min="0" step="0.01" placeholder="ex. 84.35">
+    <button id="v-add">Enregistrer le relevé</button>
+  </div>
+  <div class="card"><h2>Historique</h2><div class="scroll"><table id="v-tab"></table></div>
+    <p class="mut">Deux relevés au minimum sont nécessaires pour calculer la consommation journalière.</p></div>
+</section>
+
+<section id="p-simu">
+  <div class="card"><h2>Simulateur</h2>
+    <label>Si je recharge (FCFA)</label><input type="number" id="s-m" inputmode="numeric" min="0" value="10000">
+    <label>kWh déjà achetés ce mois</label><input type="number" id="s-c" inputmode="decimal" min="0">
+    <p class="big" id="s-res"></p><div class="mut" id="s-det"></div>
+  </div>
+  <div class="card"><h2>La même somme selon le moment</h2><div class="scroll"><table id="s-tab"></table></div></div>
+  <div class="card"><h2>Combien coûte un besoin en kWh ?</h2>
+    <label>kWh nécessaires sur un mois</label><input type="number" id="s-k" inputmode="decimal" min="0" value="200">
+    <p class="big" id="s-cout"></p>
+  </div>
+</section>
+
+<section id="p-reglages">
+  <div class="card"><h2>Tarifs par tranche</h2>
+    <p class="mut">Vérifiez ces valeurs sur un reçu ou auprès de l'agence. Le cumul repart de zéro chaque 1er du mois.</p>
+    <div id="g-tr"></div>
+    <div class="tr"><div><label>TVA (%)</label><input type="number" id="g-tva" step="0.01"></div>
+    <div><label>TVA au-delà de (kWh/mois)</label><input type="number" id="g-seuil"></div></div>
+    <div class="row"><button id="g-save">Enregistrer</button><button class="sec" id="g-reset">Valeurs par défaut</button></div>
+  </div>
+  <div class="card"><h2>Sauvegarde</h2>
+    <p class="mut">Les données restent uniquement sur cet appareil. Exportez-les régulièrement.</p>
+    <div class="row"><button class="sec" id="g-exp">Exporter</button><button class="sec" id="g-imp">Importer</button><button class="sec" id="g-clr" style="color:var(--bad);border-color:var(--bad)">Tout effacer</button></div>
+    <input type="file" id="g-file" accept="application/json" hidden>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-p="accueil" class="on"><span>🏠</span>Accueil</button>
+  <button data-p="recharges"><span>💳</span>Recharges</button>
+  <button data-p="releves"><span>📟</span>Relevés</button>
+  <button data-p="simu"><span>🧮</span>Simulateur</button>
+  <button data-p="reglages"><span>⚙️</span>Réglages</button>
+</nav>
+
+<script>
+const CLE = 'suivi-compteur-v1';
+const DEF = () => ({tranches:[{max:110,prix:50},{max:400,prix:79},{max:800,prix:94},{max:null,prix:99}], tva:19.25, seuil:220});
+const COUL = ['var(--t1)','var(--t2)','var(--t3)','var(--t4)'];
+let S = {cfg:DEF(), recharges:[], releves:[]};
+try { const d = JSON.parse(localStorage.getItem(CLE)); if (d && d.cfg) S = d; } catch(e){}
+const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch(e){} };
+const $ = id => document.getElementById(id);
+const f = (n,d=1) => isFinite(n) ? n.toLocaleString('fr-FR',{maximumFractionDigits:d}) : '–';
+const maintenant = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+const dateFr = dt => new Date(dt).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+const JOUR = 86400000;
+
+/* ---------- Calcul tarifaire ---------- */
+const iTranche = c => { const i = S.cfg.tranches.findIndex(t => t.max == null || c < t.max); return i < 0 ? S.cfg.tranches.length-1 : i; };
+const prixMarginal = c => S.cfg.tranches[iTranche(c)].prix * (c >= S.cfg.seuil ? 1 + S.cfg.tva/100 : 1);
+const bornes = () => [...new Set([...S.cfg.tranches.map(t => t.max).filter(m => m != null), S.cfg.seuil])].sort((a,b) => a-b);
+function kwhPour(montant, cumul){
+  let k = 0, m = montant, c = cumul;
+  for (let g = 0; g < 20 && m > 1e-9; g++){
+    const p = prixMarginal(c), next = bornes().find(b => b > c + 1e-9);
+    const cap = next == null ? Infinity : next - c;
+    if (m / p <= cap) { k += m / p; break; }
+    k += cap; m -= cap * p; c = next;
+  }
+  return k;
+}
+function coutPour(kwh, cumul){
+  let cout = 0, k = kwh, c = cumul;
+  for (let g = 0; g < 20 && k > 1e-9; g++){
+    const p = prixMarginal(c), next = bornes().find(b => b > c + 1e-9);
+    const cap = next == null ? Infinity : next - c;
+    if (k <= cap) { cout += k * p; break; }
+    cout += cap * p; k -= cap; c = next;
+  }
+  return cout;
+}
+
+/* ---------- Données dérivées ---------- */
+function rechargesCalc(){
+  const cum = {};
+  return [...S.recharges].sort((a,b) => a.dt.localeCompare(b.dt)).map(r => {
+    const mois = r.dt.slice(0,7), avant = cum[mois] || 0;
+    const est = kwhPour(r.montant, avant), kwh = r.kwh != null ? r.kwh : est;
+    cum[mois] = avant + kwh;
+    return {...r, mois, avant, est, kwhEff:kwh, tr:iTranche(avant)};
+  });
+}
+function conso(R){
+  const v = [...S.releves].sort((a,b) => a.dt.localeCompare(b.dt));
+  if (!v.length) return {moy:null, dispo:null};
+  const last = v[v.length-1], tLast = new Date(last.dt).getTime();
+  const rech = (a,b) => R.filter(r => r.dt > a && r.dt <= b).reduce((s,r) => s + r.kwhEff, 0);
+  let moy = null;
+  const w = v.filter(x => tLast - new Date(x.dt).getTime() <= 60*JOUR);
+  if (w.length >= 2){
+    let tot = 0;
+    for (let i = 1; i < w.length; i++) tot += Math.max(0, w[i-1].kwh + rech(w[i-1].dt, w[i].dt) - w[i].kwh);
+    const jours = (tLast - new Date(w[0].dt).getTime()) / JOUR;
+    if (jours >= 0.25) moy = tot / jours;
+  }
+  const depuis = (Date.now() - tLast) / JOUR;
+  const dispo = Math.max(0, last.kwh + rech(last.dt, maintenant()) - (moy || 0) * Math.max(0, depuis));
+  return {moy, dispo, last};
+}
+
+/* ---------- Affichage ---------- */
+function rendre(){
+  const R = rechargesCalc(), mois = maintenant().slice(0,7);
+  const duMois = R.filter(r => r.mois === mois);
+  const cumul = duMois.reduce((s,r) => s + r.kwhEff, 0), dep = duMois.reduce((s,r) => s + r.montant, 0);
+  const T = S.cfg.tranches, it = iTranche(cumul), t1 = T[0];
+
+  $('d-cumul').textContent = f(cumul);
+  $('d-depense').textContent = f(dep,0);
+  $('d-prix').textContent = f(prixMarginal(cumul)) + ' F';
+  $('d-moy').textContent = cumul ? f(dep/cumul) + ' F' : '–';
+  const maxBar = Math.max(T[Math.min(1,T.length-1)].max || 400, cumul * 1.15);
+  let prev = 0, html = '';
+  T.forEach((t,i) => { const haut = Math.min(t.max == null ? Infinity : t.max, cumul); if (haut > prev) html += `<i style="width:${(haut-prev)/maxBar*100}%;background:${COUL[i]}"></i>`; prev = Math.max(prev, haut); });
+  $('d-bar').innerHTML = html;
+  let msg = `Tranche ${it+1} (${T[it].prix} F/kWh)`;
+  if (T[it].max != null) msg += ` — encore ${f(T[it].max - cumul)} kWh avant la tranche suivante`;
+  msg += cumul < S.cfg.seuil ? ` · ${f(S.cfg.seuil - cumul)} kWh avant la TVA` : ' · TVA appliquée';
+  $('d-tranche').textContent = msg;
+
+  const C = conso(R), now = new Date();
+  const jMois = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate() - now.getDate() + 1;
+  $('d-dispo').textContent = C.dispo == null ? '–' : f(C.dispo);
+  $('d-conso').textContent = C.moy == null ? '–' : f(C.moy,2);
+  $('d-jours').textContent = C.moy ? f(C.dispo / C.moy,0) : '–';
+  $('d-proj').textContent = C.moy ? f(coutPour(C.moy*30,0),0) + ' F' : '–';
+
+  const tips = [];
+  if (!S.recharges.length) tips.push(['', 'Commencez par enregistrer vos recharges (onglet Recharges), avec les kWh indiqués sur le reçu.']);
+  if (S.releves.length < 2) tips.push(['', 'Faites un relevé du code 801 de temps en temps (onglet Relevés) : avec deux relevés, l\'application calcule votre consommation par jour et les jours restants.']);
+  if (C.moy){
+    const besoin = C.moy * jMois - C.dispo, cher = prixMarginal(cumul) > t1.prix + 0.01;
+    if (besoin <= 0 && cher) tips.push(['', `Votre énergie disponible suffit jusqu'au 1er (dans ${jMois} j). <b>Ne rechargez pas avant</b> : au 1er, le kWh repasse à ${t1.prix} F au lieu de ${f(prixMarginal(cumul))} F aujourd'hui.`]);
+    else if (besoin <= 0) tips.push(['', `Votre énergie disponible suffit jusqu'à la fin du mois.`]);
+    else {
+      let t = `Pour tenir jusqu'au 1er (dans ${jMois} j), il vous manque environ <b>${f(besoin,0)} kWh</b>, soit <b>${f(Math.ceil(coutPour(besoin,cumul)/100)*100,0)} FCFA</b>.`;
+      if (cher) t += ` N'achetez pas plus : le surplus coûte ${f(prixMarginal(cumul))} F/kWh aujourd'hui contre ${t1.prix} F après le 1er.`;
+      tips.push([cher ? 'w' : '', t]);
+    }
+    const m30 = C.moy * 30;
+    tips.push(['', `À ce rythme, vous consommez environ <b>${f(m30,0)} kWh par mois</b>, soit ${f(coutPour(m30,0),0)} FCFA (prix moyen ${f(coutPour(m30,0)/m30)} F/kWh).` + (m30 > S.cfg.seuil ? ` Vous dépassez le seuil de TVA (${S.cfg.seuil} kWh) : chaque kWh économisé au-delà vous fait gagner ${f(prixMarginal(m30-1))} F.` : '')]);
+    if (C.dispo / C.moy < 3) tips.push(['w', `Attention : il reste moins de 3 jours d'énergie.`]);
+  } else if (S.recharges.length && it > 0) {
+    tips.push(['w', `Vous êtes en tranche ${it+1} : chaque kWh acheté maintenant coûte ${f(prixMarginal(cumul))} F, contre ${t1.prix} F à partir du 1er. Rechargez seulement le nécessaire.`]);
+  }
+  const ecarts = R.filter(r => r.kwh != null && Math.abs(r.kwh - r.est) / Math.max(r.est,1) > 0.05).length;
+  if (ecarts) tips.push(['w', `${ecarts} recharge(s) ont reçu des kWh différents de l'estimation (écart de plus de 5 %). Les tarifs des Réglages sont peut-être à corriger.`]);
+  $('d-tips').innerHTML = tips.map(t => `<div class="tip ${t[0]}">${t[1]}</div>`).join('');
+
+  $('r-tab').innerHTML = '<tr><th>Date</th><th>FCFA</th><th>kWh</th><th>Estimé</th><th>F/kWh</th><th></th></tr>' +
+    (R.length ? [...R].reverse().map(r => `<tr><td>${dateFr(r.dt)}</td><td>${f(r.montant,0)}</td><td>${r.kwh != null ? f(r.kwh) : '–'}</td><td>${f(r.est)}</td><td><span class="pill" style="background:${COUL[Math.min(r.tr,3)]}">${f(r.montant/r.kwhEff)}</span></td><td><button class="del" data-del="recharges" data-id="${r.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="6" class="mut">Aucune recharge enregistrée.</td></tr>');
+  const V = [...S.releves].sort((a,b) => b.dt.localeCompare(a.dt));
+  $('v-tab').innerHTML = '<tr><th>Date</th><th>kWh disponibles</th><th></th></tr>' +
+    (V.length ? V.map(v => `<tr><td>${dateFr(v.dt)}</td><td>${f(v.kwh,2)}</td><td><button class="del" data-del="releves" data-id="${v.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="3" class="mut">Aucun relevé enregistré.</td></tr>');
+
+  if ($('s-c').value === '' || $('s-c').dataset.auto === '1') { $('s-c').value = Math.round(cumul*10)/10; $('s-c').dataset.auto = '1'; }
+  simuler(); estimer();
+}
+function estimer(){
+  const m = +$('r-m').value, dt = $('r-dt').value || maintenant();
+  if (!(m > 0)) { $('r-est').textContent = ''; return; }
+  const avant = rechargesCalc().filter(r => r.mois === dt.slice(0,7) && r.dt < dt).reduce((s,r) => s + r.kwhEff, 0);
+  $('r-est').textContent = `Estimation : ${f(kwhPour(m,avant))} kWh (cumul du mois avant cette recharge : ${f(avant)} kWh)`;
+}
+function simuler(){
+  const m = +$('s-m').value || 0, c = +$('s-c').value || 0, k = kwhPour(m,c);
+  $('s-res').textContent = f(k) + ' kWh';
+  $('s-det').textContent = m > 0 && k > 0 ? `Prix moyen : ${f(m/k)} F/kWh. La même somme en tout début de mois donnerait ${f(kwhPour(m,0))} kWh.` : '';
+  const pts = [...new Set([0, ...bornes(), c])].sort((a,b) => a-b);
+  $('s-tab').innerHTML = '<tr><th>Cumul déjà acheté</th><th>kWh obtenus</th><th>F/kWh</th></tr>' + pts.map(p => { const x = kwhPour(m,p); return `<tr><td>${f(p)} kWh${p === c ? ' (vous)' : ''}</td><td>${f(x)}</td><td>${x ? f(m/x) : '–'}</td></tr>`; }).join('');
+  const b = +$('s-k').value || 0;
+  $('s-cout').textContent = f(coutPour(b,0),0) + ' FCFA';
+}
+function reglages(){
+  $('g-tr').innerHTML = S.cfg.tranches.map((t,i) => `<div class="tr"><div><label>Tranche ${i+1} — jusqu'à (kWh)</label><input type="number" id="g-max${i}" value="${t.max ?? ''}" ${t.max == null ? 'placeholder="au-delà" disabled' : ''}></div><div><label>Prix (FCFA/kWh)</label><input type="number" id="g-prix${i}" step="0.01" value="${t.prix}"></div></div>`).join('');
+  $('g-tva').value = S.cfg.tva; $('g-seuil').value = S.cfg.seuil;
+}
+
+/* ---------- Actions ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+$('r-add').onclick = () => {
+  const m = +$('r-m').value, k = $('r-k').value === '' ? null : +$('r-k').value, dt = $('r-dt').value;
+  if (!dt || !(m > 0) || (k != null && !(k > 0))) return alert('Indiquez une date et un montant valides.');
+  S.recharges.push({id:uid(), dt, montant:m, kwh:k}); sauver();
+  $('r-m').value = $('r-k').value = ''; $('r-dt').value = maintenant(); rendre();
+};
+$('v-add').onclick = () => {
+  const k = $('v-k').value === '' ? NaN : +$('v-k').value, dt = $('v-dt').value;
+  if (!dt || !(k >= 0)) return alert('Indiquez une date et une valeur valides.');
+  S.releves.push({id:uid(), dt, kwh:k}); sauver();
+  $('v-k').value = ''; $('v-dt').value = maintenant(); rendre();
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-del]');
+  if (b && confirm('Supprimer cette ligne ?')) { S[b.dataset.del] = S[b.dataset.del].filter(x => x.id !== b.dataset.id); sauver(); rendre(); }
+  const n = e.target.closest('nav button');
+  if (n) { document.querySelectorAll('nav button, section').forEach(x => x.classList.remove('on')); n.classList.add('on'); $('p-' + n.dataset.p).classList.add('on'); scrollTo(0,0); }
+});
+['r-m','r-dt'].forEach(i => $(i).oninput = estimer);
+['s-m','s-k'].forEach(i => $(i).oninput = simuler);
+$('s-c').oninput = () => { $('s-c').dataset.auto = '0'; simuler(); };
+$('g-save').onclick = () => {
+  const tr = S.cfg.tranches.map((t,i) => ({max: t.max == null ? null : +$('g-max'+i).value, prix: +$('g-prix'+i).value}));
+  const ok = tr.every((t,i) => t.prix > 0 && (t.max == null || (t.max > 0 && (i === 0 || t.max > tr[i-1].max))));
+  if (!ok || !(+$('g-tva').value >= 0) || !(+$('g-seuil').value >= 0)) return alert('Valeurs invalides : les seuils doivent être croissants et les prix positifs.');
+  S.cfg = {tranches:tr, tva:+$('g-tva').value, seuil:+$('g-seuil').value}; sauver(); rendre(); alert('Tarifs enregistrés.');
+};
+$('g-reset').onclick = () => { if (confirm('Rétablir les tarifs par défaut ?')) { S.cfg = DEF(); sauver(); reglages(); rendre(); } };
+$('g-exp').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,1)], {type:'application/json'}));
+  a.download = 'suivi-compteur-' + maintenant().slice(0,10) + '.json'; a.click();
+};
+$('g-imp').onclick = () => $('g-file').click();
+$('g-file').onchange = async e => {
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    if (!d.cfg || !Array.isArray(d.recharges) || !Array.isArray(d.releves)) throw 0;
+    if (confirm('Remplacer les données actuelles par celles du fichier ?')) { S = d; sauver(); reglages(); rendre(); }
+  } catch(x) { alert('Fichier invalide.'); }
+  e.target.value = '';
+};
+$('g-clr').onclick = () => { if (confirm('Effacer toutes les recharges et tous les relevés ? Cette action est définitive.')) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
+
+$('r-dt').value = $('v-dt').value = maintenant();
+reglages(); rendre();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
