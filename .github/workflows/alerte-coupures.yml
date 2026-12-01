@@ -1,0 +1,40 @@
+name: Alerte coupures
+
+# Envoie un e-mail avec le programme officiel des coupures du quartier (script : alerte.mjs).
+# Secrets à créer : QUARTIER, ZONE (facultatif), MAIL_USER, MAIL_PASS, MAIL_TO.
+
+on:
+  schedule:
+    - cron: '0 5 * * *'   # 06 h au Cameroun : programme du jour
+    - cron: '0 17 * * *'  # 18 h au Cameroun : programme du lendemain
+  workflow_dispatch:      # bouton « Run workflow » : envoi d'essai
+
+permissions:
+  contents: read
+
+jobs:
+  alerte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Lire le programme officiel
+        id: prog
+        env:
+          QUARTIER: ${{ secrets.QUARTIER }}
+          ZONE: ${{ secrets.ZONE }}
+          ESSAI: ${{ github.event_name == 'workflow_dispatch' }}
+        run: node alerte.mjs
+      - name: Envoyer l'e-mail
+        if: steps.prog.outputs.envoyer == 'oui'
+        uses: dawidd6/action-send-mail@v24
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USER }}
+          password: ${{ secrets.MAIL_PASS }}
+          subject: ${{ steps.prog.outputs.sujet }}
+          to: ${{ secrets.MAIL_TO }}
+          from: Suivi Compteur <${{ secrets.MAIL_USER }}>
+          body: file://message.txt
