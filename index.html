@@ -78,6 +78,10 @@ button.chip small{font-weight:400;color:var(--mut)}
 .pt{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:5px;border:1px solid rgba(0,0,0,.4)}
 .pt.on{background:#fde047}.pt.prog{background:#f97316}.pt.off{background:#0a0a0a;border-color:#e5e7eb}.pt.inc{background:#9ca3af}
 #k-leg span{display:inline-block;margin:0 12px 4px 0;white-space:nowrap}
+.rep{font-size:7px;fill:var(--mut);pointer-events:none;paint-order:stroke;stroke:var(--acc2);stroke-width:2px}
+.rep.sel{font-size:8.5px;font-weight:700;fill:var(--txt)}
+.amp.pl .verre{stroke-width:.3}
+.amp.pl.sel .verre{stroke-width:1.2}
 button.chip.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 </style>
 <script>
@@ -190,8 +194,9 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <p class="mut" id="k-etat"></p>
     <div id="k-carte"></div>
     <div id="k-leg" class="mut" style="margin-top:8px"><span><i class="pt on"></i>Rien d'annoncé</span><span><i class="pt prog"></i>Coupure programmée en cours</span><span><i class="pt off"></i>Coupure confirmée par les habitants</span><span><i class="pt inc"></i>Information indisponible</span></div>
-    <div id="k-zones" style="margin-top:8px"></div>
     <div id="k-det"></div>
+    <div id="k-zones" style="margin-top:8px"></div>
+    <div id="k-villes" hidden><button data-ville="v:YAOUNDE" style="margin-top:6px">Carte de Yaoundé par quartier</button></div>
     <button class="sec" id="k-maj">Afficher la carte</button>
     <p class="mut">Carte schématique. Une ampoule allumée signifie seulement qu'aucune coupure n'est programmée ni signalée dans la zone : ce n'est pas une garantie de courant.</p>
   </div>
@@ -343,6 +348,7 @@ const EN = LANG === 'en', LOC = EN ? 'en-GB' : 'fr-FR';
 const B = (fr, en) => EN ? en : fr;
 const D = {
   "Carte lumière du Cameroun":"Light map of Cameroon", "Rien d'annoncé":"Nothing announced", "Coupure programmée en cours":"Scheduled outage in progress", "Coupure confirmée par les habitants":"Outage confirmed by residents", "Information indisponible":"Information unavailable", "Carte schématique. Une ampoule allumée signifie seulement qu'aucune coupure n'est programmée ni signalée dans la zone : ce n'est pas une garantie de courant.":"Schematic map. A lit bulb only means that no outage is scheduled or reported in the area: it is not a guarantee of power.",
+  "Carte de Yaoundé par quartier":"Map of Yaoundé by neighbourhood",
   "Affichage":"Display", "Automatique (comme le téléphone)":"Automatic (same as phone)", "Clair":"Light", "Sombre":"Dark",
   "⚡ Suivi Compteur Prépayé":"⚡ Prepaid Meter Tracker", "Recharges ENEO / SOCADEL — tarif par tranches mensuelles":"ENEO / SOCADEL top-ups — monthly tiered tariff", "Compteur actif":"Active meter",
   "Ce mois-ci":"This month", "kWh achetés ce mois":"kWh bought this month", "FCFA dépensés ce mois":"FCFA spent this month", "prix actuel du prochain kWh":"current price of the next kWh", "prix moyen payé ce mois":"average price paid this month",
@@ -686,7 +692,7 @@ const FRONTIERE = [[9.8,2.35],[10,2.17],[11.3,2.17],[13.3,2.17],[14.5,2.15],[15.
 const AMPOULES = [['r:EXTREMENORD',14.4,10.75],['r:NORD',13.6,8.9],['r:ADAMAOUA',13.1,7.05],['r:NORDOUEST',10.2,6.3],['r:OUEST',10.8,5.5],['r:SUDOUEST',9.15,5.1],['r:LITTORAL',10.35,4.75],['v:DOUALA',9.7,4.05],['r:CENTRE',12,4.9],['v:YAOUNDE',11.52,3.87],['r:EST',14.2,3.9],['r:SUD',11.6,2.75]];
 const KX = lon => +((lon - 8.2) * 28).toFixed(1), KY = lat => +((13.4 - lat) * 28).toFixed(1);
 const nomCarte = zone => TR((ZONES.find(z => z[0] === zone) || ['', zone])[1]);
-let carte = {t:null, z:{}, charge:false, sel:null};
+let carte = {t:null, z:{}, charge:false, sel:null, vue:null, lieu:null};
 /* Les données des régions Centre et Littoral contiennent déjà Yaoundé et Douala : on les sépare ici. */
 const dansCarte = (x, zone) => zone[0] === 'v' ? norm(x.ville) === zone.slice(2)
   : zone === 'r:CENTRE' ? norm(x.ville) !== 'YAOUNDE' : zone === 'r:LITTORAL' ? norm(x.ville) !== 'DOUALA' : true;
@@ -699,14 +705,14 @@ async function chargerCarte(force){
   await Promise.all(REG[''].map(async id => { try { regions.set(id, await lireRegion(id)); } catch(e){} }));
   const n = maintenant(), auj = n.slice(0,10), h = n.slice(11,16), z = {};
   await Promise.all(AMPOULES.map(async ([zone]) => {
-    const e = {prog:[], avenir:0, sig:[], err:false};
+    const e = {prog:[], tard:[], avenir:0, sig:[], err:false};
     const d = regions.get(zone === 'v:DOUALA' ? 5 : zone === 'v:YAOUNDE' ? 2 : REG[zone][0]);
     if (!d) e.err = true;
     else {
       const enCours = new Map(), plusTard = new Set();
       d.filter(x => x.date === auj && x.quartier && dansCarte(x, zone)).forEach(x => {
         if (x.deb <= h && (x.fin > h || x.fin <= x.deb)) { if (!enCours.has(x.quartier)) enCours.set(x.quartier, {nom:x.quartier, ville:x.ville, deb:x.deb, fin:x.fin}); }
-        else if (x.deb > h) plusTard.add(x.quartier);
+        else if (x.deb > h && !plusTard.has(x.quartier)) { plusTard.add(x.quartier); e.tard.push({nom:x.quartier, deb:x.deb, fin:x.fin}); }
       });
       e.prog = [...enCours.values()].sort((a,b) => a.nom.localeCompare(b.nom));
       e.avenir = [...plusTard].filter(q => !enCours.has(q)).length;
@@ -727,6 +733,8 @@ function rendreCarte(){
     : pret ? B('Situation à ', 'Situation at ') + carte.t.toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'}) + B('. Touchez une ampoule pour le détail.', '. Tap a bulb for details.')
     : B('La carte lit le programme de tout le pays (environ 1 Mo de données). Elle se chargera ensuite à chaque ouverture.', 'The map reads the schedule for the whole country (about 1 MB of data). It will then load at each opening.');
   $('k-leg').hidden = $('k-zones').hidden = !pret;
+  $('k-villes').hidden = !pret || !!carte.vue;
+  if (pret && carte.vue) return rendreVille();
   const pts = FRONTIERE.map(p => KX(p[0]) + ',' + KY(p[1])).join(' ');
   $('k-carte').innerHTML = `<svg viewBox="0 0 236 336" role="img" aria-label="${B('Carte du Cameroun', 'Map of Cameroon')}"><polygon class="pays" points="${pts}"/>` +
     AMPOULES.map(([zone, lon, lat], i) => {
@@ -758,6 +766,72 @@ $('k-zones').addEventListener('click', choisirCarte);
 $('k-maj').onclick = () => chargerCarte(!!carte.t);
 rendreCarte();
 if (DB.carte) chargerCarte();
+
+const LIEUX_YDE = [["Yaoundé",11.521,3.869],["Carrefour Germaine",11.534,3.871],["Akak",11.558,3.994],["Carrefour Yannick",11.528,3.909],["Dragage",11.52,3.898],["Carrefour Obili",11.492,3.857],["Carrefour Mbankolo",11.491,3.896],["Yoyo Bar",11.485,3.878],["Carrefour Lissouck",11.505,3.872],["Carrefour Accacia",11.489,3.841],["Ngoya 1",11.451,3.962],["Obak",11.452,3.984],["Ngoya II",11.465,3.932],["Carrefour Sous Manguiers",11.555,3.85],["Pont de la Gare",11.525,3.868],["Carrefour Jouvence",11.48,3.828],["Carrefour Belibi",11.54,3.867],["Carrefour Nkol-ewoe",11.535,3.865],["Carrefour Nkondengui",11.537,3.853],["Carrefour Ekounou",11.541,3.844],["Carrefour Zoa Mbassi",11.429,3.967],["Carrefour mission",11.464,3.927],["Nkoabang",11.587,3.864],["Carrefour Nkollo",11.597,3.842],["Chefferie Lada 1",11.589,3.832],["Nkong",11.453,3.969],["Nkol Ngon",11.475,3.917],["Carrefour Noah Muogo",11.567,3.891],["Carrefour Hôtel Le Paradis",11.547,3.9],["Carrefour Eloundou",11.568,3.87],["Carrefour Sorcier",11.53,3.907],["Place Ahmadou Ahidjo",11.521,3.861],["Carrefour Rail Ngousso",11.537,3.908],["Carrefour Hôtel Hintel",11.546,3.903],["Carrefour Tsimi",11.462,3.873],["Zone M",11.489,3.875],["Zone O",11.489,3.876],["Carrefour Intendance",11.521,3.866],["Carrefour du Lycée",11.593,3.978],["Soa",11.593,3.978],["Carrefour Minlo Medjo Pierre",11.593,3.982],["Carrefour de la Gendarmerie",11.593,3.982],["Carrefour Sapeur Mimboman",11.55,3.869],["Carrefour Edimo",11.555,3.857],["Entrée Edimo",11.556,3.859],["Carrefour Anguissa",11.537,3.861],["Dépôt de Bois",11.54,3.832],["Carrefour Amadou",11.534,3.833],["Place de Nkondongo",11.526,3.856],["Mvog-Atangana-Mballa",11.519,3.849],["Place de la Réunification",11.513,3.853],["Place Mvog-Ada",11.527,3.863],["Place Etoa-Meki",11.524,3.882],["Entree foyer Bandjoun",11.524,3.88],["Carrefour Petit Marché ODZA",11.534,3.801],["Binguela",11.405,3.757],["Carrefour Vogt",11.501,3.844],["Carrefour Laboratoire Meka",11.509,3.893],["Rond-point express",11.484,3.836],["Carrefour Kaka",11.484,3.832],["Nkolnyada",11.406,3.99],["Leboudi II",11.446,3.921],["Ayéné",11.519,3.841],["NKolmbong Bethanie",11.543,3.932],["Carrefour Régie",11.523,3.896],["Cité de La Vierge Marie",11.484,3.909],["Complexe Avicole de MVOG-BETSI",11.479,3.864],["Sonel Ngousso",11.55,3.895],["Ancien Stationnement de Douala",11.521,3.859],["Place d'Awae",11.522,3.851],["Carrefour Enyeque",11.479,3.88],["Carrefour Chefferie",11.53,3.926],["Carrefour de La Fraternite",11.53,3.931],["Chefferie Etetak",11.482,3.872],["Chefferie Nnom-Nnam",11.465,3.884],["Chefferie Oyom-Abang",11.477,3.874],["Chefferie Simbok",11.474,3.812],["Chefferie Troisième Degré de Nkolmbong",11.542,3.93],["Chefferie Tsinga Village",11.554,3.934],["Chefferie de Afanoyoa IV",11.452,3.752],["Chefferie de Troisième Degré de Minkoameyos",11.423,3.876],["Chefferie Nsam Efoulan",11.509,3.826],["Chefferie Nsimeyong 3",11.487,3.829],["Mini Cité",11.56,3.84],["Ebot",11.468,3.982],["Léboth",11.412,3.999],["Nkolondom",11.481,3.982],["Place du cinquantenaire",11.594,3.975],["Universite de Dchang Antenne Pédagogique et Scientifique de Nkolbisson",11.456,3.87],["Université de Ngaoundéré Antenne de Nkolbisson",11.456,3.869],["Residence Des Cheminots",11.529,3.879],["Ahala Centre",11.501,3.808],["Akok Ndoe 2",11.459,3.85],["Ekié Chefferie",11.543,3.831],["Elig Mboa",11.477,3.768],["Entrée Lycée",11.541,3.841],["Koweit City",11.524,3.801],["Les Allées d'Odza",11.53,3.78],["Long",11.5,3.846],["Mbenda",11.479,3.829],["Mekoa",11.497,3.837],["Mfoundassi",11.519,3.85],["Montée Esomba",11.521,3.806],["Mvog Ntigui",11.457,3.781],["Nguem Terre Promise",11.542,3.812],["Nguem",11.468,3.78],["Nkol Ezala",11.476,3.8],["Nkol-nzie",11.472,3.844],["Nkolmekou",11.514,3.789],["Nkomkana",11.459,3.843],["Obili",11.497,3.848],["Odon Otoa City",11.544,3.816],["Onambele",11.492,3.789],["Simbok Chefferie",11.473,3.804],["Simbok Petit Village",11.478,3.808],["Tropicana",11.526,3.816],["Abom Plateau",11.568,3.877],["Abom",11.567,3.877],["Akok Ndoe 1",11.47,3.853],["Akok Ndoe",11.457,3.857],["Baaba",11.57,3.879],["Boumnyebel",11.559,3.862],["Camp Sic Messa",11.507,3.872],["Camp Sonel",11.545,3.877],["Carrefour Ceper",11.524,3.874],["Cité Sic Madagascar",11.493,3.881],["Dernier Poteau",11.57,3.864],["Derriere Combattant",11.513,3.878],["Eba",11.476,3.857],["Ekorezok",11.451,3.883],["Emombo 1",11.546,3.865],["Emombo 2",11.549,3.865],["Emombo Chapelle",11.544,3.864],["Kong",11.55,3.879],["Melen 8",11.487,3.854],["Mfandena-maetur",11.541,3.882],["Mimboman 3 Chapelle",11.557,3.859],["Mimboman Beach",11.572,3.867],["Mimboman Château",11.555,3.869],["Mimboman Don Bosco",11.558,3.869],["Mimboman Sapeur",11.551,3.869],["Mimboman Terminus",11.549,3.867],["Mini Ferme",11.493,3.868],["Mission Catholique Mokolo",11.495,3.875],["Montée Lido",11.53,3.869],["Montée Zoé",11.522,3.857],["Mvog Ada Caveau",11.526,3.867],["Ngoa Ekele Château",11.504,3.857],["Nkmassi",11.45,3.874],["Nkol-kak",11.483,3.87],["Nkol-soo",11.466,3.871],["Quartier Fouda",11.529,3.874],["Shakespeare",11.572,3.863],["Vallée de la Mort",11.513,3.857],["Afeme Nord 1",11.466,3.894],["Afeme Nord 2",11.468,3.895],["Dagobert",11.45,3.9],["Lotissement Mbankolo-Auditorium",11.484,3.9],["Nnom-nnam",11.465,3.888],["Oliga Petit Paris",11.479,3.902],["Onana",11.452,3.897],["Camp Sic Nlongkak",11.524,3.892],["Cimetiere de Ngoulmekong",11.57,3.906],["Cité de Mfandena",11.546,3.886],["Ancienne Foire de Tsinga",11.498,3.896],["Mangniers",11.53,3.893],["Mballa V",11.533,3.894],["Mobelengal",11.565,3.89],["Momebelengal",11.568,3.889],["Ngousso Savana",11.551,3.911],["Ngousso-ebama",11.547,3.906],["Ntaba",11.523,3.887],["Ntem-assi",11.54,3.893],["Nylon",11.515,3.885],["Omnisports",11.54,3.887],["Rue Manguiers",11.531,3.897],["Éleveurs",11.557,3.9],["Bilik",11.51,3.931],["Emana Pont",11.52,3.936],["Lotissement de Nyomi",11.517,3.962],["Nkol Nkond 1",11.556,3.928],["Oban Yeye",11.498,3.929],["Paroisse Marie Médiatrice d'Etoudi",11.527,3.921],["Tchad",11.537,3.919],["Carrefour MEEC",11.485,3.87],["Carefour Petit Terrain",11.464,3.879],["carrefour des chefs",11.458,3.839],["Carrefour Essono Bar",11.528,3.797],["Place Charles Atangana",11.52,3.858],["Carrefour Chapelle TKC",11.475,3.838],["Carrefour Golf",11.497,3.897],["Nkolkos",11.406,3.909],["Nkolbisson",11.453,3.875],["Minkoameyos",11.431,3.876],["Ngoya III",11.472,3.922],["Ebolmadzom",11.626,3.876],["Essabak",11.619,3.825],["Ntouessong IV",11.608,3.922],["Assok",11.607,3.827],["Bibong",11.43,3.8],["Ekoumdoum",11.56,3.804],["Eloumden I",11.443,3.813],["Eloumden II",11.438,3.839],["Etoa",11.481,3.775],["Etoud",11.424,3.907],["Lada I",11.596,3.836],["Mbadoumou",11.453,3.791],["Mbalngong",11.468,3.803],["Mebandan",11.525,3.766],["Meyo",11.505,3.781],["Métak",11.441,3.934],["Ndong",11.578,3.787],["Nkolafémé",11.452,3.894],["Nkolndan",11.537,3.755],["Nkolngok",11.56,3.768],["Nkolo",11.572,3.855],["Nkombassi",11.6,3.862],["Nkongoa",11.601,3.809],["Nkoulou",11.572,3.799],["Nomayos I",11.445,3.77],["Nouma",11.43,3.967],["Odza I",11.521,3.799],["Odza II",11.528,3.781],["Ozom II",11.412,3.886],["Vian",11.61,3.77],["Ekombitié",11.524,3.937],["Nkolondon II",11.505,3.948],["Nyom I",11.516,3.938],["Nyom II",11.517,3.971],["Olembé I",11.532,3.956],["Olembé II",11.543,3.961],["Ebemebang",11.625,3.962],["Ebogo I",11.589,3.953],["Ntouessong VI",11.61,3.939],["Ntouessong VII",11.61,3.926],["Mini prix Bastos",11.52,3.893],["Place du Rotary Club",11.516,3.878],["Carrefour sous-préfecture",11.502,3.887],["Carrefour Etoudi",11.524,3.916],["Carrefour éleveur",11.558,3.901],["Place Marc Vivien Foé",11.594,3.982],["Nkolfoulou I",11.571,3.914],["Fin goudron",11.603,3.986],["Carrefour Jamot",11.524,3.899],["Place Eloumdene Prosper",11.595,3.977],["Carrefour Mami Cadeau Okoui",11.553,3.84],["Carrefour EMIA",11.504,3.862],["Place Elig-Essono",11.524,3.872],["Carrefour Nsam",11.508,3.827],["Carrefour Mvog-Abang",11.529,3.809],["Mbankomo",11.402,3.788],["Simbock",11.473,3.821],["Carrefour Fouda",11.529,3.874],["Rond-point Damas",11.489,3.816],["shell Nsimeyong",11.496,3.84],["Carrefour SNH",11.516,3.901],["Carrefour Eldorado",11.528,3.864],["Yégassi",11.47,3.996],["Mintotomo",11.493,3.994],["Nkolessong",11.482,3.964],["Carrefour Warda",11.515,3.872],["Okoui chefferie",11.56,3.843],["Ekong",11.46,3.943],["Leboudi I",11.464,3.931],["Carrefour Elig-Essono",11.524,3.871],["Rue De L'histoire",11.451,3.847],["Rue Des Nobles",11.451,3.845],["Carrefour Messebe",11.447,3.891],["Papa Fianga",11.452,3.883],["Montée Plateau Akok-ndoe Ll",11.459,3.855],["Plage Elig Dzou Engama",11.455,3.861],["Mbombo",11.542,3.893],["Pont De La Laverie",11.542,3.893],["Entré Pont En Fer",11.553,3.901],["Rue Manfred Otto Fouda",11.53,3.869],["Carrefour Oxfort",11.555,3.926],["Carrefour Hysacam",11.561,3.926],["Carrefour De La Chapelle",11.556,3.931],["Rue Ndongo",11.569,3.889],["Carrefour Coden",11.562,3.88],["Carrefour Le Banquier",11.567,3.885],["Zalom",11.619,3.805],["Mendong",11.471,3.836],["Carrefour Essomba",11.548,3.855],["Carrefour de l'Amitié",11.537,3.825],["Carrefour Awaé",11.552,3.83],["Carrefour Bata Nlongkak",11.522,3.889],["Carrefour Messassi",11.518,3.942],["La Rouvraie",11.504,3.862],["Carrefour Nkolbisson",11.454,3.873],["paposy",11.512,3.877],["Kondo-Medzap",11.571,3.756],["Méhandann I",11.55,3.782],["Méhandann II",11.547,3.777],["Méhandann III",11.539,3.772],["Ndjinga",11.549,3.76],["Entrez Fokou",11.597,3.861],["Nsimiayat",11.614,3.805],["Nkolelann",11.614,3.816],["Nzazomo",11.57,3.833],["Lada II",11.581,3.837],["Mvogada",11.529,3.864],["Mfandéna II",11.544,3.888],["Nkol-Etonn",11.518,3.891],["Tongola-Assi",11.524,3.906],["Mbala",11.524,3.893],["Biteng",11.557,3.852],["Nkomo",11.551,3.841],["Carrefour Pakita Mvog-Ada",11.532,3.868],["Santa Barbara",11.537,3.914],["Carrefour Nkomo",11.551,3.841],["Carrefour TKC",11.477,3.841],["Amphithéâtre 1003",11.501,3.856],["Montée Anor",11.508,3.897],["Entrée Soleil",11.581,3.932],["Carrefour WWF",11.51,3.888],["Odza Borne 12",11.537,3.774],["Entrée Église",11.594,3.97],["Petit Marché",11.564,3.906],["Entrée Complexe",11.591,3.956],["Entrée Amity",11.57,3.911],["Oyom Abang",11.47,3.88],["Carrefour Vallée Nlongkak",11.523,3.893],["Razel",11.482,3.878],["Mbansan",11.606,3.893],["Ngona",11.589,3.891],["Pont Mario",11.476,3.824],["J’aime mon pays le Cameroun",11.515,3.866],["Zone de Paix",11.556,3.887],["Mobile Mvog-Ada",11.528,3.864],["Carrefour Tankwa",11.558,3.878],["Montée Science",11.485,3.859],["Carrefour Abbia",11.517,3.869],["Ferme Clara",11.433,3.882],["EBOGO CITY",11.5,3.854],["Entrée Pyramide",11.492,3.84],["Garage Avion",11.54,3.899],["Carrefour Ekoudoum",11.535,3.822],["Carrefour de la Résidence",11.552,3.836],["Carrefour Bonne Fontaine",11.519,3.923],["Poissonnerie",11.561,3.882],["Obobogo Rail",11.495,3.818],["Rue 2.397",11.492,3.885],["Mfoundi",11.493,3.772],["River Ebogo",11.545,3.871],["Rue 5.755",11.513,3.915],["Esplanade de l'Hôtel de Ville",11.517,3.874],["chefferie de groupement Nomayos 1",11.449,3.788],["Rond-point Mendong",11.471,3.831],["Rue Kamwa Max",11.492,3.89],["Méfou",11.501,3.761],["NTOUTMEVOUM",11.591,3.985],["Yaoundé I",11.527,3.915],["Yaoundé III",11.472,3.791],["Yaoundé IV",11.53,3.815],["Yaoundé VI",11.481,3.833],["Cité Verte",11.489,3.875],["Carrière",11.487,3.879],["Madagascar",11.495,3.88],["Mokolo",11.498,3.876],["Grand-Messa",11.509,3.871],["Briqueterie",11.508,3.875],["Tsinga",11.503,3.887],["Oliga",11.496,3.89],["Mbankolo",11.481,3.902],["Messa Angono",11.483,3.888],["Ététak",11.482,3.877],["Melen",11.498,3.865],["Étoug-ébé",11.476,3.852],["Mvog-betsi",11.48,3.863],["Yaoundé VII",11.448,3.875],["Ngoa-Ékélé",11.502,3.856],["Mvolye",11.504,3.844],["Biyem-Assi",11.487,3.84],["Nsimeyong",11.489,3.821],["Ahala",11.497,3.804],["Éfoulan",11.507,3.834],["Obobogo",11.499,3.821],["Nsam",11.509,3.829],["Mvan",11.518,3.823],["Ndamvout",11.52,3.839],["Messame-Ndongo",11.508,3.793],["Odza",11.527,3.799],["Awae",11.55,3.836],["Ékounou",11.532,3.842],["Kondengui",11.541,3.855],["Mimboman",11.554,3.863],["Étam-Bafia",11.526,3.852],["Mvog-Mbi",11.521,3.851],["Nkol-Ndongo",11.533,3.859],["Centre Administratif",11.512,3.856],["Éssos",11.54,3.876],["Nkolmesseng",11.562,3.887],["Yaoundé V",11.547,3.895],["Mfandena",11.541,3.892],["Ngousso",11.55,3.903],["Mvog-Ébanda",11.563,3.9],["Mballa",11.52,3.902],["Centre Commercial",11.52,3.871],["Élig-Éssono",11.523,3.877],["Étoa-Méki",11.527,3.881],["Nlongkak",11.522,3.887],["Élig-Dzoa",11.53,3.89],["Étoudi",11.524,3.916],["Émana",11.519,3.933],["Yaoundé II",11.49,3.907],["Bastos",11.511,3.894],["École de Police",11.511,3.878],["Fébé",11.485,3.924],["Ntoungou",11.499,3.899],["Ekie",11.543,3.831],["Happy",11.53,3.812],["Accacia",11.489,3.841],["Tam-Tam",11.489,3.832],["Coron",11.521,3.847],["Olezoa",11.509,3.848],["Dakar",11.512,3.838],["Sopecam",11.516,3.844],["Golf",11.497,3.897],["Beatitudes",11.493,3.846],["Elig Edzoa",11.53,3.887],["Manguiers",11.555,3.85],["Tongolo",11.527,3.896],["Hotel Du Plateau",11.549,3.879],["Madison",11.544,3.87],["Emombo",11.546,3.865],["Eleveur",11.558,3.901],["Elig Effa",11.498,3.87],["Fouda",11.53,3.874],["Jaco",11.522,3.87],["Maison De La Radio",11.515,3.878],["Marche Central",11.518,3.866],["Rue Ceper",11.517,3.881],["Minkan",11.523,3.767],["Essomba",11.548,3.855],["Sodecao",11.516,3.836],["Brasserie",11.539,3.833],["Nyom",11.516,3.938],["Nkozoa",11.545,3.94],["Ceper",11.522,3.874],["Abbia",11.517,3.869],["Calafatas",11.517,3.872],["Falaise",11.515,3.871],["T Bella",11.518,3.871],["Eloumden",11.438,3.828],["Ngoulmekong",11.46,3.88],["Titi Garage",11.553,3.884],["Pakita",11.532,3.868],["Messassi",11.518,3.942],["Koweit",11.524,3.801],["Mbog Abang",11.53,3.808],["Nkolbong",11.542,3.919],["Olembe",11.523,3.947],["Ebang",11.461,3.863],["Nkolanga",11.559,3.821],["Hopital General",11.541,3.907],["Ebom",11.49,3.81],["Magzi",11.512,3.814],["Ndi Samba",11.522,3.812],["Messa",11.477,3.888],["Hopital Jamot",11.519,3.901],["Jouvence",11.482,3.83],["Sofavin",11.51,3.816],["Acropole",11.522,3.858],["Voirie",11.519,3.856]];
+/* ---------- Carte d'une ville, quartier par quartier ----------
+   Positions : © les contributeurs d'OpenStreetMap (licence ODbL), relevées une fois et rangées ici.
+   Un lieu du programme officiel est placé sur le point qui porte son nom ; les lieux introuvables sont listés sous la carte. */
+const VILLES = {'v:YAOUNDE': {lon:[11.42, 11.63], lat:[3.76, 3.99], lieux:LIEUX_YDE, reperes:['Bastos', 'Éssos', 'Biyem-Assi', 'Nkolbisson', 'Odza', 'Émana', 'Mendong', 'Nkoabang', 'Mimboman', 'Mvan', 'Ngousso', 'Ahala', 'Mokolo']}};
+const motsLieu = s => ' ' + String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim() + ' ';
+/* Indice du point de la carte qui correspond à un nom du programme : nom identique, sinon nom contenu en mots entiers. */
+function situer(V, q){
+  if (!V.idx) { V.idx = new Map(); V.mots = []; V.cache = new Map(); V.lieux.forEach((l, i) => { const n = norm(l[0]); if (!V.idx.has(n)) V.idx.set(n, i); if (n.length >= 4) V.mots.push([motsLieu(l[0]), i]); }); V.mots.sort((a, b) => b[0].length - a[0].length); }
+  if (V.cache.has(q)) return V.cache.get(q);
+  let i = V.idx.get(norm(q));
+  if (i === undefined) { const t = motsLieu(q), m = V.mots.find(x => t.includes(x[0])); i = m ? m[1] : -1; }
+  /* Dernier recours : faute de frappe dans le programme (une ou deux lettres d'écart sur un nom long). */
+  if (i < 0) { const n = norm(q), tol = n.length >= 8 ? 2 : n.length >= 6 ? 1 : 0; if (tol) for (const [k, j] of V.idx) if (Math.abs(k.length - n.length) <= tol && lev(n, k) <= tol) { i = j; break; } }
+  V.cache.set(q, i);
+  return i;
+}
+function rendreVille(){
+  const zone = carte.vue, V = VILLES[zone], e = carte.z[zone] || {prog:[], tard:[], sig:[], err:true};
+  const W = 300, H = 328, X = lon => +((lon - V.lon[0]) / (V.lon[1] - V.lon[0]) * W).toFixed(1), Y = lat => +((V.lat[1] - lat) / (V.lat[1] - V.lat[0]) * H).toFixed(1);
+  const etat = new Map(), hors = [];
+  const noter = (i, cle, v) => { if (!etat.has(i)) etat.set(i, {prog:[], tard:[], sig:[]}); etat.get(i)[cle].push(v); };
+  e.prog.forEach(p => { const i = situer(V, p.nom); i < 0 ? hors.push(p.nom) : noter(i, 'prog', p); });
+  e.tard.forEach(p => { const i = situer(V, p.nom); if (i >= 0) noter(i, 'tard', p); });
+  e.sig.forEach(s => { const i = V.idx.get(s.quartier); if (i !== undefined) noter(i, 'sig', s); });
+  const classe = i => { const s = etat.get(i); return !s ? 'on' : s.sig.some(x => x.coupes >= SEUIL_SIG) ? 'off' : s.prog.length ? 'prog' : 'on'; };
+  const dedans = l => l[1] >= V.lon[0] && l[1] <= V.lon[1] && l[2] >= V.lat[0] && l[2] <= V.lat[1];
+  let points = '', ampoules = '', noms = '';
+  V.lieux.forEach((l, i) => {
+    if (!dedans(l)) return;
+    const c = classe(i), sel = carte.lieu === i ? ' sel' : '', x = X(l[1]), y = Y(l[2]);
+    if (c === 'on') points += `<g class="amp pl on${sel}" data-l="${i}" transform="translate(${x},${y})"><circle class="halo" r="3.6" style="animation-delay:${(i * 0.37 % 1.7).toFixed(2)}s"/><circle class="verre" r="1.6"/><circle r="5" fill="transparent"/></g>`;
+    else ampoules += `<g class="amp ${c}${sel}" data-l="${i}" transform="translate(${x},${y})"><circle class="halo" r="9"/><rect class="culot" x="-2" y="3.6" width="4" height="3.2" rx=".8"/><circle class="verre" r="4.6"/><circle r="9" fill="transparent"/></g>`;
+    if (V.reperes.includes(l[0]) || carte.lieu === i) noms += `<text class="rep${carte.lieu === i ? ' sel' : ''}" x="${x}" y="${y - 7}" text-anchor="middle">${esc(l[0])}</text>`;
+  });
+  $('k-carte').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nomCarte(zone))}"><rect class="pays" x="1" y="1" width="${W - 2}" height="${H - 2}" rx="10"/><text class="rep" x="${W - 12}" y="16" text-anchor="middle">N ↑</text>${points}${ampoules}${noms}</svg>`;
+  const coupes = [...etat.entries()].filter(([i]) => classe(i) !== 'on' && dedans(V.lieux[i])).sort((a, b) => V.lieux[a[0]][0].localeCompare(V.lieux[b[0]][0]));
+  $('k-etat').textContent = nomCarte(zone) + B(' à ', ' at ') + carte.t.toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'}) + B(` : ${coupes.length} lieu(x) en coupure sur la carte. Touchez un point pour le détail.`, `: ${coupes.length} place(s) with an outage on the map. Tap a point for details.`);
+  $('k-zones').innerHTML = `<button class="chip" data-retour="1">← ${B('Carte du Cameroun', 'Map of Cameroon')}</button>` + coupes.map(([i]) => `<button class="chip${carte.lieu === i ? ' sel' : ''}" data-l="${i}"><i class="pt ${classe(i)}"></i>${esc(V.lieux[i][0])}</button>`).join('');
+  let t = '';
+  if (carte.lieu != null && V.lieux[carte.lieu]) {
+    const s = etat.get(carte.lieu) || {prog:[], tard:[], sig:[]}, h = p => esc(p.nom.toUpperCase()) + ' <span class="mut">' + esc(p.deb) + '–' + esc(p.fin) + '</span>';
+    const conf = s.sig.filter(x => x.coupes >= SEUIL_SIG), att = s.sig.filter(x => x.coupes < SEUIL_SIG);
+    t += `<p style="margin:8px 0 6px"><b>${esc(V.lieux[carte.lieu][0])}</b></p>`;
+    if (conf.length) t += `<div class="tip w"><b>${B('Coupure confirmée par les habitants', 'Outage confirmed by residents')}</b> (${conf[0].coupes}).</div>`;
+    if (s.prog.length) t += `<div class="tip w"><b>${B('Coupure programmée en cours', 'Scheduled outage in progress')}</b> : ${s.prog.map(h).join(', ')}.</div>`;
+    if (s.tard.length) t += `<div class="tip">${B("Plus tard aujourd'hui", 'Later today')} : ${s.tard.map(h).join(', ')}.</div>`;
+    if (att.length) t += `<div class="tip">${B(`${att[0].coupes} signalement(s) de coupure, à confirmer.`, `${att[0].coupes} outage report(s), to be confirmed.`)}</div>`;
+    if (!s.prog.length && !s.tard.length && !s.sig.length) t += `<div class="tip">${B("Rien d'annoncé ni signalé pour ce lieu aujourd'hui.", 'Nothing announced or reported for this place today.')}</div>`;
+  }
+  if (e.err) t += `<div class="tip w">${B('Programme officiel indisponible pour cette zone.', 'Official schedule unavailable for this area.')}</div>`;
+  if (hors.length) t += `<p class="mut">${B(`${hors.length} lieu(x) en coupure programmée non situé(s) sur la carte`, `${hors.length} place(s) with a scheduled outage not located on the map`)} : ${hors.slice(0, 40).map(n => esc(n.toUpperCase())).join(', ')}${hors.length > 40 ? '…' : ''}.</p>`;
+  t += `<p class="mut">${B('Positions approximatives', 'Approximate positions')} © OpenStreetMap.</p>`;
+  $('k-det').innerHTML = t;
+}
+function choisirVille(ev){
+  const b = ev.target.closest('[data-l],[data-retour],[data-ville]');
+  if (!b || !carte.t || (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ')) return;
+  if (b.dataset.ville) { carte.vue = b.dataset.ville; carte.lieu = null; }
+  else if (b.dataset.retour) { carte.vue = null; carte.lieu = null; }
+  else { const i = +b.dataset.l; carte.lieu = carte.lieu === i ? null : i; }
+  rendreCarte();
+  if (b.dataset.ville || b.dataset.retour) $('k-carte').closest('.card').scrollIntoView({block:'start'});
+}
+['k-carte', 'k-zones', 'k-det', 'k-villes'].forEach(id => $(id).addEventListener('click', choisirVille));
 
 /* ---------- Affichage ---------- */
 function rendre(){
