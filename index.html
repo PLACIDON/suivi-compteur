@@ -55,10 +55,11 @@ code{background:var(--acc2);padding:1px 6px;border-radius:5px;font-weight:700}
 .passe{opacity:.5}
 button.chip{margin:0 6px 6px 0;padding:6px 11px;border-radius:16px;background:var(--acc2);color:var(--txt);font-size:14px;font-weight:600;border:1px solid var(--line)}
 button.chip small{font-weight:400;color:var(--mut)}
+#b-lang{float:right;margin:0;padding:5px 10px;font-size:13px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5)}
 </style>
 </head>
 <body>
-<header><h1>⚡ Suivi Compteur Prépayé</h1><p>Recharges ENEO / SOCADEL — tarif par tranches mensuelles</p>
+<header><button id="b-lang" aria-label="Langue / Language">EN</button><h1>⚡ Suivi Compteur Prépayé</h1><p>Recharges ENEO / SOCADEL — tarif par tranches mensuelles</p>
 <select id="c-sel" aria-label="Compteur actif"></select></header>
 <main>
 
@@ -175,15 +176,35 @@ button.chip small{font-weight:400;color:var(--mut)}
 <section id="p-codes">
   <div class="card"><h2>Codes du boîtier</h2>
     <p class="mut">Tapez le code puis la touche rouge ↵. La touche bleue ← efface le dernier chiffre.</p>
-    <div class="scroll"><table>
+    <input id="o-filtre" type="search" placeholder="Chercher un code ou un mot, ex. 804 ou recharge" style="margin-bottom:8px">
+    <div class="scroll"><table id="o-liste">
       <tr><th class="l">Code</th><th class="l">Fonction</th></tr>
-      <tr><td><code>20 chiffres</code></td><td class="l">Recharge : tapez le code de recharge reçu (20 chiffres) puis ↵</td></tr>
-      <tr><td><code>801</code></td><td class="l">Énergie disponible (crédit restant en kWh)</td></tr>
-      <tr><td><code>800</code></td><td class="l">Énergie totale consommée depuis l'installation</td></tr>
-      <tr><td><code>006</code></td><td class="l">Énergie totale rechargée depuis l'installation</td></tr>
-      <tr><td><code>000</code></td><td class="l">Reconnexion manuelle (rétablir le courant après une recharge)</td></tr>
+      <tr><td><code>20 chiffres</code></td><td class="l">Recharge : tapez le code reçu par SMS ou inscrit sur le ticket, sans espaces, puis ↵. Tapez ensuite 801 pour vérifier le nouveau solde.</td></tr>
+      <tr><td><code>801</code></td><td class="l">Crédit restant en kWh</td></tr>
+      <tr><td><code>800</code></td><td class="l">Total des kWh consommés depuis le début du comptage</td></tr>
+      <tr><td><code>802 / 803</code></td><td class="l">Date / heure affichées par le compteur</td></tr>
+      <tr><td><code>804</code></td><td class="l">Numéro du compteur : notez les 8 premiers chiffres, puis les 3 suivants lorsqu'ils défilent</td></tr>
+      <tr><td><code>810</code></td><td class="l">Consultation du crédit de secours</td></tr>
+      <tr><td><code>811</code></td><td class="l">Activation du crédit de secours (avance de 10 kWh d'après le guide Eneo)</td></tr>
+      <tr><td><code>812</code></td><td class="l">Arrêt de l'alarme sonore (bip)</td></tr>
+      <tr><td><code>813</code></td><td class="l">Consommation d'hier</td></tr>
+      <tr><td><code>814</code></td><td class="l">Consommation du mois en cours</td></tr>
+      <tr><td><code>815 / 816</code></td><td class="l">Date / heure de la dernière recharge</td></tr>
+      <tr><td><code>817</code></td><td class="l">Montant de la dernière recharge</td></tr>
+      <tr><td><code>819</code></td><td class="l">Nombre de coupures enregistrées</td></tr>
+      <tr><td><code>820 à 825</code></td><td class="l">Consommation des six mois précédents : 820 = mois dernier, 821 = il y a 2 mois, jusqu'à 825 = il y a 6 mois</td></tr>
+      <tr><td><code>830 à 839</code></td><td class="l">Historique des codes de recharge, du plus récent (830) au dixième (839)</td></tr>
+      <tr><td><code>869</code></td><td class="l">Limite de puissance du compteur</td></tr>
+      <tr><td><code>870 / 871 / 872</code></td><td class="l">Tension des phases A / B / C</td></tr>
+      <tr><td><code>006</code></td><td class="l">Énergie totale rechargée depuis l'installation (code imprimé sur le boîtier)</td></tr>
+      <tr><td><code>000</code></td><td class="l">Reconnexion manuelle (code imprimé sur le boîtier)</td></tr>
     </table></div>
-    <p class="mut">Ces quatre codes sont ceux imprimés sur votre boîtier. D'autres codes existent selon le modèle du compteur : ajoutez ci-dessous ceux que vous confirme l'agence.</p>
+    <p class="mut">Codes tirés des guides clients Eneo Cameroun et de l'étiquette du boîtier. Ils peuvent varier selon le modèle du compteur : si un code ne répond pas, vérifiez auprès de l'agence. Le guide est ambigu pour 837 (sixième ou huitième recharge).</p>
+  </div>
+  <div class="card"><h2>En cas de problème</h2>
+    <div class="tip w">Le boîtier affiche FAILED : il ne communique pas avec le compteur. Branchez-le directement sur une prise murale, sans multiprise ni régulateur de tension, puis réessayez 801.</div>
+    <div class="tip">Le boîtier bipe : tapez 812 puis ↵ pour arrêter l'alarme, puis 801 pour vérifier votre crédit.</div>
+    <div class="tip">Crédit épuisé : tapez 810 pour consulter le crédit de secours et 811 pour l'activer.</div>
   </div>
   <div class="card"><h2>Acheter une recharge par téléphone</h2>
     <div class="scroll"><table>
@@ -201,6 +222,9 @@ button.chip small{font-weight:400;color:var(--mut)}
 </section>
 
 <section id="p-reglages">
+  <div class="card"><h2>Langue / Language</h2>
+    <select id="g-lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select>
+  </div>
   <div class="card"><h2>Compteur actif</h2>
     <label>Nom</label><input id="m-nom" placeholder="ex. Maison">
     <label>Numéro du compteur (11 à 13 chiffres)</label><input id="m-num" inputmode="numeric" maxlength="13" placeholder="ex. 0123456789012">
@@ -261,12 +285,81 @@ let S = DB.compteurs.find(c => c.id === DB.actif) || DB.compteurs[0];
 DB.actif = S.id;
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(DB)); } catch(e){} };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- Langue ----------
+   Le français est la langue d'écriture. En anglais : les textes fixes sont remplacés à l'affichage d'après le dictionnaire D,
+   et les phrases contenant des valeurs sont écrites dans les deux langues sur place avec B(fr, en). */
+const LANG = DB.lang === 'en' || DB.lang === 'fr' ? DB.lang : ((navigator.language || 'fr').toLowerCase().startsWith('en') ? 'en' : 'fr');
+const EN = LANG === 'en', LOC = EN ? 'en-GB' : 'fr-FR';
+const B = (fr, en) => EN ? en : fr;
+const D = {
+  "⚡ Suivi Compteur Prépayé":"⚡ Prepaid Meter Tracker", "Recharges ENEO / SOCADEL — tarif par tranches mensuelles":"ENEO / SOCADEL top-ups — monthly tiered tariff", "Compteur actif":"Active meter",
+  "Ce mois-ci":"This month", "kWh achetés ce mois":"kWh bought this month", "FCFA dépensés ce mois":"FCFA spent this month", "prix actuel du prochain kWh":"current price of the next kWh", "prix moyen payé ce mois":"average price paid this month",
+  "Énergie et consommation":"Energy and consumption", "kWh disponibles (estimation)":"kWh available (estimate)", "jours restants avant coupure":"days left before cut-off", "kWh consommés par jour":"kWh used per day", "coût mensuel prévu":"projected monthly cost", "Conseils":"Advice",
+  "Nouvelle recharge":"New top-up", "Date et heure":"Date and time", "Montant payé (FCFA)":"Amount paid (FCFA)", "kWh reçus (sur le reçu — facultatif mais recommandé)":"kWh received (from the receipt — optional but recommended)", "Enregistrer la recharge":"Save top-up", "Historique":"History",
+  "« Estimé » = kWh calculés par l'application avec les tarifs des Réglages. Un écart important avec les kWh reçus signifie que les tarifs sont à ajuster.":"“Estimated” = kWh computed by the app from the tariffs in Settings. A large gap with the kWh received means the tariffs need adjusting.",
+  "Nouveau relevé":"New reading", "Sur le boîtier, tapez":"On the keypad, type", "puis la touche rouge ↵ : l'écran affiche l'énergie disponible.":"then the red ↵ key: the screen shows the available energy.", "Énergie disponible (kWh)":"Available energy (kWh)", "Enregistrer le relevé":"Save reading",
+  "Deux relevés au minimum sont nécessaires pour calculer la consommation journalière.":"At least two readings are needed to compute daily consumption.",
+  "Simulateur":"Simulator", "Si je recharge (FCFA)":"If I top up (FCFA)", "kWh déjà achetés ce mois":"kWh already bought this month", "La même somme selon le moment":"The same amount at different times", "Combien coûte un besoin en kWh ?":"How much does a kWh need cost?", "kWh nécessaires sur un mois":"kWh needed over a month",
+  "🔌 Appareils":"🔌 Appliances", "Estimer la consommation de chaque appareil":"Estimate each appliance's consumption", "🚧 Coupures":"🚧 Outages", "Coupures annoncées dans votre quartier":"Outages announced in your neighbourhood", "🔢 Codes du compteur":"🔢 Meter codes", "Recharge, crédit disponible, totaux":"Top-up, available credit, totals", "⚙️ Réglages":"⚙️ Settings", "Compteurs, tarifs, sauvegarde":"Meters, tariffs, backup",
+  "Ajouter un appareil":"Add an appliance", "Type d'appareil":"Appliance type", "Nom":"Name", "Puissance (watts)":"Power (watts)", "Nombre":"Quantity", "Heures d'utilisation par jour":"Hours of use per day", "Ajouter l'appareil":"Add appliance", "Mes appareils":"My appliances",
+  "La puissance proposée est une valeur typique. La valeur exacte figure sur l'étiquette de l'appareil (en W) : corrigez-la si besoin. Pour les appareils à thermostat (réfrigérateur, climatiseur, fer), le calcul tient compte du fait qu'ils ne tournent pas en continu.":"The suggested power is a typical value. The exact value is on the appliance's label (in W): correct it if needed. For thermostat appliances (fridge, air conditioner, iron), the calculation accounts for the fact that they do not run continuously.",
+  "Rechercher un quartier":"Search a neighbourhood", "Ville ou région":"City or region", "Nom du quartier, ex. Akwa":"Neighbourhood name, e.g. Akwa", "Rechercher":"Search", "Mon quartier":"My neighbourhood", "Quartier":"Neighbourhood", "Adresse de la page officielle des coupures (facultatif)":"Address of the official outage page (optional)", "Enregistrer":"Save", "Ouvrir le programme officiel":"Open the official schedule", "Programme officiel":"Official schedule", "Actualiser":"Refresh",
+  "Source : alert.eneo.cm, recherche sur le nom de votre quartier. Pour un rationnement, la plage horaire indique quand la coupure peut commencer ; elle peut durer plusieurs heures au-delà. Le programme peut changer sans préavis.":"Source: alert.eneo.cm, searched by your neighbourhood name. For load shedding, the time window shows when the outage may start; it can last several hours beyond it. The schedule may change without notice.",
+  "Noter une coupure annoncée":"Record an announced outage", "Début":"Start", "Fin":"End", "Remarque (facultatif)":"Note (optional)", "Enregistrer la coupure":"Save outage", "Coupures notées":"Recorded outages",
+  "Les coupures prévues dans les 2 jours, notées ici ou lues dans le programme officiel, sont rappelées sur l'écran d'accueil à chaque ouverture. Les alertes par e-mail ou SMS ne sont pas disponibles dans cette version.":"Outages planned within 2 days, recorded here or read from the official schedule, are shown on the home screen each time you open the app. E-mail or SMS alerts are not available in this version.",
+  "Codes du boîtier":"Keypad codes", "Tapez le code puis la touche rouge ↵. La touche bleue ← efface le dernier chiffre.":"Type the code then the red ↵ key. The blue ← key deletes the last digit.", "Chercher un code ou un mot, ex. 804 ou recharge":"Search a code or a word, e.g. 804 or top-up", "Fonction":"Function", "20 chiffres":"20 digits",
+  "Recharge : tapez le code reçu par SMS ou inscrit sur le ticket, sans espaces, puis ↵. Tapez ensuite 801 pour vérifier le nouveau solde.":"Top-up: type the code received by SMS or printed on the ticket, without spaces, then ↵. Then type 801 to check the new balance.",
+  "Crédit restant en kWh":"Remaining credit in kWh", "Total des kWh consommés depuis le début du comptage":"Total kWh used since metering began", "Date / heure affichées par le compteur":"Date / time shown by the meter", "Numéro du compteur : notez les 8 premiers chiffres, puis les 3 suivants lorsqu'ils défilent":"Meter number: note the first 8 digits, then the next 3 as they scroll",
+  "Consultation du crédit de secours":"Check the emergency credit", "Activation du crédit de secours (avance de 10 kWh d'après le guide Eneo)":"Activate the emergency credit (10 kWh advance according to the Eneo guide)", "Arrêt de l'alarme sonore (bip)":"Stop the audible alarm (beep)", "Consommation d'hier":"Yesterday's consumption", "Consommation du mois en cours":"Current month's consumption", "Date / heure de la dernière recharge":"Date / time of the last top-up", "Montant de la dernière recharge":"Amount of the last top-up", "Nombre de coupures enregistrées":"Number of recorded power cuts",
+  "820 à 825":"820 to 825", "830 à 839":"830 to 839", "Consommation des six mois précédents : 820 = mois dernier, 821 = il y a 2 mois, jusqu'à 825 = il y a 6 mois":"Consumption of the previous six months: 820 = last month, 821 = 2 months ago, up to 825 = 6 months ago", "Historique des codes de recharge, du plus récent (830) au dixième (839)":"Top-up code history, from the most recent (830) to the tenth (839)", "Limite de puissance du compteur":"Meter power limit", "Tension des phases A / B / C":"Voltage of phases A / B / C",
+  "Énergie totale rechargée depuis l'installation (code imprimé sur le boîtier)":"Total energy topped up since installation (code printed on the keypad)", "Reconnexion manuelle (code imprimé sur le boîtier)":"Manual reconnection (code printed on the keypad)",
+  "Codes tirés des guides clients Eneo Cameroun et de l'étiquette du boîtier. Ils peuvent varier selon le modèle du compteur : si un code ne répond pas, vérifiez auprès de l'agence. Le guide est ambigu pour 837 (sixième ou huitième recharge).":"Codes taken from Eneo Cameroon customer guides and from the keypad label. They may vary with the meter model: if a code does not respond, check with the agency. The guide is ambiguous about 837 (sixth or eighth top-up).",
+  "En cas de problème":"Troubleshooting", "Le boîtier affiche FAILED : il ne communique pas avec le compteur. Branchez-le directement sur une prise murale, sans multiprise ni régulateur de tension, puis réessayez 801.":"The keypad shows FAILED: it is not communicating with the meter. Plug it directly into a wall socket, without a power strip or voltage regulator, then try 801 again.", "Le boîtier bipe : tapez 812 puis ↵ pour arrêter l'alarme, puis 801 pour vérifier votre crédit.":"The keypad beeps: type 812 then ↵ to stop the alarm, then 801 to check your credit.", "Crédit épuisé : tapez 810 pour consulter le crédit de secours et 811 pour l'activer.":"Credit exhausted: type 810 to check the emergency credit and 811 to activate it.",
+  "Acheter une recharge par téléphone":"Buy a top-up by phone", "MTN Mobile Money, puis le menu de paiement de factures":"MTN Mobile Money, then the bill payment menu", "Orange Money, puis le menu de paiement de factures":"Orange Money, then the bill payment menu", "Les menus des opérateurs changent : vérifiez le chemin exact auprès de votre opérateur.":"Operator menus change: check the exact path with your operator.", "Mes codes":"My codes", "Ajouter le code":"Add code",
+  "Numéro du compteur (11 à 13 chiffres)":"Meter number (11 to 13 digits)", "Supprimer ce compteur":"Delete this meter", "Ajouter un compteur":"Add a meter", "Chaque compteur a ses propres recharges, relevés, appareils, coupures et tarifs. Changez de compteur avec la liste en haut de l'écran.":"Each meter has its own top-ups, readings, appliances, outages and tariffs. Switch meters with the list at the top of the screen.", "Ajouter le compteur":"Add meter",
+  "Tarifs par tranche":"Tiered tariffs", "Vérifiez ces valeurs sur un reçu ou auprès de l'agence. Le cumul repart de zéro chaque 1er du mois.":"Check these values against a receipt or with the agency. The running total resets on the 1st of each month.", "Mode de calcul":"Calculation mode", "Tranche atteinte : toute la recharge au prix de la tranche atteinte":"Tier reached: the whole top-up at the price of the tier reached", "Progressif : chaque kWh au prix de sa tranche":"Progressive: each kWh at the price of its own tier", "TVA (%)":"VAT (%)", "TVA à partir de (kWh/mois)":"VAT from (kWh/month)", "Valeurs par défaut":"Default values",
+  "Sauvegarde":"Backup", "Les données restent uniquement sur cet appareil. Exportez-les régulièrement.":"Data stays on this device only. Export it regularly.", "Exporter":"Export", "Importer":"Import", "Vider ce compteur":"Clear this meter",
+  "Accueil":"Home", "Recharges":"Top-ups", "Relevés":"Readings", "Plus":"More",
+  "Estimé":"Estimated", "Aucune recharge enregistrée.":"No top-up recorded.", "Supprimer":"Delete", "kWh disponibles":"kWh available", "Aucun relevé enregistré.":"No reading recorded.", "Cumul déjà acheté":"Already bought", "kWh obtenus":"kWh obtained", "Prix (FCFA/kWh)":"Price (FCFA/kWh)", "au-delà":"beyond",
+  "Appareil":"Appliance", "h/jour":"h/day", "kWh/mois":"kWh/month", "FCFA/mois":"FCFA/month", "Aucun appareil enregistré.":"No appliance recorded.", "Horaire":"Time", "Remarque":"Note", "Aucune coupure notée.":"No outage recorded.", "Lieux":"Places", "Motif":"Reason",
+  "Enregistrez votre quartier ci-dessus pour afficher son programme.":"Save your neighbourhood above to see its schedule.", "Chargement du programme…":"Loading the schedule…", "Programme pas encore chargé.":"Schedule not loaded yet.", "Aucune coupure programmée pour ce quartier. Vérifiez l'orthographe du quartier si cela vous étonne.":"No outage scheduled for this neighbourhood. Check the spelling if this surprises you.",
+  "Tapez le nom de n'importe quel quartier pour voir son programme de coupures, lu en direct sur le site officiel.":"Type any neighbourhood name to see its outage schedule, read live from the official site.", "Recherche en cours…":"Searching…", "Impossible de joindre le site officiel. Vérifiez votre connexion et réessayez.":"Cannot reach the official site. Check your connection and try again.", "Choisir comme mon quartier":"Set as my neighbourhood", "Chargement des suggestions…":"Loading suggestions…", "Aucun lieu ressemblant dans le programme actuel de cette zone.":"No similar place in the current schedule for this area.", "Aucune coupure programmée à venir.":"No upcoming outage scheduled.",
+  "Commencez par enregistrer vos recharges (onglet Recharges), avec les kWh indiqués sur le reçu.":"Start by recording your top-ups (Top-ups tab), with the kWh shown on the receipt.", "Faites un relevé du code 801 de temps en temps (onglet Relevés) : avec deux relevés, l'application calcule votre consommation par jour et les jours restants.":"Take a reading with code 801 from time to time (Readings tab): with two readings, the app computes your daily consumption and the days left.", "Votre énergie disponible suffit jusqu'à la fin du mois.":"Your available energy will last until the end of the month.", "Attention : il reste moins de 3 jours d'énergie.":"Warning: less than 3 days of energy left.",
+  "Tout le pays":"Whole country", "Adamaoua":"Adamawa", "Est":"East", "Extrême-Nord":"Far North", "Nord":"North", "Nord-Ouest":"North-West", "Ouest":"West", "Sud":"South", "Sud-Ouest":"South-West", "Autre appareil":"Other appliance",
+  "Ampoule LED":"LED bulb", "Ampoule fluocompacte":"Compact fluorescent bulb", "Ampoule à incandescence":"Incandescent bulb", "Tube néon":"Fluorescent tube", "Ventilateur":"Fan", "Télévision LED 32 pouces":"32-inch LED TV", "Télévision LED 55 pouces":"55-inch LED TV", "Décodeur TV":"TV decoder", "Radio / chaîne hi-fi":"Radio / hi-fi system", "Réfrigérateur":"Refrigerator", "Congélateur":"Freezer", "Climatiseur 1 CV":"Air conditioner 1 HP", "Climatiseur 1,5 CV":"Air conditioner 1.5 HP", "Fer à repasser":"Iron", "Chauffe-eau":"Water heater", "Bouilloire électrique":"Electric kettle", "Four à micro-ondes":"Microwave oven", "Plaque électrique":"Electric hotplate", "Machine à laver":"Washing machine", "Mixeur":"Blender", "Sèche-cheveux":"Hair dryer", "Ordinateur portable":"Laptop", "Ordinateur de bureau":"Desktop computer", "Box internet / routeur":"Internet box / router", "Chargeur de téléphone":"Phone charger", "Pompe à eau / surpresseur":"Water pump / booster",
+  "Réfrigérateur du salon":"Living-room fridge", "travaux sur le poste":"work on the substation", "numéro du compteur":"meter number", "Maison":"Home", "Boutique":"Shop",
+  "Enregistrez d'abord votre quartier.":"Save your neighbourhood first.", "Le numéro de compteur doit comporter 11 à 13 chiffres.":"The meter number must have 11 to 13 digits.", "Ce numéro de compteur est déjà enregistré.":"This meter number is already registered.", "Tapez au moins 2 lettres du nom du quartier.":"Type at least 2 letters of the neighbourhood name.", "Compteur enregistré.":"Meter saved.", "Indiquez le numéro du compteur.":"Enter the meter number.", "Compteur ajouté : il est maintenant le compteur actif.":"Meter added: it is now the active meter.", "Impossible de supprimer le seul compteur. Utilisez « Vider ce compteur ».":"Cannot delete the only meter. Use “Clear this meter”.",
+  "Indiquez un nom, une puissance et un nombre d'heures par jour (24 au maximum).":"Enter a name, a power and a number of hours per day (24 at most).", "L'adresse doit commencer par https://":"The address must start with https://", "Indiquez la date de la coupure.":"Enter the outage date.", "Indiquez le code et sa fonction.":"Enter the code and its function.", "Indiquez une date et un montant valides.":"Enter a valid date and amount.", "Indiquez une date et une valeur valides.":"Enter a valid date and value.", "Supprimer cette ligne ?":"Delete this line?",
+  "Valeurs invalides : les seuils doivent être croissants et les prix positifs.":"Invalid values: thresholds must increase and prices must be positive.", "Tarifs enregistrés.":"Tariffs saved.", "Rétablir les tarifs par défaut ?":"Restore default tariffs?", "Remplacer tous les compteurs actuels par ceux du fichier ?":"Replace all current meters with those from the file?", "Les données du fichier ont été ajoutées comme nouveau compteur.":"The file data was added as a new meter.", "Fichier invalide.":"Invalid file."
+};
+const cle = s => String(s).replace(/\s+/g, ' ').trim();
+const TR = s => EN ? (D[cle(s)] || s) : s;
+function traduire(n){
+  if (n.nodeType === 3) { const k = cle(n.nodeValue); if (k && D[k]) n.nodeValue = n.nodeValue.replace(/^(\s*)[\s\S]*?(\s*)$/, (m, a, z) => a + D[k] + z); return; }
+  if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
+  for (const a of ['placeholder', 'aria-label', 'title']) {
+    const v = n.getAttribute(a);
+    if (!v) continue;
+    const t = D[v] || (v.startsWith('ex. ') ? 'e.g. ' + (D[v.slice(4)] || v.slice(4)) : null);
+    if (t) n.setAttribute(a, t);
+  }
+  n.childNodes.forEach(traduire);
+}
+if (EN) {
+  document.documentElement.lang = 'en'; document.title = 'Prepaid Meter Tracker';
+  traduire(document.body);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(traduire))).observe(document.body, {childList:true, subtree:true});
+  const a0 = window.alert.bind(window), c0 = window.confirm.bind(window);
+  window.alert = m => a0(TR(m)); window.confirm = m => c0(TR(m));
+}
+function changerLangue(l){ DB.lang = l; sauver(); location.reload(); }
+
 /* Appareils : [nom, puissance typique en W, part du temps où l'appareil tire réellement du courant] */
 const CAT = [['Ampoule LED',9,1],['Ampoule fluocompacte',15,1],['Ampoule à incandescence',60,1],['Tube néon',36,1],['Ventilateur',60,1],['Télévision LED 32 pouces',50,1],['Télévision LED 55 pouces',110,1],['Décodeur TV',15,1],['Radio / chaîne hi-fi',40,1],['Réfrigérateur',150,0.4],['Congélateur',200,0.4],['Climatiseur 1 CV',900,0.6],['Climatiseur 1,5 CV',1300,0.6],['Fer à repasser',1000,0.5],['Chauffe-eau',1500,1],['Bouilloire électrique',1800,1],['Four à micro-ondes',1000,1],['Plaque électrique',1500,0.7],['Machine à laver',500,1],['Mixeur',400,1],['Sèche-cheveux',1200,1],['Ordinateur portable',60,1],['Ordinateur de bureau',150,1],['Box internet / routeur',12,1],['Chargeur de téléphone',10,1],['Pompe à eau / surpresseur',750,1]];
 const $ = id => document.getElementById(id);
-const f = (n,d=1) => isFinite(n) ? n.toLocaleString('fr-FR',{maximumFractionDigits:d}) : '–';
+const f = (n,d=1) => isFinite(n) ? n.toLocaleString(LOC,{maximumFractionDigits:d}) : '–';
 const maintenant = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
-const dateFr = dt => new Date(dt).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+const dateFr = dt => new Date(dt).toLocaleString(LOC,{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 const JOUR = 86400000;
 
 /* ---------- Calcul tarifaire ---------- */
@@ -344,7 +437,7 @@ let errOff = false, chargeOff = false;
 const ZONES = [['', 'Tout le pays'], ['v:DOUALA', 'Douala'], ['v:YAOUNDE', 'Yaoundé'], ['r:ADAMAOUA', 'Adamaoua'], ['r:CENTRE', 'Centre'], ['r:EST', 'Est'], ['r:EXTREMENORD', 'Extrême-Nord'], ['r:LITTORAL', 'Littoral'], ['r:NORD', 'Nord'], ['r:NORDOUEST', 'Nord-Ouest'], ['r:OUEST', 'Ouest'], ['r:SUD', 'Sud'], ['r:SUDOUEST', 'Sud-Ouest']];
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const dansZone = (x, zone) => !zone || norm(zone[0] === 'v' ? x.ville : x.region) === zone.slice(2);
-const nomZone = zone => zone ? ' — ' + (ZONES.find(z => z[0] === zone) || ['', zone])[1] : '';
+const nomZone = zone => zone ? ' — ' + TR((ZONES.find(z => z[0] === zone) || ['', zone])[1]) : '';
 async function chargerOfficiel(manuel){
   const cible = S, q = S.quartier.trim();
   if (!q) { if (manuel) alert('Enregistrez d\'abord votre quartier.'); return; }
@@ -422,18 +515,18 @@ function officielGroupes(){
   return offValide() ? grouper(O.data, S.zone) : [];
 }
 const offValide = () => { const O = S.officiel; return !!O && O.q === S.quartier.trim() && (O.zone || '') === S.zone; };
-const jourFr = d => new Date(d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const jourFr = d => new Date(d).toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'});
 /* Situation à l'instant présent : plage en cours, sinon prochaine plage. */
 function situation(G){
   const n = maintenant(), auj = n.slice(0,10), h = n.slice(11,16);
   const c = G.find(g => g.date === auj && g.deb <= h && (g.fin > h || g.fin <= g.deb));
-  if (c) return `<div class="tip w"><b>Coupure possible en ce moment</b> : plage de ${esc(c.deb)} à ${esc(c.fin)}${c.obs ? ' — ' + esc(c.obs) : ''}.</div>`;
+  if (c) return `<div class="tip w">${B(`<b>Coupure possible en ce moment</b> : plage de ${esc(c.deb)} à ${esc(c.fin)}`, `<b>Outage possible right now</b>: window from ${esc(c.deb)} to ${esc(c.fin)}`)}${c.obs ? ' — ' + esc(c.obs) : ''}.</div>`;
   const p = G.find(g => g.date > auj || g.deb > h);
-  if (p) return `<div class="tip">Pas de coupure programmée en ce moment. <b>Prochaine plage : ${p.date === auj ? "aujourd'hui" : jourFr(p.date)} de ${esc(p.deb)} à ${esc(p.fin)}</b>.</div>`;
+  if (p) return `<div class="tip">${B(`Pas de coupure programmée en ce moment. <b>Prochaine plage : ${p.date === auj ? "aujourd'hui" : jourFr(p.date)} de ${esc(p.deb)} à ${esc(p.fin)}</b>.`, `No outage scheduled right now. <b>Next window: ${p.date === auj ? 'today' : jourFr(p.date)} from ${esc(p.deb)} to ${esc(p.fin)}</b>.`)}</div>`;
   return '<div class="tip">Aucune coupure programmée à venir.</div>';
 }
 const tableProg = G => '<div class="scroll"><table><tr><th>Date</th><th>Horaire</th><th class="l">Lieux</th><th class="l">Motif</th></tr>' +
-  G.map(g => `<tr><td>${new Date(g.date).toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit'})}</td><td>${esc(g.deb)} – ${esc(g.fin)}</td><td class="l">${esc(g.lieux.join(', '))}${g.ville ? ' (' + esc(g.ville) + ')' : ''}</td><td class="l">${esc(g.obs)}</td></tr>`).join('') + '</table></div>';
+  G.map(g => `<tr><td>${new Date(g.date).toLocaleDateString(LOC,{weekday:'short',day:'2-digit',month:'2-digit'})}</td><td>${esc(g.deb)} – ${esc(g.fin)}</td><td class="l">${esc(g.lieux.join(', '))}${g.ville ? ' (' + esc(g.ville) + ')' : ''}</td><td class="l">${esc(g.obs)}</td></tr>`).join('') + '</table></div>';
 /* Recherche libre d'un quartier (non enregistrée). */
 let rech = null;
 async function rechercher(exact){
@@ -470,10 +563,10 @@ function rendreRech(){
   if (rech.charge) return el.innerHTML = '<p class="mut">Recherche en cours…</p>';
   if (rech.err) return el.innerHTML = '<div class="tip w">Impossible de joindre le site officiel. Vérifiez votre connexion et réessayez.</div>';
   const G = grouper(rech.data, rech.zone);
-  el.innerHTML = `<p class="mut">Résultat pour « ${esc(rech.q)} »${esc(nomZone(rech.zone))}, lu le ${dateFr(rech.maj)}.</p>` +
+  el.innerHTML = `<p class="mut">${B(`Résultat pour « ${esc(rech.q)} »${esc(nomZone(rech.zone))}, lu le ${dateFr(rech.maj)}.`, `Result for “${esc(rech.q)}”${esc(nomZone(rech.zone))}, read on ${dateFr(rech.maj)}.`)}</p>` +
     (G.length ? situation(G) + tableProg(G)
-      : rech.proches.length ? `<div class="tip">Aucun lieu ne contient « ${esc(rech.q)} ». Vouliez-vous dire :</div><div>${puces(rech.proches)}</div>`
-      : `<div class="tip">Aucune coupure programmée pour ce nom${rech.zone ? ' dans la zone choisie' : ''}. Seuls les lieux ayant une coupure au programme apparaissent${rech.zone ? ' ; essayez aussi « Tout le pays »' : ''}.</div>`) +
+      : rech.proches.length ? `<div class="tip">${B(`Aucun lieu ne contient « ${esc(rech.q)} ». Vouliez-vous dire :`, `No place contains “${esc(rech.q)}”. Did you mean:`)}</div><div>${puces(rech.proches)}</div>`
+      : `<div class="tip">${B(`Aucune coupure programmée pour ce nom${rech.zone ? ' dans la zone choisie' : ''}. Seuls les lieux ayant une coupure au programme apparaissent${rech.zone ? ' ; essayez aussi « Tout le pays »' : ''}.`, `No outage scheduled for this name${rech.zone ? ' in the chosen area' : ''}. Only places with a scheduled outage appear${rech.zone ? '; also try “Whole country”' : ''}.`)}</div>`) +
     (rech.q !== S.quartier.trim() || rech.zone !== S.zone ? '<button class="sec" id="x-mien">Choisir comme mon quartier</button>' : '');
 }
 function autoOfficiel(){
@@ -496,9 +589,9 @@ function rendre(){
   let prev = 0, html = '';
   T.forEach((t,i) => { const haut = Math.min(t.max == null ? Infinity : t.max, cumul); if (haut > prev) html += `<i style="width:${(haut-prev)/maxBar*100}%;background:${COUL[i]}"></i>`; prev = Math.max(prev, haut); });
   $('d-bar').innerHTML = html;
-  let msg = `Tranche ${it+1} (${T[it].prix} F/kWh)`;
-  if (T[it].max != null) msg += ` — encore ${f(T[it].max - cumul)} kWh avant la tranche suivante`;
-  msg += cumul < S.cfg.seuil ? ` · ${f(S.cfg.seuil - cumul)} kWh avant la TVA` : ' · TVA appliquée';
+  let msg = B(`Tranche ${it+1} (${T[it].prix} F/kWh)`, `Tier ${it+1} (${T[it].prix} F/kWh)`);
+  if (T[it].max != null) msg += B(` — encore ${f(T[it].max - cumul)} kWh avant la tranche suivante`, ` — ${f(T[it].max - cumul)} kWh left before the next tier`);
+  msg += cumul < S.cfg.seuil ? B(` · ${f(S.cfg.seuil - cumul)} kWh avant la TVA`, ` · ${f(S.cfg.seuil - cumul)} kWh before VAT`) : B(' · TVA appliquée', ' · VAT applied');
   $('d-tranche').textContent = msg;
 
   const C = conso(R), now = new Date();
@@ -513,28 +606,33 @@ function rendre(){
   if (S.releves.length < 2) tips.push(['', 'Faites un relevé du code 801 de temps en temps (onglet Relevés) : avec deux relevés, l\'application calcule votre consommation par jour et les jours restants.']);
   if (C.moy){
     const besoin = C.moy * jMois - C.dispo, cher = prixMarginal(cumul) > t1.prix + 0.01;
-    if (besoin <= 0 && cher) tips.push(['', `Votre énergie disponible suffit jusqu'au 1er (dans ${jMois} j). <b>Ne rechargez pas avant</b> : au 1er, le kWh repasse à ${t1.prix} F au lieu de ${f(prixMarginal(cumul))} F aujourd'hui.`]);
+    const pm = f(prixMarginal(cumul));
+    if (besoin <= 0 && cher) tips.push(['', B(`Votre énergie disponible suffit jusqu'au 1er (dans ${jMois} j). <b>Ne rechargez pas avant</b> : au 1er, le kWh repasse à ${t1.prix} F au lieu de ${pm} F aujourd'hui.`, `Your available energy will last until the 1st (in ${jMois} d). <b>Do not top up before then</b>: on the 1st the kWh goes back to ${t1.prix} F instead of ${pm} F today.`)]);
     else if (besoin <= 0) tips.push(['', `Votre énergie disponible suffit jusqu'à la fin du mois.`]);
     else {
-      let t = `Pour tenir jusqu'au 1er (dans ${jMois} j), il vous manque environ <b>${f(besoin,0)} kWh</b>, soit <b>${f(Math.ceil(coutAchat(besoin,cumul)/100)*100,0)} FCFA</b>.`;
-      if (cher) t += ` N'achetez pas plus : le surplus coûte ${f(prixMarginal(cumul))} F/kWh aujourd'hui contre ${t1.prix} F après le 1er.`;
+      const mt = f(Math.ceil(coutAchat(besoin,cumul)/100)*100,0);
+      let t = B(`Pour tenir jusqu'au 1er (dans ${jMois} j), il vous manque environ <b>${f(besoin,0)} kWh</b>, soit <b>${mt} FCFA</b>.`, `To last until the 1st (in ${jMois} d), you are short of about <b>${f(besoin,0)} kWh</b>, i.e. <b>${mt} FCFA</b>.`);
+      if (cher) t += B(` N'achetez pas plus : le surplus coûte ${pm} F/kWh aujourd'hui contre ${t1.prix} F après le 1er.`, ` Do not buy more: any extra costs ${pm} F/kWh today versus ${t1.prix} F after the 1st.`);
       tips.push([cher ? 'w' : '', t]);
     }
-    const m30 = C.moy * 30;
-    tips.push(['', `À ce rythme, vous consommez environ <b>${f(m30,0)} kWh par mois</b>, soit ${f(coutPour(m30,0),0)} FCFA (prix moyen ${f(coutPour(m30,0)/m30)} F/kWh).` + (m30 > S.cfg.seuil ? ` Vous dépassez le seuil de TVA (${S.cfg.seuil} kWh) : chaque kWh économisé au-delà vous fait gagner ${f(prixMarginal(m30-1))} F.` : '')]);
+    const m30 = C.moy * 30, c30 = coutPour(m30,0);
+    tips.push(['', B(`À ce rythme, vous consommez environ <b>${f(m30,0)} kWh par mois</b>, soit ${f(c30,0)} FCFA (prix moyen ${f(c30/m30)} F/kWh).`, `At this rate you use about <b>${f(m30,0)} kWh per month</b>, i.e. ${f(c30,0)} FCFA (average price ${f(c30/m30)} F/kWh).`) + (m30 > S.cfg.seuil ? B(` Vous dépassez le seuil de TVA (${S.cfg.seuil} kWh) : chaque kWh économisé au-delà vous fait gagner ${f(prixMarginal(m30-1))} F.`, ` You exceed the VAT threshold (${S.cfg.seuil} kWh): each kWh saved beyond it saves you ${f(prixMarginal(m30-1))} F.`) : '')]);
     if (C.dispo / C.moy < 3) tips.push(['w', `Attention : il reste moins de 3 jours d'énergie.`]);
   } else if (S.recharges.length && it > 0) {
-    tips.push(['w', `Vous êtes en tranche ${it+1} : chaque kWh acheté maintenant coûte ${f(prixMarginal(cumul))} F, contre ${t1.prix} F à partir du 1er. Rechargez seulement le nécessaire.`]);
+    tips.push(['w', B(`Vous êtes en tranche ${it+1} : chaque kWh acheté maintenant coûte ${f(prixMarginal(cumul))} F, contre ${t1.prix} F à partir du 1er. Rechargez seulement le nécessaire.`, `You are in tier ${it+1}: each kWh bought now costs ${f(prixMarginal(cumul))} F, versus ${t1.prix} F from the 1st. Top up only what you need.`)]);
   }
-  if (S.cfg.mode === 'global' && t1.max != null && cumul < t1.max - 0.5)
-    tips.unshift(['', `Il vous reste <b>${f(t1.max - cumul)} kWh à ${t1.prix} F</b> ce mois. Une recharge qui fait dépasser ${t1.max} kWh est facturée en entier à ${f(prixMarginal(t1.max))} F/kWh : faites d'abord une recharge de <b>${f(Math.floor((t1.max - cumul) * t1.prix / 100) * 100,0)} FCFA au maximum</b>, puis une seconde si nécessaire.`]);
+  if (S.cfg.mode === 'global' && t1.max != null && cumul < t1.max - 0.5) {
+    const mx = f(Math.floor((t1.max - cumul) * t1.prix / 100) * 100,0);
+    tips.unshift(['', B(`Il vous reste <b>${f(t1.max - cumul)} kWh à ${t1.prix} F</b> ce mois. Une recharge qui fait dépasser ${t1.max} kWh est facturée en entier à ${f(prixMarginal(t1.max))} F/kWh : faites d'abord une recharge de <b>${mx} FCFA au maximum</b>, puis une seconde si nécessaire.`, `You still have <b>${f(t1.max - cumul)} kWh at ${t1.prix} F</b> this month. A top-up that takes you past ${t1.max} kWh is billed entirely at ${f(prixMarginal(t1.max))} F/kWh: first make a top-up of <b>${mx} FCFA at most</b>, then a second one if needed.`)]);
+  }
   const auj = maintenant().slice(0,10);
+  const quand = d => d === auj ? B("aujourd'hui", 'today') : B('le ', 'on ') + jourFr(d);
   S.coupures.filter(k => { const d = (new Date(k.date) - new Date(auj)) / JOUR; return d >= 0 && d <= 2; }).sort((a,b) => a.date.localeCompare(b.date))
-    .forEach(k => tips.unshift(['w', `Coupure annoncée ${k.date === auj ? "aujourd'hui" : 'le ' + new Date(k.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}${k.deb ? ' de ' + esc(k.deb) : ''}${k.fin ? ' à ' + esc(k.fin) : ''}${S.quartier ? ' à ' + esc(S.quartier) : ''}.${k.note ? ' ' + esc(k.note) : ''}`]));
+    .forEach(k => tips.unshift(['w', `${B('Coupure annoncée', 'Outage announced')} ${quand(k.date)}${k.deb ? B(' de ', ' from ') + esc(k.deb) : ''}${k.fin ? B(' à ', ' to ') + esc(k.fin) : ''}${S.quartier ? B(' à ', ' in ') + esc(S.quartier) : ''}.${k.note ? ' ' + esc(k.note) : ''}`]));
   officielGroupes().filter(g => (new Date(g.date) - new Date(auj)) / JOUR <= 2).slice(0,4).reverse()
-    .forEach(g => tips.unshift(['w', `Programme officiel : coupure ${g.date === auj ? "aujourd'hui" : 'le ' + new Date(g.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} de ${esc(g.deb)} à ${esc(g.fin)} à ${esc(S.quartier)}${g.obs ? ' — ' + esc(g.obs) : ''}.`]));
+    .forEach(g => tips.unshift(['w', `${B('Programme officiel : coupure', 'Official schedule: outage')} ${quand(g.date)}${B(' de ', ' from ')}${esc(g.deb)}${B(' à ', ' to ')}${esc(g.fin)}${B(' à ', ' in ')}${esc(S.quartier)}${g.obs ? ' — ' + esc(g.obs) : ''}.`]));
   const ecarts = R.filter(r => r.kwh != null && Math.abs(r.kwh - r.est) / Math.max(r.est,1) > 0.05).length;
-  if (ecarts) tips.push(['w', `${ecarts} recharge(s) ont reçu des kWh différents de l'estimation (écart de plus de 5 %). Les tarifs des Réglages sont peut-être à corriger.`]);
+  if (ecarts) tips.push(['w', B(`${ecarts} recharge(s) ont reçu des kWh différents de l'estimation (écart de plus de 5 %). Les tarifs des Réglages sont peut-être à corriger.`, `${ecarts} top-up(s) received kWh different from the estimate (gap above 5%). The tariffs in Settings may need correcting.`)]);
   $('d-tips').innerHTML = tips.map(t => `<div class="tip ${t[0]}">${t[1]}</div>`).join('');
 
   $('r-tab').innerHTML = '<tr><th>Date</th><th>FCFA</th><th>kWh</th><th>Estimé</th><th>F/kWh</th><th></th></tr>' +
@@ -551,27 +649,28 @@ function extras(C){
   const tot = A.reduce((s,a) => s + a.kwh, 0), cout = coutPour(tot,0);
   $('a-tab').innerHTML = '<tr><th>Appareil</th><th>W</th><th>h/jour</th><th>kWh/mois</th><th>FCFA/mois</th><th></th></tr>' +
     (A.length ? A.map(a => `<tr><td>${esc(a.nom)}${a.n > 1 ? ' ×' + a.n : ''}</td><td>${f(a.w,0)}</td><td>${f(a.h)}</td><td>${f(a.kwh)}</td><td>${f(cout * a.kwh / tot,0)}</td><td><button class="del" data-del="appareils" data-id="${a.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="6" class="mut">Aucun appareil enregistré.</td></tr>');
-  $('a-tot').innerHTML = tot ? `Total estimé : <b>${f(tot,0)} kWh par mois</b>, soit environ <b>${f(cout,0)} FCFA</b>.` + (C.moy ? ` Vos relevés indiquent ${f(C.moy*30,0)} kWh par mois : ${Math.abs(C.moy*30 - tot) / (C.moy*30) < 0.2 ? 'la liste est cohérente.' : 'ajustez les heures ou complétez la liste.'}` : '') : '';
+  const coherent = C.moy && Math.abs(C.moy*30 - tot) / (C.moy*30) < 0.2;
+  $('a-tot').innerHTML = tot ? B(`Total estimé : <b>${f(tot,0)} kWh par mois</b>, soit environ <b>${f(cout,0)} FCFA</b>.`, `Estimated total: <b>${f(tot,0)} kWh per month</b>, i.e. about <b>${f(cout,0)} FCFA</b>.`) + (C.moy ? B(` Vos relevés indiquent ${f(C.moy*30,0)} kWh par mois : ${coherent ? 'la liste est cohérente.' : 'ajustez les heures ou complétez la liste.'}`, ` Your readings show ${f(C.moy*30,0)} kWh per month: ${coherent ? 'the list is consistent.' : 'adjust the hours or complete the list.'}`) : '') : '';
 
   $('q-nom').value = S.quartier; $('q-url').value = S.url; $('q-zone').value = S.zone;
   $('q-lien').hidden = false; $('q-lien').href = /^https?:\/\//i.test(S.url) ? S.url : SITE;
   const G = officielGroupes(), O = S.officiel, q = S.quartier.trim();
   $('f-etat').textContent = !q ? 'Enregistrez votre quartier ci-dessus pour afficher son programme.'
     : chargeOff ? 'Chargement du programme…'
-    : errOff ? 'Impossible de joindre le site officiel. Vérifiez votre connexion puis touchez Actualiser.' + (offValide() ? ' Données du ' + dateFr(O.maj) + ' affichées.' : '')
-    : offValide() ? `Mis à jour le ${dateFr(O.maj)} pour « ${q} »${nomZone(S.zone)}.` : 'Programme pas encore chargé.';
+    : errOff ? B('Impossible de joindre le site officiel. Vérifiez votre connexion puis touchez Actualiser.', 'Cannot reach the official site. Check your connection then tap Refresh.') + (offValide() ? B(' Données du ' + dateFr(O.maj) + ' affichées.', ' Showing data from ' + dateFr(O.maj) + '.') : '')
+    : offValide() ? B(`Mis à jour le ${dateFr(O.maj)} pour « ${q} »${nomZone(S.zone)}.`, `Updated on ${dateFr(O.maj)} for “${q}”${nomZone(S.zone)}.`) : 'Programme pas encore chargé.';
   const pret = q && offValide();
   $('f-sit').innerHTML = pret && G.length ? situation(G) : '';
   $('f-tab').innerHTML = !pret ? '' : G.length ? tableProg(G) : '<p class="mut">Aucune coupure programmée pour ce quartier. Vérifiez l\'orthographe du quartier si cela vous étonne.</p>';
   rendreRech();
   const auj = maintenant().slice(0,10), K = [...S.coupures].sort((a,b) => b.date.localeCompare(a.date));
   $('k-tab').innerHTML = '<tr><th>Date</th><th>Horaire</th><th class="l">Remarque</th><th></th></tr>' +
-    (K.length ? K.map(k => `<tr class="${k.date < auj ? 'passe' : ''}"><td>${new Date(k.date).toLocaleDateString('fr-FR')}</td><td>${esc(k.deb || '?')} – ${esc(k.fin || '?')}</td><td class="l">${esc(k.note)}</td><td><button class="del" data-del="coupures" data-id="${k.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="4" class="mut">Aucune coupure notée.</td></tr>');
+    (K.length ? K.map(k => `<tr class="${k.date < auj ? 'passe' : ''}"><td>${new Date(k.date).toLocaleDateString(LOC)}</td><td>${esc(k.deb || '?')} – ${esc(k.fin || '?')}</td><td class="l">${esc(k.note)}</td><td><button class="del" data-del="coupures" data-id="${k.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="4" class="mut">Aucune coupure notée.</td></tr>');
 
   $('o-tab').innerHTML = S.codes.length ? '<tr><th class="l">Code</th><th class="l">Fonction</th><th></th></tr>' + S.codes.map(o => `<tr><td><code>${esc(o.code)}</code></td><td class="l">${esc(o.desc)}</td><td><button class="del" data-del="codes" data-id="${o.id}" title="Supprimer">×</button></td></tr>`).join('') : '';
 }
 function compteurs(){
-  $('c-sel').innerHTML = DB.compteurs.map(c => `<option value="${c.id}" ${c.id === S.id ? 'selected' : ''}>${esc(c.nom)}${c.num ? ' — n° ' + esc(c.num) : ''}</option>`).join('');
+  $('c-sel').innerHTML = DB.compteurs.map(c => `<option value="${c.id}" ${c.id === S.id ? 'selected' : ''}>${esc(c.nom)}${c.num ? B(' — n° ', ' — no. ') + esc(c.num) : ''}</option>`).join('');
   $('m-nom').value = S.nom; $('m-num').value = S.num;
 }
 function tout(){ compteurs(); reglages(); rendre(); }
@@ -594,20 +693,20 @@ function estimer(){
   const m = +$('r-m').value, dt = $('r-dt').value || maintenant();
   if (!(m > 0)) { $('r-est').textContent = ''; return; }
   const avant = rechargesCalc().filter(r => r.mois === dt.slice(0,7) && r.dt < dt).reduce((s,r) => s + r.kwhEff, 0);
-  $('r-est').textContent = `Estimation : ${f(kwhPour(m,avant))} kWh (cumul du mois avant cette recharge : ${f(avant)} kWh)`;
+  $('r-est').textContent = B(`Estimation : ${f(kwhPour(m,avant))} kWh (cumul du mois avant cette recharge : ${f(avant)} kWh)`, `Estimate: ${f(kwhPour(m,avant))} kWh (month's total before this top-up: ${f(avant)} kWh)`);
 }
 function simuler(){
   const m = +$('s-m').value || 0, c = +$('s-c').value || 0, k = kwhPour(m,c);
   $('s-res').textContent = f(k) + ' kWh';
-  $('s-det').textContent = m > 0 && k > 0 ? `Prix moyen : ${f(m/k)} F/kWh. La même somme en tout début de mois donnerait ${f(kwhPour(m,0))} kWh.` : '';
+  $('s-det').textContent = m > 0 && k > 0 ? B(`Prix moyen : ${f(m/k)} F/kWh. La même somme en tout début de mois donnerait ${f(kwhPour(m,0))} kWh.`, `Average price: ${f(m/k)} F/kWh. The same amount at the very start of the month would give ${f(kwhPour(m,0))} kWh.`) : '';
   const pts = [...new Set([0, ...bornes(), c])].sort((a,b) => a-b);
-  $('s-tab').innerHTML = '<tr><th>Cumul déjà acheté</th><th>kWh obtenus</th><th>F/kWh</th></tr>' + pts.map(p => { const x = kwhPour(m,p); return `<tr><td>${f(p)} kWh${p === c ? ' (vous)' : ''}</td><td>${f(x)}</td><td>${x ? f(m/x) : '–'}</td></tr>`; }).join('');
+  $('s-tab').innerHTML = '<tr><th>Cumul déjà acheté</th><th>kWh obtenus</th><th>F/kWh</th></tr>' + pts.map(p => { const x = kwhPour(m,p); return `<tr><td>${f(p)} kWh${p === c ? B(' (vous)', ' (you)') : ''}</td><td>${f(x)}</td><td>${x ? f(m/x) : '–'}</td></tr>`; }).join('');
   const b = +$('s-k').value || 0;
   const une = coutAchat(b,0), frac = coutPour(b,0);
-  $('s-cout').innerHTML = f(une,0) + ' FCFA' + (une - frac > 1 ? `<div class="mut" style="font-weight:400">en une seule recharge. En fractionnant les recharges à chaque seuil de tranche : ${f(frac,0)} FCFA.</div>` : '');
+  $('s-cout').innerHTML = f(une,0) + ' FCFA' + (une - frac > 1 ? `<div class="mut" style="font-weight:400">${B(`en une seule recharge. En fractionnant les recharges à chaque seuil de tranche : ${f(frac,0)} FCFA.`, `in a single top-up. Splitting top-ups at each tier threshold: ${f(frac,0)} FCFA.`)}</div>` : '');
 }
 function reglages(){
-  $('g-tr').innerHTML = S.cfg.tranches.map((t,i) => `<div class="tr"><div><label>Tranche ${i+1} — jusqu'à (kWh)</label><input type="number" id="g-max${i}" value="${t.max ?? ''}" ${t.max == null ? 'placeholder="au-delà" disabled' : ''}></div><div><label>Prix (FCFA/kWh)</label><input type="number" id="g-prix${i}" step="0.01" value="${t.prix}"></div></div>`).join('');
+  $('g-tr').innerHTML = S.cfg.tranches.map((t,i) => `<div class="tr"><div><label>${B(`Tranche ${i+1} — jusqu'à (kWh)`, `Tier ${i+1} — up to (kWh)`)}</label><input type="number" id="g-max${i}" value="${t.max ?? ''}" ${t.max == null ? 'placeholder="au-delà" disabled' : ''}></div><div><label>Prix (FCFA/kWh)</label><input type="number" id="g-prix${i}" step="0.01" value="${t.prix}"></div></div>`).join('');
   $('g-tva').value = S.cfg.tva; $('g-seuil').value = S.cfg.seuil; $('g-mode').value = S.cfg.mode;
 }
 
@@ -627,11 +726,20 @@ $('n-add').onclick = () => {
 };
 $('m-del').onclick = () => {
   if (DB.compteurs.length < 2) return alert('Impossible de supprimer le seul compteur. Utilisez « Vider ce compteur ».');
-  if (!confirm(`Supprimer le compteur « ${S.nom} » et toutes ses données ? Cette action est définitive.`)) return;
+  if (!confirm(B(`Supprimer le compteur « ${S.nom} » et toutes ses données ? Cette action est définitive.`, `Delete the meter “${S.nom}” and all its data? This cannot be undone.`))) return;
   DB.compteurs = DB.compteurs.filter(c => c.id !== S.id); activer(DB.compteurs[0].id);
 };
-$('a-cat').innerHTML = '<option value="">Autre appareil</option>' + CAT.map((c,i) => `<option value="${i}">${c[0]} (${c[1]} W)</option>`).join('');
-$('a-cat').onchange = () => { const c = CAT[$('a-cat').value]; if (c) { $('a-nom').value = c[0]; $('a-w').value = c[1]; } };
+$('a-cat').innerHTML = '<option value="">Autre appareil</option>' + CAT.map((c,i) => `<option value="${i}">${TR(c[0])} (${c[1]} W)</option>`).join('');
+$('a-cat').onchange = () => { const c = CAT[$('a-cat').value]; if (c) { $('a-nom').value = TR(c[0]); $('a-w').value = c[1]; } };
+$('b-lang').textContent = EN ? 'FR' : 'EN';
+$('b-lang').onclick = () => changerLangue(EN ? 'fr' : 'en');
+$('g-lang').value = LANG;
+$('g-lang').onchange = e => changerLangue(e.target.value);
+/* Filtre du répertoire des codes : sans accents ni majuscules. */
+$('o-filtre').oninput = () => {
+  const n = norm($('o-filtre').value);
+  document.querySelectorAll('#o-liste tr').forEach((r, i) => { if (i) r.hidden = !!n && !norm(r.textContent).includes(n); });
+};
 $('a-add').onclick = () => {
   const c = CAT[$('a-cat').value], nom = $('a-nom').value.trim(), w = +$('a-w').value, n = Math.max(1, Math.round(+$('a-n').value || 1)), h = +$('a-h').value;
   if (!nom || !(w > 0) || !(h > 0 && h <= 24)) return alert('Indiquez un nom, une puissance et un nombre d\'heures par jour (24 au maximum).');
@@ -706,7 +814,7 @@ $('g-file').onchange = async e => {
     const d = JSON.parse(await e.target.files[0].text());
     if (Array.isArray(d.compteurs) && d.compteurs.length && d.compteurs.every(c => c.cfg && Array.isArray(c.recharges) && Array.isArray(c.releves))) {
       if (!confirm('Remplacer tous les compteurs actuels par ceux du fichier ?')) return;
-      DB = {actif:d.actif, compteurs:d.compteurs.map(c => ({...nouveauCompteur(), ...c}))}; activer(DB.actif);
+      DB = {actif:d.actif, lang:LANG, compteurs:d.compteurs.map(c => ({...nouveauCompteur(), ...c}))}; activer(DB.actif);
     } else if (d.cfg && Array.isArray(d.recharges) && Array.isArray(d.releves)) {
       const c = nouveauCompteur('', 'Compteur importé', d); DB.compteurs.push(c); activer(c.id);
       alert('Les données du fichier ont été ajoutées comme nouveau compteur.');
@@ -714,7 +822,7 @@ $('g-file').onchange = async e => {
   } catch(x) { alert('Fichier invalide.'); }
   finally { e.target.value = ''; }
 };
-$('g-clr').onclick = () => { if (confirm(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`)) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
+$('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
 tout(); autoOfficiel();
