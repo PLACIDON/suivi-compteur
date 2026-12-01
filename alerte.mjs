@@ -66,6 +66,7 @@ corps += G.length
 corps += '\n\nPour un rationnement, la plage indique quand la coupure peut commencer ; elle peut durer plusieurs heures au-delà.';
 corps += '\nSource : https://alert.eneo.cm — le programme peut changer sans préavis.';
 if (essai) corps += "\n\nCeci est un envoi d'essai lancé à la main.";
+corps += '\n\n— Alerte Coupure 237';
 writeFileSync('message.txt', corps);
 
 const sujet = (essai ? '[Essai] ' : '') + (G.length ? `Coupure annoncée à ${G[0].lieux[0] || liste} : ${G[0].date === auj ? "aujourd'hui" : 'demain'} ${G[0].deb}–${G[0].fin}${G.length > 1 ? ' (+' + (G.length - 1) + ')' : ''}` : `Pas de coupure annoncée à ${liste}`);

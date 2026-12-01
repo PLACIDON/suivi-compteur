@@ -4,8 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b6e4f">
-<title>Suivi Compteur Prépayé</title>
+<title>Alerte Coupure 237</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Coupure 237">
 <style>
 :root{--bg:#f4f6f5;--card:#fff;--txt:#17201c;--mut:#62706a;--line:#dde3e0;--acc:#0b6e4f;--acc2:#e7f4ee;--warn:#b45309;--warnbg:#fef3c7;--bad:#b91c1c;--t1:#16a34a;--t2:#d97706;--t3:#dc2626;--t4:#7f1d1d}
 @media (prefers-color-scheme:dark){:root{--bg:#101513;--card:#1a211e;--txt:#e8eeeb;--mut:#9aa8a1;--line:#2c3632;--acc:#34d399;--acc2:#12342a;--warn:#fbbf24;--warnbg:#3a2e0b;--bad:#f87171}}
@@ -59,11 +62,11 @@ button.chip small{font-weight:400;color:var(--mut)}
 </style>
 </head>
 <body>
-<header><button id="b-lang" aria-label="Langue / Language">EN</button><h1>⚡ Suivi Compteur Prépayé</h1><p>Recharges ENEO / SOCADEL — tarif par tranches mensuelles</p>
+<header><button id="b-lang" aria-label="Langue / Language">EN</button><h1><img src="icon.svg" alt="" width="26" height="26" style="vertical-align:-5px;margin-right:6px">Alerte Coupure 237</h1><p>Coupures par quartier et suivi du compteur prépayé</p>
 <select id="c-sel" aria-label="Compteur actif"></select></header>
 <main>
 
-<section id="p-accueil" class="on">
+<section id="p-accueil">
   <div class="card"><h2>Ce mois-ci</h2>
     <div class="grid">
       <div class="stat"><b id="d-cumul">0</b><span>kWh achetés ce mois</span></div>
@@ -124,7 +127,7 @@ button.chip small{font-weight:400;color:var(--mut)}
 <section id="p-plus">
   <div class="menu">
     <button data-p="appareils">🔌 Appareils<small>Estimer la consommation de chaque appareil</small></button>
-    <button data-p="coupures">🚧 Coupures<small>Coupures annoncées dans votre quartier</small></button>
+    <button data-p="simu">🧮 Simulateur<small>Combien de kWh pour une somme donnée</small></button>
     <button data-p="codes">🔢 Codes du compteur<small>Recharge, crédit disponible, totaux</small></button>
     <button data-p="reglages">⚙️ Réglages<small>Compteurs, tarifs, sauvegarde</small></button>
   </div>
@@ -143,7 +146,13 @@ button.chip small{font-weight:400;color:var(--mut)}
   <div class="card"><h2>Mes appareils</h2><div class="scroll"><table id="a-tab"></table></div><p id="a-tot"></p></div>
 </section>
 
-<section id="p-coupures">
+<section id="p-coupures" class="on">
+  <div class="card"><h2>Mon quartier maintenant</h2>
+    <p class="mut" id="f-etat"></p>
+    <div id="f-sit"></div>
+    <div id="f-tab"></div>
+    <button class="sec" id="f-maj">Actualiser</button>
+  </div>
   <div class="card"><h2>Rechercher un quartier</h2>
     <select id="x-zone" aria-label="Ville ou région" style="margin-bottom:8px"></select>
     <div class="row"><input id="x-q" type="search" placeholder="Nom du quartier, ex. Akwa" style="flex:1 1 150px;width:auto"><button id="x-go" style="margin:0">Rechercher</button></div>
@@ -156,11 +165,7 @@ button.chip small{font-weight:400;color:var(--mut)}
     <label>Adresse de la page officielle des coupures (facultatif)</label><input id="q-url" type="url" placeholder="https://...">
     <div class="row"><button id="q-save">Enregistrer</button><a id="q-lien" target="_blank" rel="noopener" hidden><button class="sec" type="button">Ouvrir le programme officiel</button></a></div>
   </div>
-  <div class="card"><h2>Programme officiel</h2>
-    <p class="mut" id="f-etat"></p>
-    <div id="f-sit"></div>
-    <div id="f-tab"></div>
-    <button class="sec" id="f-maj">Actualiser</button>
+  <div class="card"><h2>À savoir</h2>
     <p class="mut">Source : alert.eneo.cm, recherche sur le nom de votre quartier. Pour un rationnement, la plage horaire indique quand la coupure peut commencer ; elle peut durer plusieurs heures au-delà. Le programme peut changer sans préavis.</p>
   </div>
   <div class="card"><h2>Noter une coupure annoncée</h2>
@@ -170,7 +175,7 @@ button.chip small{font-weight:400;color:var(--mut)}
     <button id="k-add">Enregistrer la coupure</button>
   </div>
   <div class="card"><h2>Coupures notées</h2><div class="scroll"><table id="k-tab"></table></div>
-    <p class="mut">Les coupures prévues dans les 2 jours, notées ici ou lues dans le programme officiel, sont rappelées sur l'écran d'accueil à chaque ouverture. Les alertes par e-mail ou SMS ne sont pas disponibles dans cette version.</p></div>
+    <p class="mut">Les coupures prévues dans les 2 jours, notées ici ou lues dans le programme officiel, sont aussi rappelées dans l'onglet Compteur.</p></div>
 </section>
 
 <section id="p-codes">
@@ -257,10 +262,10 @@ button.chip small{font-weight:400;color:var(--mut)}
 </main>
 
 <nav>
-  <button data-p="accueil" class="on"><span>🏠</span>Accueil</button>
+  <button data-p="coupures" class="on"><span>🚧</span>Coupures</button>
+  <button data-p="accueil"><span>⚡</span>Compteur</button>
   <button data-p="recharges"><span>💳</span>Recharges</button>
   <button data-p="releves"><span>📟</span>Relevés</button>
-  <button data-p="simu"><span>🧮</span>Simulateur</button>
   <button data-p="plus"><span>☰</span>Plus</button>
 </nav>
 
@@ -306,7 +311,7 @@ const D = {
   "Rechercher un quartier":"Search a neighbourhood", "Ville ou région":"City or region", "Nom du quartier, ex. Akwa":"Neighbourhood name, e.g. Akwa", "Rechercher":"Search", "Mon quartier":"My neighbourhood", "Quartier":"Neighbourhood", "Adresse de la page officielle des coupures (facultatif)":"Address of the official outage page (optional)", "Enregistrer":"Save", "Ouvrir le programme officiel":"Open the official schedule", "Programme officiel":"Official schedule", "Actualiser":"Refresh",
   "Source : alert.eneo.cm, recherche sur le nom de votre quartier. Pour un rationnement, la plage horaire indique quand la coupure peut commencer ; elle peut durer plusieurs heures au-delà. Le programme peut changer sans préavis.":"Source: alert.eneo.cm, searched by your neighbourhood name. For load shedding, the time window shows when the outage may start; it can last several hours beyond it. The schedule may change without notice.",
   "Noter une coupure annoncée":"Record an announced outage", "Début":"Start", "Fin":"End", "Remarque (facultatif)":"Note (optional)", "Enregistrer la coupure":"Save outage", "Coupures notées":"Recorded outages",
-  "Les coupures prévues dans les 2 jours, notées ici ou lues dans le programme officiel, sont rappelées sur l'écran d'accueil à chaque ouverture. Les alertes par e-mail ou SMS ne sont pas disponibles dans cette version.":"Outages planned within 2 days, recorded here or read from the official schedule, are shown on the home screen each time you open the app. E-mail or SMS alerts are not available in this version.",
+  "Les coupures prévues dans les 2 jours, notées ici ou lues dans le programme officiel, sont aussi rappelées dans l'onglet Compteur.":"Outages planned within 2 days, recorded here or read from the official schedule, are also shown in the Meter tab.",
   "Codes du boîtier":"Keypad codes", "Tapez le code puis la touche rouge ↵. La touche bleue ← efface le dernier chiffre.":"Type the code then the red ↵ key. The blue ← key deletes the last digit.", "Chercher un code ou un mot, ex. 804 ou recharge":"Search a code or a word, e.g. 804 or top-up", "Fonction":"Function", "20 chiffres":"20 digits",
   "Recharge : tapez le code reçu par SMS ou inscrit sur le ticket, sans espaces, puis ↵. Tapez ensuite 801 pour vérifier le nouveau solde.":"Top-up: type the code received by SMS or printed on the ticket, without spaces, then ↵. Then type 801 to check the new balance.",
   "Crédit restant en kWh":"Remaining credit in kWh", "Total des kWh consommés depuis le début du comptage":"Total kWh used since metering began", "Date / heure affichées par le compteur":"Date / time shown by the meter", "Numéro du compteur : notez les 8 premiers chiffres, puis les 3 suivants lorsqu'ils défilent":"Meter number: note the first 8 digits, then the next 3 as they scroll",
@@ -322,7 +327,8 @@ const D = {
   "Accueil":"Home", "Recharges":"Top-ups", "Relevés":"Readings", "Plus":"More",
   "Estimé":"Estimated", "Aucune recharge enregistrée.":"No top-up recorded.", "Supprimer":"Delete", "kWh disponibles":"kWh available", "Aucun relevé enregistré.":"No reading recorded.", "Cumul déjà acheté":"Already bought", "kWh obtenus":"kWh obtained", "Prix (FCFA/kWh)":"Price (FCFA/kWh)", "au-delà":"beyond",
   "Appareil":"Appliance", "h/jour":"h/day", "kWh/mois":"kWh/month", "FCFA/mois":"FCFA/month", "Aucun appareil enregistré.":"No appliance recorded.", "Horaire":"Time", "Remarque":"Note", "Aucune coupure notée.":"No outage recorded.", "Lieux":"Places", "Motif":"Reason",
-  "Enregistrez votre quartier ci-dessus pour afficher son programme.":"Save your neighbourhood above to see its schedule.", "Chargement du programme…":"Loading the schedule…", "Programme pas encore chargé.":"Schedule not loaded yet.", "Aucune coupure programmée pour ce quartier. Vérifiez l'orthographe du quartier si cela vous étonne.":"No outage scheduled for this neighbourhood. Check the spelling if this surprises you.",
+  "Cherchez votre quartier ci-dessous, puis touchez « Choisir comme mon quartier » : sa situation s'affichera ici à chaque ouverture.":"Search for your neighbourhood below, then tap “Set as my neighbourhood”: its status will show here each time you open the app.",
+  "Coupures par quartier et suivi du compteur prépayé":"Outages by neighbourhood and prepaid meter tracking", "Mon quartier maintenant":"My neighbourhood now", "À savoir":"Good to know", "Coupures":"Outages", "Compteur":"Meter", "🧮 Simulateur":"🧮 Simulator", "Combien de kWh pour une somme donnée":"How many kWh for a given amount", "Chargement du programme…":"Loading the schedule…", "Programme pas encore chargé.":"Schedule not loaded yet.", "Aucune coupure programmée pour ce quartier. Vérifiez l'orthographe du quartier si cela vous étonne.":"No outage scheduled for this neighbourhood. Check the spelling if this surprises you.",
   "Tapez le nom de n'importe quel quartier pour voir son programme de coupures, lu en direct sur le site officiel.":"Type any neighbourhood name to see its outage schedule, read live from the official site.", "Recherche en cours…":"Searching…", "Impossible de joindre le site officiel. Vérifiez votre connexion et réessayez.":"Cannot reach the official site. Check your connection and try again.", "Choisir comme mon quartier":"Set as my neighbourhood", "Chargement des suggestions…":"Loading suggestions…", "Aucun lieu ressemblant dans le programme actuel de cette zone.":"No similar place in the current schedule for this area.", "Aucune coupure programmée à venir.":"No upcoming outage scheduled.",
   "Commencez par enregistrer vos recharges (onglet Recharges), avec les kWh indiqués sur le reçu.":"Start by recording your top-ups (Top-ups tab), with the kWh shown on the receipt.", "Faites un relevé du code 801 de temps en temps (onglet Relevés) : avec deux relevés, l'application calcule votre consommation par jour et les jours restants.":"Take a reading with code 801 from time to time (Readings tab): with two readings, the app computes your daily consumption and the days left.", "Votre énergie disponible suffit jusqu'à la fin du mois.":"Your available energy will last until the end of the month.", "Attention : il reste moins de 3 jours d'énergie.":"Warning: less than 3 days of energy left.",
   "Tout le pays":"Whole country", "Adamaoua":"Adamawa", "Est":"East", "Extrême-Nord":"Far North", "Nord":"North", "Nord-Ouest":"North-West", "Ouest":"West", "Sud":"South", "Sud-Ouest":"South-West", "Autre appareil":"Other appliance",
@@ -346,7 +352,7 @@ function traduire(n){
   n.childNodes.forEach(traduire);
 }
 if (EN) {
-  document.documentElement.lang = 'en'; document.title = 'Prepaid Meter Tracker';
+  document.documentElement.lang = 'en'; document.title = 'Alerte Coupure 237';
   traduire(document.body);
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(traduire))).observe(document.body, {childList:true, subtree:true});
   const a0 = window.alert.bind(window), c0 = window.confirm.bind(window);
@@ -655,7 +661,7 @@ function extras(C){
   $('q-nom').value = S.quartier; $('q-url').value = S.url; $('q-zone').value = S.zone;
   $('q-lien').hidden = false; $('q-lien').href = /^https?:\/\//i.test(S.url) ? S.url : SITE;
   const G = officielGroupes(), O = S.officiel, q = S.quartier.trim();
-  $('f-etat').textContent = !q ? 'Enregistrez votre quartier ci-dessus pour afficher son programme.'
+  $('f-etat').textContent = !q ? 'Cherchez votre quartier ci-dessous, puis touchez « Choisir comme mon quartier » : sa situation s\'affichera ici à chaque ouverture.'
     : chargeOff ? 'Chargement du programme…'
     : errOff ? B('Impossible de joindre le site officiel. Vérifiez votre connexion puis touchez Actualiser.', 'Cannot reach the official site. Check your connection then tap Refresh.') + (offValide() ? B(' Données du ' + dateFr(O.maj) + ' affichées.', ' Showing data from ' + dateFr(O.maj) + '.') : '')
     : offValide() ? B(`Mis à jour le ${dateFr(O.maj)} pour « ${q} »${nomZone(S.zone)}.`, `Updated on ${dateFr(O.maj)} for “${q}”${nomZone(S.zone)}.`) : 'Programme pas encore chargé.';
