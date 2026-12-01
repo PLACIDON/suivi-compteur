@@ -152,6 +152,14 @@ button.chip small{font-weight:400;color:var(--mut)}
     <div id="f-sit"></div>
     <div id="f-tab"></div>
     <button class="sec" id="f-maj">Actualiser</button>
+    <div id="g-sig" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+      <h2>Signalements des habitants</h2>
+      <div id="g-sig-etat"></div>
+      <div class="row"><button id="g-coupe" style="background:#b91c1c;color:#fff;margin-top:4px">Coupé chez moi</button><button id="g-revenu" style="background:#fde68a;color:#422006;border:1px solid #f5c542;margin-top:4px">Le courant est revenu</button></div>
+      <p class="mut" id="g-sig-msg"></p>
+      <div id="g-sig-autres"></div>
+      <p class="mut">Signalement anonyme : seuls le quartier, l'état et l'heure sont envoyés. Une coupure est indiquée comme confirmée à partir de 3 signalements.</p>
+    </div>
   </div>
   <div class="card"><h2>Rechercher un quartier</h2>
     <select id="x-zone" aria-label="Ville ou région" style="margin-bottom:8px"></select>
@@ -328,6 +336,7 @@ const D = {
   "Estimé":"Estimated", "Aucune recharge enregistrée.":"No top-up recorded.", "Supprimer":"Delete", "kWh disponibles":"kWh available", "Aucun relevé enregistré.":"No reading recorded.", "Cumul déjà acheté":"Already bought", "kWh obtenus":"kWh obtained", "Prix (FCFA/kWh)":"Price (FCFA/kWh)", "au-delà":"beyond",
   "Appareil":"Appliance", "h/jour":"h/day", "kWh/mois":"kWh/month", "FCFA/mois":"FCFA/month", "Aucun appareil enregistré.":"No appliance recorded.", "Horaire":"Time", "Remarque":"Note", "Aucune coupure notée.":"No outage recorded.", "Lieux":"Places", "Motif":"Reason",
   "Cherchez votre quartier ci-dessous, puis touchez « Choisir comme mon quartier » : sa situation s'affichera ici à chaque ouverture.":"Search for your neighbourhood below, then tap “Set as my neighbourhood”: its status will show here each time you open the app.",
+  "Signalements des habitants":"Residents' reports", "Coupé chez moi":"Power cut here", "Le courant est revenu":"Power is back", "Signalement anonyme : seuls le quartier, l'état et l'heure sont envoyés. Une coupure est indiquée comme confirmée à partir de 3 signalements.":"Anonymous report: only the neighbourhood, the status and the time are sent. An outage is shown as confirmed from 3 reports.",
   "Coupures par quartier et suivi du compteur prépayé":"Outages by neighbourhood and prepaid meter tracking", "Mon quartier maintenant":"My neighbourhood now", "À savoir":"Good to know", "Coupures":"Outages", "Compteur":"Meter", "🧮 Simulateur":"🧮 Simulator", "Combien de kWh pour une somme donnée":"How many kWh for a given amount", "Chargement du programme…":"Loading the schedule…", "Programme pas encore chargé.":"Schedule not loaded yet.", "Aucune coupure programmée pour ce quartier. Vérifiez l'orthographe du quartier si cela vous étonne.":"No outage scheduled for this neighbourhood. Check the spelling if this surprises you.",
   "Tapez le nom de n'importe quel quartier pour voir son programme de coupures, lu en direct sur le site officiel.":"Type any neighbourhood name to see its outage schedule, read live from the official site.", "Recherche en cours…":"Searching…", "Impossible de joindre le site officiel. Vérifiez votre connexion et réessayez.":"Cannot reach the official site. Check your connection and try again.", "Choisir comme mon quartier":"Set as my neighbourhood", "Chargement des suggestions…":"Loading suggestions…", "Aucun lieu ressemblant dans le programme actuel de cette zone.":"No similar place in the current schedule for this area.", "Aucune coupure programmée à venir.":"No upcoming outage scheduled.",
   "Commencez par enregistrer vos recharges (onglet Recharges), avec les kWh indiqués sur le reçu.":"Start by recording your top-ups (Top-ups tab), with the kWh shown on the receipt.", "Faites un relevé du code 801 de temps en temps (onglet Relevés) : avec deux relevés, l'application calcule votre consommation par jour et les jours restants.":"Take a reading with code 801 from time to time (Readings tab): with two readings, the app computes your daily consumption and the days left.", "Votre énergie disponible suffit jusqu'à la fin du mois.":"Your available energy will last until the end of the month.", "Attention : il reste moins de 3 jours d'énergie.":"Warning: less than 3 days of energy left.",
@@ -580,6 +589,57 @@ function autoOfficiel(){
   if (q && navigator.onLine !== false && (!offValide() || Date.now() - new Date(O.maj).getTime() > 3 * 3600e3)) chargerOfficiel(false);
 }
 
+/* ---------- Signalements des habitants (base partagée Supabase) ----------
+   Désactivé tant que SIG.url et SIG.cle sont vides. La clé « publishable / anon » est faite pour être publique :
+   elle ne donne accès qu'aux deux fonctions signaler() et etat_quartiers() définies dans supabase.sql. */
+const SIG = {url:'https://byezbuxezwhfjyomnial.supabase.co', cle:'sb_publishable_AjZbFPpT5VAl0AlPY04O9Q_TUrx-Fgm'};
+const SEUIL_SIG = 3;
+const sigActif = () => !!(SIG.url && SIG.cle);
+let sig = {zone:null, lignes:[], err:false, msg:''};
+if (!DB.appareil) { const a = new Uint8Array(16); crypto.getRandomValues(a); DB.appareil = [...a].map(x => x.toString(16).padStart(2,'0')).join(''); sauver(); }
+async function rpc(fn, args){
+  const h = {'Content-Type':'application/json', apikey:SIG.cle};
+  if (SIG.cle.startsWith('eyJ')) h.Authorization = 'Bearer ' + SIG.cle;
+  const r = await fetch(SIG.url.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, {method:'POST', headers:h, body:JSON.stringify(args)});
+  if (!r.ok) throw 0;
+  return r.json();
+}
+async function chargerSig(){
+  if (!sigActif() || !S.zone) return rendreSig();
+  const zone = S.zone;
+  try { const l = await rpc('etat_quartiers', {p_zone:zone}); sig = {...sig, zone, lignes:Array.isArray(l) ? l : [], err:false}; }
+  catch(e) { sig = {...sig, zone, lignes:[], err:true}; }
+  rendreSig();
+}
+async function signaler(etat){
+  const q = S.quartier.trim();
+  if (!q || !S.zone) return alert(B('Choisissez d\'abord votre quartier et sa ville dans « Mon quartier ».', 'First choose your neighbourhood and its city in “My neighbourhood”.'));
+  sig.msg = B('Envoi…', 'Sending…'); rendreSig();
+  try {
+    const r = await rpc('signaler', {p_zone:S.zone, p_quartier:norm(q), p_libelle:q.slice(0,60), p_etat:etat, p_appareil:DB.appareil});
+    sig.msg = r === 'ok' ? B('Merci, signalement envoyé.', 'Thank you, report sent.')
+      : r === 'deja' ? B('Vous avez déjà envoyé ce signalement il y a moins de 30 minutes.', 'You already sent this report less than 30 minutes ago.')
+      : r === 'trop' ? B('Trop de signalements envoyés. Réessayez dans une heure.', 'Too many reports sent. Try again in an hour.')
+      : B('Signalement refusé.', 'Report rejected.');
+  } catch(e) { sig.msg = B('Envoi impossible. Vérifiez votre connexion.', 'Could not send. Check your connection.'); }
+  await chargerSig();
+}
+function rendreSig(){
+  $('g-sig').hidden = !sigActif();
+  if (!sigActif()) return;
+  const q = S.quartier.trim(), nq = norm(q), heure = d => new Date(d).toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'});
+  const L = sig.zone === S.zone ? sig.lignes : [], m = L.find(l => l.quartier === nq);
+  $('g-sig-etat').innerHTML = !q || !S.zone ? `<div class="tip">${B('Choisissez votre quartier et sa ville pour voir et envoyer des signalements.', 'Choose your neighbourhood and its city to see and send reports.')}</div>`
+    : sig.err ? `<div class="tip w">${B('Signalements indisponibles pour le moment.', 'Reports unavailable right now.')}</div>`
+    : m && m.coupes >= SEUIL_SIG ? `<div class="tip w">${B(`<b>Coupure signalée par ${m.coupes} personnes</b> depuis ${heure(m.depuis)}.`, `<b>Outage reported by ${m.coupes} people</b> since ${heure(m.depuis)}.`)}</div>`
+    : m && m.coupes > 0 ? `<div class="tip">${B(`${m.coupes} signalement(s) de coupure depuis ${heure(m.depuis)}, à confirmer.`, `${m.coupes} outage report(s) since ${heure(m.depuis)}, to be confirmed.`)}</div>`
+    : m && m.revenus > 0 ? `<div class="tip">${B(`Courant revenu, signalé par ${m.revenus} personne(s) à ${heure(m.dernier)}.`, `Power back, reported by ${m.revenus} person(s) at ${heure(m.dernier)}.`)}</div>`
+    : `<div class="tip">${B('Aucun signalement en cours dans votre quartier.', 'No current report in your neighbourhood.')}</div>`;
+  $('g-sig-msg').textContent = sig.msg;
+  const autres = L.filter(l => l.coupes > 0 && l.quartier !== nq).sort((a,b) => b.coupes - a.coupes).slice(0,6);
+  $('g-sig-autres').innerHTML = autres.length ? `<p class="mut" style="margin-bottom:4px">${B('Autres coupures signalées dans la zone :', 'Other outages reported in the area:')}</p>` + autres.map(l => `<span class="pill" style="background:var(--t3);margin:0 6px 6px 0">${esc(l.libelle)} · ${l.coupes}</span>`).join('') : '';
+}
+
 /* ---------- Affichage ---------- */
 function rendre(){
   const R = rechargesCalc(), mois = maintenant().slice(0,7);
@@ -668,7 +728,7 @@ function extras(C){
   const pret = q && offValide();
   $('f-sit').innerHTML = pret && G.length ? situation(G) : '';
   $('f-tab').innerHTML = !pret ? '' : G.length ? tableProg(G) : '<p class="mut">Aucune coupure programmée pour ce quartier. Vérifiez l\'orthographe du quartier si cela vous étonne.</p>';
-  rendreRech();
+  rendreRech(); rendreSig();
   const auj = maintenant().slice(0,10), K = [...S.coupures].sort((a,b) => b.date.localeCompare(a.date));
   $('k-tab').innerHTML = '<tr><th>Date</th><th>Horaire</th><th class="l">Remarque</th><th></th></tr>' +
     (K.length ? K.map(k => `<tr class="${k.date < auj ? 'passe' : ''}"><td>${new Date(k.date).toLocaleDateString(LOC)}</td><td>${esc(k.deb || '?')} – ${esc(k.fin || '?')}</td><td class="l">${esc(k.note)}</td><td><button class="del" data-del="coupures" data-id="${k.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="4" class="mut">Aucune coupure notée.</td></tr>');
@@ -682,7 +742,7 @@ function compteurs(){
 function tout(){ compteurs(); reglages(); rendre(); }
 function activer(id){
   S = DB.compteurs.find(c => c.id === id) || DB.compteurs[0];
-  DB.actif = S.id; sauver(); $('s-c').dataset.auto = '1'; errOff = false; tout(); autoOfficiel();
+  DB.actif = S.id; sauver(); $('s-c').dataset.auto = '1'; errOff = false; sig.msg = ''; tout(); autoOfficiel(); chargerSig();
 }
 const numOk = (num, sauf) => {
   if (num && !/^\d{11,13}$/.test(num)) { alert('Le numéro de compteur doit comporter 11 à 13 chiffres.'); return false; }
@@ -755,8 +815,11 @@ $('a-add').onclick = () => {
 $('q-save').onclick = () => {
   const url = $('q-url').value.trim();
   if (url && !/^https?:\/\//i.test(url)) return alert('L\'adresse doit commencer par https://');
-  S.quartier = $('q-nom').value.trim(); S.zone = $('q-zone').value; S.url = url; sauver(); rendre(); chargerOfficiel(false);
+  S.quartier = $('q-nom').value.trim(); S.zone = $('q-zone').value; S.url = url; sauver(); rendre(); chargerOfficiel(false); chargerSig();
 };
+$('g-coupe').onclick = () => signaler('coupe');
+$('g-revenu').onclick = () => signaler('revenu');
+setInterval(() => { if (!document.hidden) chargerSig(); }, 120000);
 $('x-zone').innerHTML = $('q-zone').innerHTML = ZONES.map(z => `<option value="${z[0]}">${z[1]}</option>`).join('');
 $('x-zone').onchange = () => { if (norm($('x-q').value).length >= 2) rechercher(false); };
 $('f-maj').onclick = () => chargerOfficiel(true);
@@ -768,7 +831,7 @@ $('x-sug').onclick = choisirPuce;
 $('x-res').onclick = e => {
   choisirPuce(e);
   if (e.target.id !== 'x-mien' || !rech || !rech.data) return;
-  S.quartier = rech.q; S.zone = rech.zone; S.officiel = {maj:rech.maj, q:rech.q, zone:rech.zone, data:rech.data}; errOff = false; sauver(); rendre();
+  S.quartier = rech.q; S.zone = rech.zone; S.officiel = {maj:rech.maj, q:rech.q, zone:rech.zone, data:rech.data}; errOff = false; sauver(); rendre(); chargerSig();
 };
 $('k-add').onclick = () => {
   const date = $('k-date').value;
@@ -820,7 +883,7 @@ $('g-file').onchange = async e => {
     const d = JSON.parse(await e.target.files[0].text());
     if (Array.isArray(d.compteurs) && d.compteurs.length && d.compteurs.every(c => c.cfg && Array.isArray(c.recharges) && Array.isArray(c.releves))) {
       if (!confirm('Remplacer tous les compteurs actuels par ceux du fichier ?')) return;
-      DB = {actif:d.actif, lang:LANG, compteurs:d.compteurs.map(c => ({...nouveauCompteur(), ...c}))}; activer(DB.actif);
+      DB = {actif:d.actif, lang:LANG, appareil:DB.appareil, compteurs:d.compteurs.map(c => ({...nouveauCompteur(), ...c}))}; activer(DB.actif);
     } else if (d.cfg && Array.isArray(d.recharges) && Array.isArray(d.releves)) {
       const c = nouveauCompteur('', 'Compteur importé', d); DB.compteurs.push(c); activer(c.id);
       alert('Les données du fichier ont été ajoutées comme nouveau compteur.');
@@ -831,7 +894,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-tout(); autoOfficiel();
+tout(); autoOfficiel(); chargerSig();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
