@@ -118,6 +118,11 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 </section>
 
 <section id="p-recharges">
+  <div class="card"><h2>Compteur concerné</h2>
+    <p id="r-cpt" style="margin:0 0 4px"></p>
+    <p class="mut" id="r-cpt-aide" style="margin:0"></p>
+    <button class="sec" id="r-cpt-go" style="margin-top:10px">Ajouter ou modifier un compteur</button>
+  </div>
   <div class="card"><h2>Nouvelle recharge</h2>
     <label>Date et heure</label><input type="datetime-local" id="r-dt">
     <label>Montant payé (FCFA)</label><input type="number" id="r-m" inputmode="numeric" min="0" placeholder="ex. 10000">
@@ -350,6 +355,7 @@ const D = {
   "Carte lumière du Cameroun":"Light map of Cameroon", "Rien d'annoncé":"Nothing announced", "Coupure programmée en cours":"Scheduled outage in progress", "Coupure confirmée par les habitants":"Outage confirmed by residents", "Information indisponible":"Information unavailable", "Carte schématique. Une ampoule allumée signifie seulement qu'aucune coupure n'est programmée ni signalée dans la zone : ce n'est pas une garantie de courant.":"Schematic map. A lit bulb only means that no outage is scheduled or reported in the area: it is not a guarantee of power.",
   "Carte de Bangangté":"Map of Bangangté", "Carte de Bafoussam":"Map of Bafoussam", "Carte de Bafang":"Map of Bafang", "Carte de Dschang":"Map of Dschang", "Carte de Douala par quartier":"Map of Douala by neighbourhood", "Carte de Yaoundé par quartier":"Map of Yaoundé by neighbourhood",
   "Carte d'une ville, quartier par quartier":"Map of a city, by neighbourhood",
+  "Compteur concerné":"Meter concerned", "Ajouter ou modifier un compteur":"Add or edit a meter",
   "Affichage":"Display", "Automatique (comme le téléphone)":"Automatic (same as phone)", "Clair":"Light", "Sombre":"Dark",
   "⚡ Suivi Compteur Prépayé":"⚡ Prepaid Meter Tracker", "Recharges ENEO / SOCADEL — tarif par tranches mensuelles":"ENEO / SOCADEL top-ups — monthly tiered tariff", "Compteur actif":"Active meter",
   "Ce mois-ci":"This month", "kWh achetés ce mois":"kWh bought this month", "FCFA dépensés ce mois":"FCFA spent this month", "prix actuel du prochain kWh":"current price of the next kWh", "prix moyen payé ce mois":"average price paid this month",
@@ -967,6 +973,8 @@ function extras(C){
 function compteurs(){
   $('c-sel').innerHTML = DB.compteurs.map(c => `<option value="${c.id}" ${c.id === S.id ? 'selected' : ''}>${esc(c.nom)}${c.num ? B(' — n° ', ' — no. ') + esc(c.num) : ''}</option>`).join('');
   $('m-nom').value = S.nom; $('m-num').value = S.num;
+  $('r-cpt').innerHTML = '<b>' + esc(S.nom) + '</b>' + (S.num ? B(' — n° ', ' — no. ') + esc(S.num) : '');
+  $('r-cpt-aide').textContent = S.num ? B('Les recharges ci-dessous sont enregistrées pour ce compteur.', 'The top-ups below are recorded for this meter.') : B('Aucun numéro enregistré pour ce compteur.', 'No number recorded for this meter.');
 }
 function tout(){ compteurs(); reglages(); rendre(); }
 function activer(id){
@@ -1007,6 +1015,7 @@ function reglages(){
 
 /* ---------- Actions ---------- */
 $('c-sel').onchange = e => activer(e.target.value);
+$('r-cpt-go').onclick = () => { aller('reglages'); $('m-num').scrollIntoView({block:'center'}); $('m-num').focus(); };
 $('m-save').onclick = () => {
   const num = $('m-num').value.trim(), nom = $('m-nom').value.trim() || 'Mon compteur';
   if (!numOk(num, S.id)) return;
