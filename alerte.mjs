@@ -1,0 +1,69 @@
+// Alerte coupures : lit le programme officiel et prépare l'e-mail (message.txt + sorties pour l'étape d'envoi).
+import { appendFileSync, writeFileSync } from 'node:fs';
+
+const q = (process.env.QUARTIER || '').trim();
+const zone = (process.env.ZONE || '').trim();
+const essai = process.env.ESSAI === 'true';
+if (!q) { console.log('Le secret QUARTIER est manquant.'); process.exit(1); }
+
+// Comparaison sans accents, majuscules ni espaces : « Cité Verte » = « CITE VERTE ».
+const norm = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const txt = v => String(v ?? '').trim();
+
+// Le site est interrogé par région ; le nom du quartier est cherché ici, car la recherche du site échoue sur un accent manquant.
+const REGIONS = { DOUALA: ['X-22'], YAOUNDE: ['X-1'], ADAMAOUA: [1], CENTRE: [2], EST: [3], EXTREMENORD: [4], LITTORAL: [5], OUEST: [6], NORD: [7], NORDOUEST: [8], SUD: [9], SUDOUEST: [10] };
+const z = norm(zone);
+const ids = REGIONS[z] || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+async function lireRegion(id) {
+  const r = await fetch('https://alert.eneo.cm/ajaxOutage.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'region=' + encodeURIComponent(id),
+  });
+  if (!r.ok) throw new Error('Le site officiel a répondu ' + r.status);
+  const j = await r.json();
+  if (!Array.isArray(j.data)) throw new Error('Réponse inattendue du site officiel.');
+  return j.data;
+}
+
+let brut;
+try { brut = (await Promise.all(ids.map(lireRegion))).flat(); }
+catch (e) { console.log(e.message); process.exit(1); }
+
+// Dates à l'heure du Cameroun (UTC+1).
+const ici = new Date(Date.now() + 3600e3);
+const auj = ici.toISOString().slice(0, 10);
+const dem = new Date(ici.getTime() + 86400e3).toISOString().slice(0, 10);
+const soir = ici.getUTCHours() >= 12;
+const jours = essai ? [auj, dem] : soir ? [dem] : [auj];
+
+const nq = norm(q);
+const lignes = brut
+  .map(x => ({ date: txt(x.prog_date), deb: txt(x.prog_heure_debut).slice(0, 5), fin: txt(x.prog_heure_fin).slice(0, 5), lieu: txt(x.quartier), ville: txt(x.ville), region: txt(x.region), obs: txt(x.observations) }))
+  .filter(x => jours.includes(x.date) && norm(x.lieu).includes(nq) && (!z || norm(x.ville) === z || norm(x.region) === z));
+
+const groupes = new Map();
+for (const x of lignes) {
+  const k = [x.date, x.deb, x.fin, x.obs, x.ville].join('|');
+  if (!groupes.has(k)) groupes.set(k, { ...x, lieux: [] });
+  const g = groupes.get(k);
+  if (x.lieu && !g.lieux.includes(x.lieu)) g.lieux.push(x.lieu);
+}
+const G = [...groupes.values()].sort((a, b) => (a.date + a.deb).localeCompare(b.date + b.deb));
+// Le journal de cette tâche est public : on n'y écrit ni le quartier ni les lieux.
+console.log(`${brut.length} ligne(s) reçue(s), ${G.length} plage(s) retenue(s).`);
+
+const jourFr = d => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const quand = essai ? "aujourd'hui et demain" : soir ? 'demain ' + jourFr(dem) : "aujourd'hui " + jourFr(auj);
+let corps = `Programme officiel des coupures pour « ${q} »${zone ? ' (' + zone + ')' : ''}, ${quand}.\n\n`;
+corps += G.length
+  ? G.map(g => `- ${jourFr(g.date)}, de ${g.deb} à ${g.fin}\n  Lieux : ${g.lieux.join(', ')}${g.ville ? ' (' + g.ville + ')' : ''}\n  Motif : ${g.obs}`).join('\n\n')
+  : 'Aucune coupure programmée.';
+corps += '\n\nPour un rationnement, la plage indique quand la coupure peut commencer ; elle peut durer plusieurs heures au-delà.';
+corps += '\nSource : https://alert.eneo.cm — le programme peut changer sans préavis.';
+if (essai) corps += "\n\nCeci est un envoi d'essai lancé à la main.";
+writeFileSync('message.txt', corps);
+
+const sujet = (essai ? '[Essai] ' : '') + (G.length ? `Coupure annoncée à ${q} : ${G[0].date === auj ? "aujourd'hui" : 'demain'} ${G[0].deb}–${G[0].fin}` : `Pas de coupure annoncée à ${q}`);
+appendFileSync(process.env.GITHUB_OUTPUT, `envoyer=${G.length || essai ? 'oui' : 'non'}\nsujet=${sujet}\n`);

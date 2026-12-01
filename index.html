@@ -53,6 +53,8 @@ select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;ba
 td.l,th.l{text-align:left}
 code{background:var(--acc2);padding:1px 6px;border-radius:5px;font-weight:700}
 .passe{opacity:.5}
+button.chip{margin:0 6px 6px 0;padding:6px 11px;border-radius:16px;background:var(--acc2);color:var(--txt);font-size:14px;font-weight:600;border:1px solid var(--line)}
+button.chip small{font-weight:400;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -144,6 +146,7 @@ code{background:var(--acc2);padding:1px 6px;border-radius:5px;font-weight:700}
   <div class="card"><h2>Rechercher un quartier</h2>
     <select id="x-zone" aria-label="Ville ou région" style="margin-bottom:8px"></select>
     <div class="row"><input id="x-q" type="search" placeholder="Nom du quartier, ex. Akwa" style="flex:1 1 150px;width:auto"><button id="x-go" style="margin:0">Rechercher</button></div>
+    <div id="x-sug" style="margin-top:8px"></div>
     <div id="x-res" style="margin-top:10px"></div>
   </div>
   <div class="card"><h2>Mon quartier</h2>
@@ -339,27 +342,70 @@ const SRC = 'https://alert.eneo.cm/ajaxOutage.php', SITE = 'https://alert.eneo.c
 let errOff = false, chargeOff = false;
 /* Zones proposées par le site officiel. « v: » filtre sur la ville, « r: » sur la région. */
 const ZONES = [['', 'Tout le pays'], ['v:DOUALA', 'Douala'], ['v:YAOUNDE', 'Yaoundé'], ['r:ADAMAOUA', 'Adamaoua'], ['r:CENTRE', 'Centre'], ['r:EST', 'Est'], ['r:EXTREMENORD', 'Extrême-Nord'], ['r:LITTORAL', 'Littoral'], ['r:NORD', 'Nord'], ['r:NORDOUEST', 'Nord-Ouest'], ['r:OUEST', 'Ouest'], ['r:SUD', 'Sud'], ['r:SUDOUEST', 'Sud-Ouest']];
-const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const dansZone = (x, zone) => !zone || norm(zone[0] === 'v' ? x.ville : x.region) === zone.slice(2);
 const nomZone = zone => zone ? ' — ' + (ZONES.find(z => z[0] === zone) || ['', zone])[1] : '';
 async function chargerOfficiel(manuel){
   const cible = S, q = S.quartier.trim();
   if (!q) { if (manuel) alert('Enregistrez d\'abord votre quartier.'); return; }
   chargeOff = true; rendre();
+  if (manuel) cacheZ.clear();
+  const zone = S.zone;
   try {
-    cible.officiel = {maj:maintenant(), q, data:await lireProgramme(q)};
+    cible.officiel = {maj:maintenant(), q, zone, data:await lireQuartier(q, zone)};
     sauver(); errOff = false;
   } catch(e) { errOff = true; }
   chargeOff = false; rendre();
 }
-/* Interroge le site officiel à chaque appel : le programme affiché suit donc ses mises à jour. */
-async function lireProgramme(q){
-  const r = await fetch(SRC, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'localite=' + encodeURIComponent(q)});
+/* Le site officiel est interrogé par région (résultat gardé 15 min), puis le nom du quartier est cherché ici,
+   sans tenir compte des accents ni des majuscules : la recherche du site, elle, échoue sur un accent manquant. */
+const REG = {'':[1,2,3,4,5,6,7,8,9,10], 'v:DOUALA':['X-22'], 'v:YAOUNDE':['X-1'], 'r:ADAMAOUA':[1], 'r:CENTRE':[2], 'r:EST':[3], 'r:EXTREMENORD':[4], 'r:LITTORAL':[5], 'r:OUEST':[6], 'r:NORD':[7], 'r:NORDOUEST':[8], 'r:SUD':[9], 'r:SUDOUEST':[10]};
+const cacheZ = new Map();
+async function lireRegion(id){
+  const c = cacheZ.get(id);
+  if (c && Date.now() - c.t < 15 * 60e3) return c.data;
+  const r = await fetch(SRC, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'region=' + encodeURIComponent(id)});
   const j = await r.json();
   if (!Array.isArray(j.data)) throw 0;
   const txt = v => String(v ?? '').trim();
-  return j.data.slice(0,300).map(x => ({date:txt(x.prog_date), deb:txt(x.prog_heure_debut).slice(0,5), fin:txt(x.prog_heure_fin).slice(0,5), quartier:txt(x.quartier), ville:txt(x.ville), region:txt(x.region), obs:txt(x.observations)})).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date));
+  const data = j.data.slice(0,5000).map(x => ({date:txt(x.prog_date), deb:txt(x.prog_heure_debut).slice(0,5), fin:txt(x.prog_heure_fin).slice(0,5), quartier:txt(x.quartier), ville:txt(x.ville), region:txt(x.region), obs:txt(x.observations)})).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date));
+  cacheZ.set(id, {t:Date.now(), data});
+  return data;
 }
+const lireZone = async zone => (await Promise.all((REG[zone] || REG['']).map(lireRegion))).flat().filter(x => dansZone(x, zone));
+const lireQuartier = async (q, zone) => { const n = norm(q); return (await lireZone(zone)).filter(x => norm(x.quartier).includes(n)); };
+/* Distance d'édition : nombre de lettres à changer pour passer d'un mot à l'autre. */
+function lev(a, b){
+  const d = Array.from({length:b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++){
+    let prev = d[0]; d[0] = i;
+    for (let j = 1; j <= b.length; j++){ const t = d[j]; d[j] = Math.min(d[j] + 1, d[j-1] + 1, prev + (a[i-1] === b[j-1] ? 0 : 1)); prev = t; }
+  }
+  return d[b.length];
+}
+/* Lieux dont le nom commence par, contient ou ressemble à la saisie (fautes de frappe tolérées). */
+function suggestions(data, q, max = 8){
+  const n = norm(q);
+  if (n.length < 2) return [];
+  const tol = n.length <= 4 ? 1 : n.length <= 8 ? 2 : 3, vus = new Map();
+  for (const x of data){
+    const k = x.quartier + '|' + x.ville;
+    if (!x.quartier || vus.has(k)) continue;
+    const nl = norm(x.quartier);
+    let s;
+    if (nl.startsWith(n)) s = 0;
+    else if (nl.includes(n)) s = 1;
+    else {
+      const mots = [nl, ...x.quartier.split(/\s+/).map(norm).filter(m => m.length > 2)];
+      const dist = Math.min(...mots.map(m => Math.min(lev(n, m), lev(n, m.slice(0, n.length)))));
+      if (dist > tol) continue;
+      s = 2 + dist;
+    }
+    vus.set(k, {nom:x.quartier, ville:x.ville, s});
+  }
+  return [...vus.values()].sort((a,b) => a.s - b.s || a.nom.localeCompare(b.nom)).slice(0, max);
+}
+const puces = L => L.map(l => `<button class="chip" data-nom="${esc(l.nom)}">${esc(l.nom)}${l.ville && l.ville !== l.nom ? ' <small>(' + esc(l.ville) + ')</small>' : ''}</button>`).join('');
 /* Regroupe les lignes identiques (même date, horaire et motif) et ne garde que les coupures à venir. */
 function grouper(data, zone){
   const auj = maintenant().slice(0,10), m = new Map();
@@ -373,8 +419,9 @@ function grouper(data, zone){
 }
 function officielGroupes(){
   const O = S.officiel;
-  return !O || O.q !== S.quartier.trim() ? [] : grouper(O.data, S.zone);
+  return offValide() ? grouper(O.data, S.zone) : [];
 }
+const offValide = () => { const O = S.officiel; return !!O && O.q === S.quartier.trim() && (O.zone || '') === S.zone; };
 const jourFr = d => new Date(d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
 /* Situation à l'instant présent : plage en cours, sinon prochaine plage. */
 function situation(G){
@@ -389,27 +436,49 @@ const tableProg = G => '<div class="scroll"><table><tr><th>Date</th><th>Horaire<
   G.map(g => `<tr><td>${new Date(g.date).toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit'})}</td><td>${esc(g.deb)} – ${esc(g.fin)}</td><td class="l">${esc(g.lieux.join(', '))}${g.ville ? ' (' + esc(g.ville) + ')' : ''}</td><td class="l">${esc(g.obs)}</td></tr>`).join('') + '</table></div>';
 /* Recherche libre d'un quartier (non enregistrée). */
 let rech = null;
-async function rechercher(){
-  const q = $('x-q').value.trim();
-  if (q.length < 3) return alert('Tapez au moins 3 lettres du nom du quartier.');
-  const zone = $('x-zone').value;
+async function rechercher(exact){
+  const q = $('x-q').value.trim(), zone = $('x-zone').value, n = norm(q);
+  if (n.length < 2) return alert('Tapez au moins 2 lettres du nom du quartier.');
+  $('x-sug').innerHTML = '';
   rech = {q, zone, charge:true}; rendreRech();
-  try { rech = {q, zone, maj:maintenant(), data:await lireProgramme(q)}; } catch(e) { rech = {q, zone, err:true}; }
+  try {
+    const tout = await lireZone(zone);
+    const data = tout.filter(x => exact === true ? norm(x.quartier) === n : norm(x.quartier).includes(n));
+    rech = {q, zone, maj:maintenant(), data, proches:data.length ? [] : suggestions(tout, q, 10)};
+  } catch(e) { rech = {q, zone, err:true}; }
   rendreRech();
+}
+/* Suggestions pendant la saisie, à partir du programme de la zone choisie. */
+let sugCharge = false;
+async function suggerer(){
+  const q = $('x-q').value, zone = $('x-zone').value, el = $('x-sug');
+  if (norm(q).length < 2) return el.innerHTML = '';
+  const ids = REG[zone] || REG[''], pret = ids.every(id => cacheZ.has(id));
+  if (!pret){
+    if (sugCharge) return;
+    sugCharge = true; el.innerHTML = '<span class="mut">Chargement des suggestions…</span>';
+    try { await lireZone(zone); } catch(e) { sugCharge = false; return el.innerHTML = ''; }
+    sugCharge = false;
+    return suggerer();
+  }
+  const L = suggestions(await lireZone(zone), q);
+  el.innerHTML = L.length ? puces(L) : '<span class="mut">Aucun lieu ressemblant dans le programme actuel de cette zone.</span>';
 }
 function rendreRech(){
   const el = $('x-res');
   if (!rech) return el.innerHTML = '<p class="mut">Tapez le nom de n\'importe quel quartier pour voir son programme de coupures, lu en direct sur le site officiel.</p>';
   if (rech.charge) return el.innerHTML = '<p class="mut">Recherche en cours…</p>';
   if (rech.err) return el.innerHTML = '<div class="tip w">Impossible de joindre le site officiel. Vérifiez votre connexion et réessayez.</div>';
-  const G = grouper(rech.data, rech.zone), ailleurs = rech.zone ? grouper(rech.data, '').length : 0;
+  const G = grouper(rech.data, rech.zone);
   el.innerHTML = `<p class="mut">Résultat pour « ${esc(rech.q)} »${esc(nomZone(rech.zone))}, lu le ${dateFr(rech.maj)}.</p>` +
-    (G.length ? situation(G) + tableProg(G) : `<div class="tip">Aucune coupure programmée pour ce nom${rech.zone ? ' dans la zone choisie' : ''}. ${ailleurs ? 'Ce nom existe dans une autre zone : choisissez « Tout le pays » pour le voir.' : 'Vérifiez l\'orthographe ou essayez un nom plus court.'}</div>`) +
+    (G.length ? situation(G) + tableProg(G)
+      : rech.proches.length ? `<div class="tip">Aucun lieu ne contient « ${esc(rech.q)} ». Vouliez-vous dire :</div><div>${puces(rech.proches)}</div>`
+      : `<div class="tip">Aucune coupure programmée pour ce nom${rech.zone ? ' dans la zone choisie' : ''}. Seuls les lieux ayant une coupure au programme apparaissent${rech.zone ? ' ; essayez aussi « Tout le pays »' : ''}.</div>`) +
     (rech.q !== S.quartier.trim() || rech.zone !== S.zone ? '<button class="sec" id="x-mien">Choisir comme mon quartier</button>' : '');
 }
 function autoOfficiel(){
   const O = S.officiel, q = S.quartier.trim();
-  if (q && navigator.onLine !== false && (!O || O.q !== q || Date.now() - new Date(O.maj).getTime() > 3 * 3600e3)) chargerOfficiel(false);
+  if (q && navigator.onLine !== false && (!offValide() || Date.now() - new Date(O.maj).getTime() > 3 * 3600e3)) chargerOfficiel(false);
 }
 
 /* ---------- Affichage ---------- */
@@ -489,9 +558,9 @@ function extras(C){
   const G = officielGroupes(), O = S.officiel, q = S.quartier.trim();
   $('f-etat').textContent = !q ? 'Enregistrez votre quartier ci-dessus pour afficher son programme.'
     : chargeOff ? 'Chargement du programme…'
-    : errOff ? 'Impossible de joindre le site officiel. Vérifiez votre connexion puis touchez Actualiser.' + (O && O.q === q ? ' Données du ' + dateFr(O.maj) + ' affichées.' : '')
-    : O && O.q === q ? `Mis à jour le ${dateFr(O.maj)} pour « ${q} ».` : 'Programme pas encore chargé.';
-  const pret = q && O && O.q === q;
+    : errOff ? 'Impossible de joindre le site officiel. Vérifiez votre connexion puis touchez Actualiser.' + (offValide() ? ' Données du ' + dateFr(O.maj) + ' affichées.' : '')
+    : offValide() ? `Mis à jour le ${dateFr(O.maj)} pour « ${q} »${nomZone(S.zone)}.` : 'Programme pas encore chargé.';
+  const pret = q && offValide();
   $('f-sit').innerHTML = pret && G.length ? situation(G) : '';
   $('f-tab').innerHTML = !pret ? '' : G.length ? tableProg(G) : '<p class="mut">Aucune coupure programmée pour ce quartier. Vérifiez l\'orthographe du quartier si cela vous étonne.</p>';
   rendreRech();
@@ -575,13 +644,17 @@ $('q-save').onclick = () => {
   S.quartier = $('q-nom').value.trim(); S.zone = $('q-zone').value; S.url = url; sauver(); rendre(); chargerOfficiel(false);
 };
 $('x-zone').innerHTML = $('q-zone').innerHTML = ZONES.map(z => `<option value="${z[0]}">${z[1]}</option>`).join('');
-$('x-zone').onchange = () => { if (rech && rech.data) { rech.zone = $('x-zone').value; rendreRech(); } };
+$('x-zone').onchange = () => { if (norm($('x-q').value).length >= 2) rechercher(false); };
 $('f-maj').onclick = () => chargerOfficiel(true);
-$('x-go').onclick = rechercher;
-$('x-q').onkeydown = e => { if (e.key === 'Enter') rechercher(); };
+$('x-go').onclick = () => rechercher(false);
+$('x-q').onkeydown = e => { if (e.key === 'Enter') rechercher(false); };
+$('x-q').oninput = suggerer;
+const choisirPuce = e => { const b = e.target.closest('[data-nom]'); if (b) { $('x-q').value = b.dataset.nom; rechercher(true); } };
+$('x-sug').onclick = choisirPuce;
 $('x-res').onclick = e => {
+  choisirPuce(e);
   if (e.target.id !== 'x-mien' || !rech || !rech.data) return;
-  S.quartier = rech.q; S.zone = rech.zone; S.officiel = {maj:rech.maj, q:rech.q, data:rech.data}; errOff = false; sauver(); rendre();
+  S.quartier = rech.q; S.zone = rech.zone; S.officiel = {maj:rech.maj, q:rech.q, zone:rech.zone, data:rech.data}; errOff = false; sauver(); rendre();
 };
 $('k-add').onclick = () => {
   const date = $('k-date').value;
