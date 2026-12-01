@@ -11,11 +11,11 @@
 <meta name="apple-mobile-web-app-title" content="Coupure 237">
 <style>
 :root{--bg:#f4f6f5;--card:#fff;--txt:#17201c;--mut:#62706a;--line:#dde3e0;--acc:#0b6e4f;--acc2:#e7f4ee;--warn:#b45309;--warnbg:#fef3c7;--bad:#b91c1c;--t1:#16a34a;--t2:#d97706;--t3:#dc2626;--t4:#7f1d1d}
-@media (prefers-color-scheme:dark){:root{--bg:#101513;--card:#1a211e;--txt:#e8eeeb;--mut:#9aa8a1;--line:#2c3632;--acc:#34d399;--acc2:#12342a;--warn:#fbbf24;--warnbg:#3a2e0b;--bad:#f87171}}
+:root[data-theme=dark]{--bg:#101513;--card:#1a211e;--txt:#e8eeeb;--mut:#9aa8a1;--line:#2c3632;--acc:#34d399;--acc2:#12342a;--warn:#fbbf24;--warnbg:#3a2e0b;--bad:#f87171}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,Segoe UI,Roboto,sans-serif;padding-bottom:76px}
 header{background:var(--acc);color:#fff;padding:14px 16px}
-@media (prefers-color-scheme:dark){header{background:#0b3d2e}}
+:root[data-theme=dark] header{background:#0b3d2e}
 header h1{margin:0;font-size:18px}
 header p{margin:2px 0 0;font-size:13px;opacity:.85}
 main{max-width:720px;margin:0 auto;padding:12px 16px}
@@ -28,7 +28,7 @@ section{display:none}section.on{display:block}
 label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--txt);font-size:16px}
 button{padding:11px 14px;border:0;border-radius:8px;background:var(--acc);color:#fff;font-size:15px;font-weight:600;cursor:pointer;margin-top:12px}
-@media (prefers-color-scheme:dark){button{color:#06231a}}
+:where(:root[data-theme=dark]) button{color:#06231a}
 button.sec{background:transparent;color:var(--acc);border:1px solid var(--acc)}
 button.del{background:transparent;color:var(--bad);margin:0;padding:4px 8px;font-size:18px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -58,11 +58,36 @@ code{background:var(--acc2);padding:1px 6px;border-radius:5px;font-weight:700}
 .passe{opacity:.5}
 button.chip{margin:0 6px 6px 0;padding:6px 11px;border-radius:16px;background:var(--acc2);color:var(--txt);font-size:14px;font-weight:600;border:1px solid var(--line)}
 button.chip small{font-weight:400;color:var(--mut)}
-#b-lang{float:right;margin:0;padding:5px 10px;font-size:13px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5)}
+#b-lang,#b-theme{float:right;margin:0 0 0 6px;padding:5px 10px;font-size:13px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5)}
+#k-carte svg{display:block;width:100%;max-width:330px;height:auto;margin:0 auto}
+.pays{fill:var(--acc2);stroke:var(--acc);stroke-width:1.2;stroke-linejoin:round}
+.amp{cursor:pointer;outline:none}
+.amp .culot{fill:#6b7280}
+.amp .verre{stroke:rgba(0,0,0,.45);stroke-width:.6}
+.amp .halo{fill:none;transform-box:fill-box;transform-origin:center}
+.amp.on .verre{fill:#fde047}
+.amp.on .halo{fill:#facc15;opacity:.4;animation:scint 1.7s ease-in-out infinite}
+.amp.prog .verre{fill:#f97316}
+.amp.prog .halo{fill:#f97316;opacity:.28}
+.amp.off .verre{fill:#0a0a0a;stroke:#e5e7eb;stroke-width:1.1}
+.amp.inc .verre{fill:#9ca3af}
+.amp.sel .verre{stroke:var(--txt);stroke-width:1.8}
+.amp .nb{font-size:8px;font-weight:700;fill:var(--txt);paint-order:stroke;stroke:var(--card);stroke-width:2.2px}
+@keyframes scint{0%,100%{opacity:.15;transform:scale(.75)}50%{opacity:.6;transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.amp.on .halo{animation:none}}
+.pt{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:5px;border:1px solid rgba(0,0,0,.4)}
+.pt.on{background:#fde047}.pt.prog{background:#f97316}.pt.off{background:#0a0a0a;border-color:#e5e7eb}.pt.inc{background:#9ca3af}
+#k-leg span{display:inline-block;margin:0 12px 4px 0;white-space:nowrap}
+button.chip.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 </style>
+<script>
+/* Thème appliqué avant l'affichage : choix enregistré, sinon réglage du téléphone. */
+function appliquerTheme(t){const s=t==='sombre'||(t!=='clair'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=s?'dark':'light';return s}
+try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).theme)}catch(e){appliquerTheme()}
+</script>
 </head>
 <body>
-<header><button id="b-lang" aria-label="Langue / Language">EN</button><h1><img src="icon.svg" alt="" width="26" height="26" style="vertical-align:-5px;margin-right:6px">Alerte Coupure 237</h1><p>Coupures par quartier et suivi du compteur prépayé</p>
+<header><button id="b-lang" aria-label="Langue / Language">EN</button><button id="b-theme" aria-label="Thème clair ou sombre">☾</button><h1><img src="icon.svg" alt="" width="26" height="26" style="vertical-align:-5px;margin-right:6px">Alerte Coupure 237</h1><p>Coupures par quartier et suivi du compteur prépayé</p>
 <select id="c-sel" aria-label="Compteur actif"></select></header>
 <main>
 
@@ -161,6 +186,15 @@ button.chip small{font-weight:400;color:var(--mut)}
       <p class="mut">Signalement anonyme : seuls le quartier, l'état et l'heure sont envoyés. Une coupure est indiquée comme confirmée à partir de 3 signalements.</p>
     </div>
   </div>
+  <div class="card"><h2>Carte lumière du Cameroun</h2>
+    <p class="mut" id="k-etat"></p>
+    <div id="k-carte"></div>
+    <div id="k-leg" class="mut" style="margin-top:8px"><span><i class="pt on"></i>Rien d'annoncé</span><span><i class="pt prog"></i>Coupure programmée en cours</span><span><i class="pt off"></i>Coupure confirmée par les habitants</span><span><i class="pt inc"></i>Information indisponible</span></div>
+    <div id="k-zones" style="margin-top:8px"></div>
+    <div id="k-det"></div>
+    <button class="sec" id="k-maj">Afficher la carte</button>
+    <p class="mut">Carte schématique. Une ampoule allumée signifie seulement qu'aucune coupure n'est programmée ni signalée dans la zone : ce n'est pas une garantie de courant.</p>
+  </div>
   <div class="card"><h2>Rechercher un quartier</h2>
     <select id="x-zone" aria-label="Ville ou région" style="margin-bottom:8px"></select>
     <div class="row"><input id="x-q" type="search" placeholder="Nom du quartier, ex. Akwa" style="flex:1 1 150px;width:auto"><button id="x-go" style="margin:0">Rechercher</button></div>
@@ -238,6 +272,9 @@ button.chip small{font-weight:400;color:var(--mut)}
   <div class="card"><h2>Langue / Language</h2>
     <select id="g-lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select>
   </div>
+  <div class="card"><h2>Affichage</h2>
+    <select id="g-theme" aria-label="Affichage"><option value="auto">Automatique (comme le téléphone)</option><option value="clair">Clair</option><option value="sombre">Sombre</option></select>
+  </div>
   <div class="card"><h2>Compteur actif</h2>
     <label>Nom</label><input id="m-nom" placeholder="ex. Maison">
     <label>Numéro du compteur (11 à 13 chiffres)</label><input id="m-num" inputmode="numeric" maxlength="13" placeholder="ex. 0123456789012">
@@ -305,6 +342,8 @@ const LANG = DB.lang === 'en' || DB.lang === 'fr' ? DB.lang : ((navigator.langua
 const EN = LANG === 'en', LOC = EN ? 'en-GB' : 'fr-FR';
 const B = (fr, en) => EN ? en : fr;
 const D = {
+  "Carte lumière du Cameroun":"Light map of Cameroon", "Rien d'annoncé":"Nothing announced", "Coupure programmée en cours":"Scheduled outage in progress", "Coupure confirmée par les habitants":"Outage confirmed by residents", "Information indisponible":"Information unavailable", "Carte schématique. Une ampoule allumée signifie seulement qu'aucune coupure n'est programmée ni signalée dans la zone : ce n'est pas une garantie de courant.":"Schematic map. A lit bulb only means that no outage is scheduled or reported in the area: it is not a guarantee of power.",
+  "Affichage":"Display", "Automatique (comme le téléphone)":"Automatic (same as phone)", "Clair":"Light", "Sombre":"Dark",
   "⚡ Suivi Compteur Prépayé":"⚡ Prepaid Meter Tracker", "Recharges ENEO / SOCADEL — tarif par tranches mensuelles":"ENEO / SOCADEL top-ups — monthly tiered tariff", "Compteur actif":"Active meter",
   "Ce mois-ci":"This month", "kWh achetés ce mois":"kWh bought this month", "FCFA dépensés ce mois":"FCFA spent this month", "prix actuel du prochain kWh":"current price of the next kWh", "prix moyen payé ce mois":"average price paid this month",
   "Énergie et consommation":"Energy and consumption", "kWh disponibles (estimation)":"kWh available (estimate)", "jours restants avant coupure":"days left before cut-off", "kWh consommés par jour":"kWh used per day", "coût mensuel prévu":"projected monthly cost", "Conseils":"Advice",
@@ -640,6 +679,86 @@ function rendreSig(){
   $('g-sig-autres').innerHTML = autres.length ? `<p class="mut" style="margin-bottom:4px">${B('Autres coupures signalées dans la zone :', 'Other outages reported in the area:')}</p>` + autres.map(l => `<span class="pill" style="background:var(--t3);margin:0 6px 6px 0">${esc(l.libelle)} · ${l.coupes}</span>`).join('') : '';
 }
 
+/* ---------- Carte lumière ----------
+   Une ampoule par région, plus Douala et Yaoundé. Contour schématique tracé à partir de longitudes et latitudes approximatives.
+   Jaune : rien d'annoncé. Orange : coupure programmée en cours (programme officiel). Noir : coupure confirmée par les habitants. */
+const FRONTIERE = [[9.8,2.35],[10,2.17],[11.3,2.17],[13.3,2.17],[14.5,2.15],[15.75,1.75],[16.1,1.7],[16.2,2.3],[15.9,3],[15.1,3.8],[14.7,4.6],[14.5,5.3],[14.6,6],[14.9,6.7],[15.5,7.5],[15.2,8.4],[14.2,9.9],[15.5,10],[15.1,10.7],[15.05,11.6],[14.9,12.2],[14.5,12.9],[14.2,13.08],[14.2,12.3],[14.6,11.5],[14.1,11.3],[13.7,11],[13.5,10.2],[13.2,9.6],[12.8,8.8],[12.2,8.4],[12,7.5],[11.8,7],[11.2,6.5],[10.6,7],[10.1,6.9],[9.7,6.5],[9.3,6.3],[8.9,5.9],[8.8,5.2],[8.55,4.75],[8.6,4.5],[8.9,4.55],[9,4.05],[9.5,3.9],[9.7,4],[9.6,3.5],[9.9,2.95]];
+const AMPOULES = [['r:EXTREMENORD',14.4,10.75],['r:NORD',13.6,8.9],['r:ADAMAOUA',13.1,7.05],['r:NORDOUEST',10.2,6.3],['r:OUEST',10.8,5.5],['r:SUDOUEST',9.15,5.1],['r:LITTORAL',10.35,4.75],['v:DOUALA',9.7,4.05],['r:CENTRE',12,4.9],['v:YAOUNDE',11.52,3.87],['r:EST',14.2,3.9],['r:SUD',11.6,2.75]];
+const KX = lon => +((lon - 8.2) * 28).toFixed(1), KY = lat => +((13.4 - lat) * 28).toFixed(1);
+const nomCarte = zone => TR((ZONES.find(z => z[0] === zone) || ['', zone])[1]);
+let carte = {t:null, z:{}, charge:false, sel:null};
+/* Les données des régions Centre et Littoral contiennent déjà Yaoundé et Douala : on les sépare ici. */
+const dansCarte = (x, zone) => zone[0] === 'v' ? norm(x.ville) === zone.slice(2)
+  : zone === 'r:CENTRE' ? norm(x.ville) !== 'YAOUNDE' : zone === 'r:LITTORAL' ? norm(x.ville) !== 'DOUALA' : true;
+async function chargerCarte(force){
+  if (carte.charge) return;
+  carte.charge = true; rendreCarte();
+  if (force) cacheZ.clear();
+  if (!DB.carte) { DB.carte = true; sauver(); }
+  const regions = new Map();
+  await Promise.all(REG[''].map(async id => { try { regions.set(id, await lireRegion(id)); } catch(e){} }));
+  const n = maintenant(), auj = n.slice(0,10), h = n.slice(11,16), z = {};
+  await Promise.all(AMPOULES.map(async ([zone]) => {
+    const e = {prog:[], avenir:0, sig:[], err:false};
+    const d = regions.get(zone === 'v:DOUALA' ? 5 : zone === 'v:YAOUNDE' ? 2 : REG[zone][0]);
+    if (!d) e.err = true;
+    else {
+      const enCours = new Map(), plusTard = new Set();
+      d.filter(x => x.date === auj && x.quartier && dansCarte(x, zone)).forEach(x => {
+        if (x.deb <= h && (x.fin > h || x.fin <= x.deb)) { if (!enCours.has(x.quartier)) enCours.set(x.quartier, {nom:x.quartier, ville:x.ville, deb:x.deb, fin:x.fin}); }
+        else if (x.deb > h) plusTard.add(x.quartier);
+      });
+      e.prog = [...enCours.values()].sort((a,b) => a.nom.localeCompare(b.nom));
+      e.avenir = [...plusTard].filter(q => !enCours.has(q)).length;
+    }
+    if (sigActif()) try { const l = await rpc('etat_quartiers', {p_zone:zone}); e.sig = (Array.isArray(l) ? l : []).filter(s => s.coupes > 0).sort((a,b) => b.coupes - a.coupes); } catch(er){}
+    z[zone] = e;
+  }));
+  carte = {...carte, z, t:new Date(), charge:false};
+  rendreCarte();
+}
+const etatCarte = e => !e ? 'inc' : e.sig.some(s => s.coupes >= SEUIL_SIG) ? 'off' : e.prog.length ? 'prog' : e.err ? 'inc' : 'on';
+const nbCarte = e => { const s = etatCarte(e); return s === 'off' ? e.sig.filter(x => x.coupes >= SEUIL_SIG).length : s === 'prog' ? e.prog.length : 0; };
+function rendreCarte(){
+  const pret = !!carte.t;
+  $('k-maj').textContent = carte.charge ? B('Chargement…', 'Loading…') : pret ? B('Actualiser la carte', 'Refresh the map') : B('Afficher la carte', 'Show the map');
+  $('k-maj').disabled = carte.charge;
+  $('k-etat').textContent = carte.charge && !pret ? B('Lecture du programme officiel de tout le pays…', 'Reading the official schedule for the whole country…')
+    : pret ? B('Situation à ', 'Situation at ') + carte.t.toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'}) + B('. Touchez une ampoule pour le détail.', '. Tap a bulb for details.')
+    : B('La carte lit le programme de tout le pays (environ 1 Mo de données). Elle se chargera ensuite à chaque ouverture.', 'The map reads the schedule for the whole country (about 1 MB of data). It will then load at each opening.');
+  $('k-leg').hidden = $('k-zones').hidden = !pret;
+  const pts = FRONTIERE.map(p => KX(p[0]) + ',' + KY(p[1])).join(' ');
+  $('k-carte').innerHTML = `<svg viewBox="0 0 236 336" role="img" aria-label="${B('Carte du Cameroun', 'Map of Cameroon')}"><polygon class="pays" points="${pts}"/>` +
+    AMPOULES.map(([zone, lon, lat], i) => {
+      const e = carte.z[zone], s = pret ? etatCarte(e) : 'inc', nb = pret ? nbCarte(e) : 0;
+      return `<g class="amp ${s}${carte.sel === zone ? ' sel' : ''}" data-z="${zone}" transform="translate(${KX(lon)},${KY(lat)})" tabindex="0" role="button" aria-label="${esc(nomCarte(zone))}"><circle class="halo" r="12" style="animation-delay:${(i * 0.23 % 1.7).toFixed(2)}s"/><rect class="culot" x="-2.6" y="5" width="5.2" height="4.2" rx="1"/><circle class="verre" r="6"/>${nb ? `<text class="nb" x="7.5" y="-5">${nb}</text>` : ''}<circle r="13" fill="transparent"/></g>`;
+    }).join('') + '</svg>';
+  $('k-zones').innerHTML = pret ? AMPOULES.map(([zone]) => { const e = carte.z[zone], nb = nbCarte(e); return `<button class="chip${carte.sel === zone ? ' sel' : ''}" data-z="${zone}"><i class="pt ${etatCarte(e)}"></i>${esc(nomCarte(zone))}${nb ? ' <small>' + nb + '</small>' : ''}</button>`; }).join('') : '';
+  const e = pret && carte.sel ? carte.z[carte.sel] : null;
+  if (!e) { $('k-det').innerHTML = ''; return; }
+  const max = 20, conf = e.sig.filter(s => s.coupes >= SEUIL_SIG), att = e.sig.filter(s => s.coupes < SEUIL_SIG);
+  let t = `<p style="margin:8px 0 6px"><b>${esc(nomCarte(carte.sel))}</b></p>`;
+  if (conf.length) t += `<div class="tip w"><b>${B('Coupure confirmée par les habitants', 'Outage confirmed by residents')}</b> : ${conf.map(s => esc(s.libelle) + ' (' + s.coupes + ')').join(', ')}.</div>`;
+  if (e.prog.length) t += `<div class="tip w"><b>${B(`Coupure programmée en cours dans ${e.prog.length} lieu(x)`, `Scheduled outage in progress in ${e.prog.length} place(s)`)}</b> : ${e.prog.slice(0, max).map(p => esc(p.nom.toUpperCase()) + ' <span class="mut">' + esc(p.deb) + '–' + esc(p.fin) + '</span>').join(', ')}${e.prog.length > max ? B(` et ${e.prog.length - max} autres`, ` and ${e.prog.length - max} more`) : ''}.</div>`;
+  if (att.length) t += `<div class="tip">${B('Signalements à confirmer', 'Reports to be confirmed')} : ${att.map(s => esc(s.libelle) + ' (' + s.coupes + ')').join(', ')}.</div>`;
+  if (e.err) t += `<div class="tip w">${B('Programme officiel indisponible pour cette zone.', 'Official schedule unavailable for this area.')}</div>`;
+  else if (!e.prog.length && !conf.length) t += `<div class="tip">${B('Aucune coupure programmée en ce moment.', 'No outage scheduled right now.')}</div>`;
+  if (e.avenir) t += `<p class="mut">${B(`${e.avenir} autre(s) lieu(x) concerné(s) plus tard aujourd'hui.`, `${e.avenir} more place(s) affected later today.`)}</p>`;
+  $('k-det').innerHTML = t;
+}
+function choisirCarte(ev){
+  const g = ev.target.closest('[data-z]');
+  if (!g || !carte.t || (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ')) return;
+  if (ev.type === 'keydown') ev.preventDefault();
+  carte.sel = carte.sel === g.dataset.z ? null : g.dataset.z; rendreCarte();
+}
+$('k-carte').addEventListener('click', choisirCarte);
+$('k-carte').addEventListener('keydown', choisirCarte);
+$('k-zones').addEventListener('click', choisirCarte);
+$('k-maj').onclick = () => chargerCarte(!!carte.t);
+rendreCarte();
+if (DB.carte) chargerCarte();
+
 /* ---------- Affichage ---------- */
 function rendre(){
   const R = rechargesCalc(), mois = maintenant().slice(0,7);
@@ -801,6 +920,12 @@ $('b-lang').textContent = EN ? 'FR' : 'EN';
 $('b-lang').onclick = () => changerLangue(EN ? 'fr' : 'en');
 $('g-lang').value = LANG;
 $('g-lang').onchange = e => changerLangue(e.target.value);
+/* Thème : bouton lune/soleil de l'en-tête et choix dans les Réglages. */
+function theme(t){ if (t) { DB.theme = t; sauver(); } const s = appliquerTheme(DB.theme); $('b-theme').textContent = s ? '☀' : '☾'; $('g-theme').value = DB.theme || 'auto'; }
+$('b-theme').onclick = () => theme(document.documentElement.dataset.theme === 'dark' ? 'clair' : 'sombre');
+$('g-theme').onchange = e => theme(e.target.value);
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => theme());
+theme();
 /* Filtre du répertoire des codes : sans accents ni majuscules. */
 $('o-filtre').oninput = () => {
   const n = norm($('o-filtre').value);
