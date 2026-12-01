@@ -38,10 +38,13 @@ const dem = new Date(ici.getTime() + 86400e3).toISOString().slice(0, 10);
 const soir = ici.getUTCHours() >= 12;
 const jours = essai ? [auj, dem] : soir ? [dem] : [auj];
 
-const nq = norm(q);
+// Plusieurs quartiers possibles, séparés par une virgule ou un point-virgule : « Essos, Cité Verte ».
+const noms = q.split(/[,;]/).map(s => s.trim()).filter(s => norm(s));
+const nqs = noms.map(norm);
+const liste = noms.join(', ');
 const lignes = brut
   .map(x => ({ date: txt(x.prog_date), deb: txt(x.prog_heure_debut).slice(0, 5), fin: txt(x.prog_heure_fin).slice(0, 5), lieu: txt(x.quartier), ville: txt(x.ville), region: txt(x.region), obs: txt(x.observations) }))
-  .filter(x => jours.includes(x.date) && norm(x.lieu).includes(nq) && (!z || norm(x.ville) === z || norm(x.region) === z));
+  .filter(x => jours.includes(x.date) && nqs.some(n => norm(x.lieu).includes(n)) && (!z || norm(x.ville) === z || norm(x.region) === z));
 
 const groupes = new Map();
 for (const x of lignes) {
@@ -56,7 +59,7 @@ console.log(`${brut.length} ligne(s) reçue(s), ${G.length} plage(s) retenue(s).
 
 const jourFr = d => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const quand = essai ? "aujourd'hui et demain" : soir ? 'demain ' + jourFr(dem) : "aujourd'hui " + jourFr(auj);
-let corps = `Programme officiel des coupures pour « ${q} »${zone ? ' (' + zone + ')' : ''}, ${quand}.\n\n`;
+let corps = `Programme officiel des coupures pour « ${liste} »${zone ? ' (' + zone + ')' : ''}, ${quand}.\n\n`;
 corps += G.length
   ? G.map(g => `- ${jourFr(g.date)}, de ${g.deb} à ${g.fin}\n  Lieux : ${g.lieux.join(', ')}${g.ville ? ' (' + g.ville + ')' : ''}\n  Motif : ${g.obs}`).join('\n\n')
   : 'Aucune coupure programmée.';
@@ -65,5 +68,5 @@ corps += '\nSource : https://alert.eneo.cm — le programme peut changer sans pr
 if (essai) corps += "\n\nCeci est un envoi d'essai lancé à la main.";
 writeFileSync('message.txt', corps);
 
-const sujet = (essai ? '[Essai] ' : '') + (G.length ? `Coupure annoncée à ${q} : ${G[0].date === auj ? "aujourd'hui" : 'demain'} ${G[0].deb}–${G[0].fin}` : `Pas de coupure annoncée à ${q}`);
+const sujet = (essai ? '[Essai] ' : '') + (G.length ? `Coupure annoncée à ${G[0].lieux[0] || liste} : ${G[0].date === auj ? "aujourd'hui" : 'demain'} ${G[0].deb}–${G[0].fin}${G.length > 1 ? ' (+' + (G.length - 1) + ')' : ''}` : `Pas de coupure annoncée à ${liste}`);
 appendFileSync(process.env.GITHUB_OUTPUT, `envoyer=${G.length || essai ? 'oui' : 'non'}\nsujet=${sujet}\n`);
