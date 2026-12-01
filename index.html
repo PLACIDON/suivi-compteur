@@ -198,9 +198,14 @@ code{background:var(--acc2);padding:1px 6px;border-radius:5px;font-weight:700}
   </div>
   <div class="card"><h2>Tarifs par tranche</h2>
     <p class="mut">Vérifiez ces valeurs sur un reçu ou auprès de l'agence. Le cumul repart de zéro chaque 1er du mois.</p>
+    <label>Mode de calcul</label>
+    <select id="g-mode">
+      <option value="global">Tranche atteinte : toute la recharge au prix de la tranche atteinte</option>
+      <option value="progressif">Progressif : chaque kWh au prix de sa tranche</option>
+    </select>
     <div id="g-tr"></div>
     <div class="tr"><div><label>TVA (%)</label><input type="number" id="g-tva" step="0.01"></div>
-    <div><label>TVA au-delà de (kWh/mois)</label><input type="number" id="g-seuil"></div></div>
+    <div><label>TVA à partir de (kWh/mois)</label><input type="number" id="g-seuil"></div></div>
     <div class="row"><button id="g-save">Enregistrer</button><button class="sec" id="g-reset">Valeurs par défaut</button></div>
   </div>
   <div class="card"><h2>Sauvegarde</h2>
@@ -221,7 +226,7 @@ code{background:var(--acc2);padding:1px 6px;border-radius:5px;font-weight:700}
 
 <script>
 const CLE = 'suivi-compteur-v2', CLE1 = 'suivi-compteur-v1';
-const DEF = () => ({tranches:[{max:110,prix:50},{max:400,prix:79},{max:800,prix:94},{max:null,prix:99}], tva:19.25, seuil:220});
+const DEF = () => ({tranches:[{max:110,prix:50},{max:400,prix:79},{max:800,prix:94},{max:null,prix:99}], tva:19.25, seuil:110, mode:'global'});
 const COUL = ['var(--t1)','var(--t2)','var(--t3)','var(--t4)'];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const nouveauCompteur = (num='', nom='Mon compteur', base={}) => ({id:uid(), num, nom, cfg:DEF(), recharges:[], releves:[], appareils:[], coupures:[], codes:[], quartier:'', url:'', ...base});
@@ -234,6 +239,8 @@ try {
 } catch(e){}
 if (!DB.compteurs.length) DB.compteurs.push(nouveauCompteur());
 DB.compteurs = DB.compteurs.map(c => ({...nouveauCompteur(), ...c}));
+/* Anciennes données sans mode de tarif : on applique le mode observé sur une recharge réelle (14 000 F -> env. 148 kWh). */
+DB.compteurs.forEach(c => { if (!c.cfg.mode) { c.cfg.mode = 'global'; c.cfg.seuil = 110; } });
 let S = DB.compteurs.find(c => c.id === DB.actif) || DB.compteurs[0];
 DB.actif = S.id;
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(DB)); } catch(e){} };
@@ -250,7 +257,19 @@ const JOUR = 86400000;
 const iTranche = c => { const i = S.cfg.tranches.findIndex(t => t.max == null || c < t.max); return i < 0 ? S.cfg.tranches.length-1 : i; };
 const prixMarginal = c => S.cfg.tranches[iTranche(c)].prix * (c >= S.cfg.seuil ? 1 + S.cfg.tva/100 : 1);
 const bornes = () => [...new Set([...S.cfg.tranches.map(t => t.max).filter(m => m != null), S.cfg.seuil])].sort((a,b) => a-b);
+/* Mode « global » : toute la recharge est facturée au prix de la tranche atteinte par le cumul du mois après l'achat.
+   Mode « progressif » : chaque kWh est facturé au prix de sa propre tranche. */
 function kwhPour(montant, cumul){
+  if (S.cfg.mode === 'global'){
+    if (!(montant > 0)) return 0;
+    const b = [0, ...bornes(), Infinity];
+    for (let i = 0; i < b.length - 1; i++){
+      const lo = b[i], hi = b[i+1];
+      if (hi <= cumul) continue;
+      const k = montant / prixMarginal(lo);
+      if (cumul + k <= hi + 1e-9) return Math.max(k, lo - cumul);
+    }
+  }
   let k = 0, m = montant, c = cumul;
   for (let g = 0; g < 20 && m > 1e-9; g++){
     const p = prixMarginal(c), next = bornes().find(b => b > c + 1e-9);
@@ -270,6 +289,9 @@ function coutPour(kwh, cumul){
   }
   return cout;
 }
+
+/* Coût d'un achat fait en une seule recharge (coutPour = coût en fractionnant les recharges à chaque seuil). */
+const coutAchat = (kwh, cumul) => S.cfg.mode === 'global' ? (kwh > 0 ? kwh * prixMarginal(cumul + kwh - 1e-6) : 0) : coutPour(kwh, cumul);
 
 /* ---------- Données dérivées ---------- */
 function rechargesCalc(){
@@ -334,7 +356,7 @@ function rendre(){
     if (besoin <= 0 && cher) tips.push(['', `Votre énergie disponible suffit jusqu'au 1er (dans ${jMois} j). <b>Ne rechargez pas avant</b> : au 1er, le kWh repasse à ${t1.prix} F au lieu de ${f(prixMarginal(cumul))} F aujourd'hui.`]);
     else if (besoin <= 0) tips.push(['', `Votre énergie disponible suffit jusqu'à la fin du mois.`]);
     else {
-      let t = `Pour tenir jusqu'au 1er (dans ${jMois} j), il vous manque environ <b>${f(besoin,0)} kWh</b>, soit <b>${f(Math.ceil(coutPour(besoin,cumul)/100)*100,0)} FCFA</b>.`;
+      let t = `Pour tenir jusqu'au 1er (dans ${jMois} j), il vous manque environ <b>${f(besoin,0)} kWh</b>, soit <b>${f(Math.ceil(coutAchat(besoin,cumul)/100)*100,0)} FCFA</b>.`;
       if (cher) t += ` N'achetez pas plus : le surplus coûte ${f(prixMarginal(cumul))} F/kWh aujourd'hui contre ${t1.prix} F après le 1er.`;
       tips.push([cher ? 'w' : '', t]);
     }
@@ -344,6 +366,8 @@ function rendre(){
   } else if (S.recharges.length && it > 0) {
     tips.push(['w', `Vous êtes en tranche ${it+1} : chaque kWh acheté maintenant coûte ${f(prixMarginal(cumul))} F, contre ${t1.prix} F à partir du 1er. Rechargez seulement le nécessaire.`]);
   }
+  if (S.cfg.mode === 'global' && t1.max != null && cumul < t1.max - 0.5)
+    tips.unshift(['', `Il vous reste <b>${f(t1.max - cumul)} kWh à ${t1.prix} F</b> ce mois. Une recharge qui fait dépasser ${t1.max} kWh est facturée en entier à ${f(prixMarginal(t1.max))} F/kWh : faites d'abord une recharge de <b>${f(Math.floor((t1.max - cumul) * t1.prix / 100) * 100,0)} FCFA au maximum</b>, puis une seconde si nécessaire.`]);
   const auj = maintenant().slice(0,10);
   S.coupures.filter(k => { const d = (new Date(k.date) - new Date(auj)) / JOUR; return d >= 0 && d <= 2; }).sort((a,b) => a.date.localeCompare(b.date))
     .forEach(k => tips.unshift(['w', `Coupure annoncée ${k.date === auj ? "aujourd'hui" : 'le ' + new Date(k.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}${k.deb ? ' de ' + esc(k.deb) : ''}${k.fin ? ' à ' + esc(k.fin) : ''}${S.quartier ? ' à ' + esc(S.quartier) : ''}.${k.note ? ' ' + esc(k.note) : ''}`]));
@@ -409,11 +433,12 @@ function simuler(){
   const pts = [...new Set([0, ...bornes(), c])].sort((a,b) => a-b);
   $('s-tab').innerHTML = '<tr><th>Cumul déjà acheté</th><th>kWh obtenus</th><th>F/kWh</th></tr>' + pts.map(p => { const x = kwhPour(m,p); return `<tr><td>${f(p)} kWh${p === c ? ' (vous)' : ''}</td><td>${f(x)}</td><td>${x ? f(m/x) : '–'}</td></tr>`; }).join('');
   const b = +$('s-k').value || 0;
-  $('s-cout').textContent = f(coutPour(b,0),0) + ' FCFA';
+  const une = coutAchat(b,0), frac = coutPour(b,0);
+  $('s-cout').innerHTML = f(une,0) + ' FCFA' + (une - frac > 1 ? `<div class="mut" style="font-weight:400">en une seule recharge. En fractionnant les recharges à chaque seuil de tranche : ${f(frac,0)} FCFA.</div>` : '');
 }
 function reglages(){
   $('g-tr').innerHTML = S.cfg.tranches.map((t,i) => `<div class="tr"><div><label>Tranche ${i+1} — jusqu'à (kWh)</label><input type="number" id="g-max${i}" value="${t.max ?? ''}" ${t.max == null ? 'placeholder="au-delà" disabled' : ''}></div><div><label>Prix (FCFA/kWh)</label><input type="number" id="g-prix${i}" step="0.01" value="${t.prix}"></div></div>`).join('');
-  $('g-tva').value = S.cfg.tva; $('g-seuil').value = S.cfg.seuil;
+  $('g-tva').value = S.cfg.tva; $('g-seuil').value = S.cfg.seuil; $('g-mode').value = S.cfg.mode;
 }
 
 /* ---------- Actions ---------- */
@@ -484,7 +509,7 @@ $('g-save').onclick = () => {
   const tr = S.cfg.tranches.map((t,i) => ({max: t.max == null ? null : +$('g-max'+i).value, prix: +$('g-prix'+i).value}));
   const ok = tr.every((t,i) => t.prix > 0 && (t.max == null || (t.max > 0 && (i === 0 || t.max > tr[i-1].max))));
   if (!ok || !(+$('g-tva').value >= 0) || !(+$('g-seuil').value >= 0)) return alert('Valeurs invalides : les seuils doivent être croissants et les prix positifs.');
-  S.cfg = {tranches:tr, tva:+$('g-tva').value, seuil:+$('g-seuil').value}; sauver(); rendre(); alert('Tarifs enregistrés.');
+  S.cfg = {tranches:tr, tva:+$('g-tva').value, seuil:+$('g-seuil').value, mode:$('g-mode').value}; sauver(); rendre(); alert('Tarifs enregistrés.');
 };
 $('g-reset').onclick = () => { if (confirm('Rétablir les tarifs par défaut ?')) { S.cfg = DEF(); sauver(); reglages(); rendre(); } };
 $('g-exp').onclick = () => {
