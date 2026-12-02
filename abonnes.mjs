@@ -8,12 +8,22 @@ import { execSync } from 'node:child_process';
 const mode = process.argv[2];
 const BASE = 'https://byezbuxezwhfjyomnial.supabase.co/rest/v1';
 const SITE = 'https://placidon.github.io/suivi-compteur/';
-const { SUPABASE_KEY, MAIL_USER, MAIL_PASS } = process.env;
+const { MAIL_USER, MAIL_PASS } = process.env;
+// La clé est nettoyée des espaces et retours à la ligne pris par erreur en la copiant.
+const SUPABASE_KEY = (process.env.SUPABASE_KEY || '').replace(/\s+/g, '');
 const essai = process.env.ESSAI === 'true';
 const MAX = 400;   // plafond d'envois par exécution : un compte Gmail est limité à environ 500 messages par jour
 
 if (!['confirmations', 'alertes'].includes(mode)) { console.log('Usage : node abonnes.mjs confirmations|alertes'); process.exit(1); }
 if (!SUPABASE_KEY) { console.log("Secret SUPABASE_KEY absent : les alertes des usagers ne sont pas activées."); process.exit(0); }
+// Contrôle de forme, sans jamais afficher la clé : une clé copiée masquée contient des points (•) et ne peut pas marcher.
+if (!/^(sb_secret_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9._-]{20,})$/.test(SUPABASE_KEY)) {
+  console.log(`Le secret SUPABASE_KEY est mal copié : ${SUPABASE_KEY.length} caractères, `
+    + `${SUPABASE_KEY.startsWith('sb_secret_') ? 'commence bien par sb_secret_' : 'ne commence pas par sb_secret_'}, `
+    + `${/[•●∙·*]/.test(SUPABASE_KEY) ? 'contient des points de masquage' : 'sans point de masquage'}, `
+    + `${/[^\x21-\x7e]/.test(SUPABASE_KEY) ? 'contient des caractères inattendus' : 'caractères ordinaires'}.`);
+  process.exit(1);
+}
 if (!MAIL_USER || !MAIL_PASS) { console.log('Secrets MAIL_USER ou MAIL_PASS absents.'); process.exit(1); }
 
 async function base(chemin, options = {}) {
