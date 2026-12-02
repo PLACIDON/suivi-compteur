@@ -217,6 +217,16 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <label>Adresse de la page officielle des coupures (facultatif)</label><input id="q-url" type="url" placeholder="https://...">
     <div class="row"><button id="q-save">Enregistrer</button><a id="q-lien" target="_blank" rel="noopener" hidden><button class="sec" type="button">Ouvrir le programme officiel</button></a></div>
   </div>
+  <div class="card" id="b-carte" hidden><h2>Alertes par e-mail</h2>
+    <p class="mut">Recevez le programme des coupures de vos quartiers par e-mail, le matin vers 6 h et le soir vers 18 h, uniquement quand une coupure est annoncée.</p>
+    <label>Votre adresse e-mail</label><input id="b-mail" type="email" inputmode="email" autocomplete="email" placeholder="ex. nom@exemple.com">
+    <label>Ville ou région</label><select id="b-zone"></select>
+    <label>Quartiers, séparés par des virgules</label><input id="b-q" placeholder="ex. Essos, Cité Verte">
+    <label style="display:flex;gap:8px;align-items:flex-start;color:var(--txt);font-size:14px"><input id="b-ok" type="checkbox" style="width:auto;margin-top:3px"><span>J'accepte que mon adresse soit enregistrée pour recevoir ces alertes.</span></label>
+    <button id="b-go">M'inscrire</button>
+    <p class="mut" id="b-msg"></p>
+    <p class="mut">Un e-mail de confirmation vous sera envoyé : l'inscription ne compte qu'après un appui sur son lien. Votre adresse sert uniquement à ces alertes et chaque e-mail contient un lien pour vous désinscrire.</p>
+  </div>
   <div class="card"><h2>À savoir</h2>
     <p class="mut">Source : alert.eneo.cm, recherche sur le nom de votre quartier. Pour un rationnement, la plage horaire indique quand la coupure peut commencer ; elle peut durer plusieurs heures au-delà. Le programme peut changer sans préavis.</p>
   </div>
@@ -356,6 +366,7 @@ const D = {
   "Carte de Bangangté":"Map of Bangangté", "Carte de Bafoussam":"Map of Bafoussam", "Carte de Bafang":"Map of Bafang", "Carte de Dschang":"Map of Dschang", "Carte de Douala par quartier":"Map of Douala by neighbourhood", "Carte de Yaoundé par quartier":"Map of Yaoundé by neighbourhood",
   "Carte d'une ville, quartier par quartier":"Map of a city, by neighbourhood",
   "Compteur concerné":"Meter concerned", "Ajouter ou modifier un compteur":"Add or edit a meter",
+  "Alertes par e-mail":"E-mail alerts", "Recevez le programme des coupures de vos quartiers par e-mail, le matin vers 6 h et le soir vers 18 h, uniquement quand une coupure est annoncée.":"Get the outage schedule for your neighbourhoods by e-mail, around 6 am and 6 pm, only when an outage is announced.", "Votre adresse e-mail":"Your e-mail address", "Quartiers, séparés par des virgules":"Neighbourhoods, separated by commas", "J'accepte que mon adresse soit enregistrée pour recevoir ces alertes.":"I accept that my address is stored to receive these alerts.", "M'inscrire":"Subscribe", "Un e-mail de confirmation vous sera envoyé : l'inscription ne compte qu'après un appui sur son lien. Votre adresse sert uniquement à ces alertes et chaque e-mail contient un lien pour vous désinscrire.":"A confirmation e-mail will be sent to you: the registration only counts once you tap its link. Your address is used only for these alerts and every e-mail contains an unsubscribe link.",
   "Affichage":"Display", "Automatique (comme le téléphone)":"Automatic (same as phone)", "Clair":"Light", "Sombre":"Dark",
   "⚡ Suivi Compteur Prépayé":"⚡ Prepaid Meter Tracker", "Recharges ENEO / SOCADEL — tarif par tranches mensuelles":"ENEO / SOCADEL top-ups — monthly tiered tariff", "Compteur actif":"Active meter",
   "Ce mois-ci":"This month", "kWh achetés ce mois":"kWh bought this month", "FCFA dépensés ce mois":"FCFA spent this month", "prix actuel du prochain kWh":"current price of the next kWh", "prix moyen payé ce mois":"average price paid this month",
@@ -1140,6 +1151,39 @@ $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevé
 $('r-dt').value = $('v-dt').value = maintenant();
 tout(); autoOfficiel(); chargerSig();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+/* ---------- Alertes par e-mail pour les usagers ----------
+   L'inscription passe par la fonction abonner() de la base ; l'adresse n'est active qu'après confirmation par le lien reçu. */
+$('b-carte').hidden = !sigActif();
+$('b-zone').innerHTML = ZONES.map(z => `<option value="${z[0]}">${z[1]}</option>`).join('');
+$('b-zone').value = S.zone || ''; $('b-q').value = S.quartier || '';
+$('b-go').onclick = async () => {
+  const mail = $('b-mail').value.trim(), q = $('b-q').value.trim(), dire = t => { $('b-msg').textContent = t; };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return dire(B('Indiquez une adresse e-mail valide.', 'Enter a valid e-mail address.'));
+  if (norm(q).length < 2) return dire(B('Indiquez au moins un quartier.', 'Enter at least one neighbourhood.'));
+  if (!$('b-ok').checked) return dire(B("Cochez la case pour accepter l'enregistrement de votre adresse.", 'Tick the box to accept that your address is stored.'));
+  dire(B('Envoi…', 'Sending…'));
+  try {
+    const r = await rpc('abonner', {p_email:mail, p_zone:$('b-zone').value, p_quartiers:q.slice(0, 200), p_langue:LANG, p_appareil:DB.appareil});
+    dire(r === 'ok' ? B("Inscription enregistrée. Un e-mail de confirmation vous sera envoyé dans les 30 minutes : appuyez sur son lien pour l'activer. Pensez à regarder dans les indésirables.", 'Registration saved. A confirmation e-mail will be sent within 30 minutes: tap its link to activate it. Remember to check your spam folder.')
+      : r === 'trop' ? B("Trop d'inscriptions depuis cet appareil. Réessayez demain.", 'Too many registrations from this device. Try again tomorrow.')
+      : B('Inscription refusée : vérifiez votre adresse et vos quartiers.', 'Registration rejected: check your address and neighbourhoods.'));
+    if (r === 'ok') $('b-mail').value = '';
+  } catch(e) { dire(B('Envoi impossible. Vérifiez votre connexion.', 'Could not send. Check your connection.')); }
+};
+/* Liens reçus par e-mail : ?confirmer=<jeton> active l'inscription, ?stop=<jeton> la supprime. */
+(async () => {
+  const p = new URLSearchParams(location.search), conf = p.get('confirmer'), stop = p.get('stop'), jeton = conf || stop;
+  if (!jeton || !sigActif()) return;
+  history.replaceState(null, '', location.pathname);
+  if (!/^[0-9a-f-]{36}$/i.test(jeton)) return alert(B('Ce lien est incomplet.', 'This link is incomplete.'));
+  try {
+    const r = await rpc(conf ? 'confirmer' : 'desabonner', {p_jeton:jeton});
+    alert(r !== 'ok' ? B("Ce lien n'est plus valable.", 'This link is no longer valid.')
+      : conf ? B('Merci : vos alertes par e-mail sont activées.', 'Thank you: your e-mail alerts are now active.')
+      : B('Vous êtes désinscrit : votre adresse a été supprimée.', 'You are unsubscribed: your address has been deleted.'));
+  } catch(e) { alert(B('Opération impossible pour le moment. Réessayez plus tard.', 'Not possible right now. Try again later.')); }
+})();
+
 </script>
 </body>
 </html>
