@@ -1,0 +1,29 @@
+name: Confirmations des abonnés
+
+# Envoie l'e-mail de confirmation aux usagers qui viennent de s'inscrire dans l'application (script : abonnes.mjs).
+# Secrets nécessaires : SUPABASE_KEY, MAIL_USER, MAIL_PASS.
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'   # deux fois par heure
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: abonnes-confirmations
+  cancel-in-progress: false
+
+jobs:
+  confirmations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Envoyer les confirmations
+        env:
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+        run: node abonnes.mjs confirmations
