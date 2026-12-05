@@ -23,6 +23,11 @@ const RAPPEL = {
   fr: { titre: '⚡ Relevé du compteur', corps: 'Tapez 801 puis ↵ sur le boîtier, puis lisez-le avec la caméra dans l\'application.' },
   en: { titre: '⚡ Meter reading', corps: 'Type 801 then ↵ on the keypad, then read it with the camera in the app.' },
 };
+// rappel avec la tension (réglage « Le rappel de relevé me demande aussi la tension »)
+const RAPPEL_TENSION = {
+  fr: { titre: '⚡ Relevé du compteur et tension', corps: 'Tapez 801 puis ↵, puis 870 puis ↵ (tension) sur le boîtier, et lisez-les avec la caméra dans l\'application.' },
+  en: { titre: '⚡ Meter reading and voltage', corps: 'Type 801 then ↵, then 870 then ↵ (voltage) on the keypad, and read them with the camera in the app.' },
+};
 const ESSAI = {
   fr: { titre: '✅ Notifications activées', corps: 'Alerte Coupure 237 pourra vous prévenir même application fermée.' },
   en: { titre: '✅ Notifications enabled', corps: 'Alerte Coupure 237 can now warn you even when the app is closed.' },
@@ -59,7 +64,7 @@ Deno.serve(async (req) => {
       // pas de rattrapage pour une heure déjà passée au moment où le rappel a été réglé
       const prevu = now.getTime() - minutes * 60e3, regle = a.rappel_maj ? new Date(a.rappel_maj).getTime() - 90e3 : 0;
       if ((a.rappel_jours ?? []).includes(iso) && minutes >= 0 && minutes < 120 && a.dernier_rappel !== jour && prevu >= regle) {
-        msgs.push({ ...RAPPEL[L], tag: 'rappel' }); maj.dernier_rappel = jour;
+        msgs.push({ ...(a.rappel_tension ? RAPPEL_TENSION : RAPPEL)[L], tag: 'rappel' }); maj.dernier_rappel = jour;
       }
     }
     if (!msgs.length) continue;

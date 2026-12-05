@@ -128,3 +128,8 @@ select cron.alter_job((select jobid from cron.job where jobname = 'push-envoi'),
 -- dont l'heure était déjà passée au moment du réglage.
 alter table public.push_abonnes add column if not exists rappel_maj timestamptz not null default now();
 -- (corps complet de push_enregistrer : voir la migration ; seules les lignes dernier_rappel / rappel_maj du « on conflict » changent)
+
+-- Rappel avec la tension (migration notifications_push_rappel_tension) : colonne rappel_tension,
+-- et push_enregistrer reçoit un 11e paramètre p_rappel_tension boolean default false
+-- (l'ancienne version à 10 paramètres est supprimée ; les anciennes applications restent compatibles grâce à la valeur par défaut).
+alter table public.push_abonnes add column if not exists rappel_tension boolean not null default false;

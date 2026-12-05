@@ -209,6 +209,14 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <p class="mut">Avec les notifications activées, l'alerte se met à jour toute seule après chaque relevé. Sans notifications, vous pouvez la mettre dans l'agenda (à refaire après chaque relevé).</p>
     <button id="al-go" type="button" class="sec">📅 Mettre l'alerte dans l'agenda</button>
   </div>
+  <div class="card"><h2>Alerte de tension</h2>
+    <p class="mut">Le boîtier mesure la tension de votre courant quand vous tapez 870 puis ↵. Le réseau Eneo est en 220 V : trop basse, elle fait chauffer les moteurs (frigo, congélateur, climatiseur, pompe) ; trop haute, elle abîme l'électronique (télévision, chargeurs, box).</p>
+    <div class="tr"><div><label>Alerte si la tension descend sous (V)</label><input type="number" id="te-min" inputmode="numeric" min="150" max="230" step="1"></div>
+    <div><label>Alerte si elle dépasse (V)</label><input type="number" id="te-max" inputmode="numeric" min="225" max="280" step="1"></div></div>
+    <label class="jours" style="margin:6px 0"><input type="checkbox" id="te-rap"> Le rappel de relevé me demande aussi la tension (870)</label>
+    <button id="te-save" type="button">Enregistrer le réglage</button>
+    <div id="te-etat"></div>
+  </div>
   <div class="card"><h2>Journal des notifications</h2>
     <p class="mut">📤 = envoyée par le serveur et acceptée par Apple/Google. 📱 = reçue par ce téléphone. Si vous voyez 📤 sans 📱, vérifiez Réglages → Notifications → Coupure 237 sur le téléphone.</p>
     <div id="pu-journal"></div>
@@ -467,7 +475,10 @@ const D = {
   "Le téléphone vous prévient même application fermée : rappel de relevé et crédit bientôt épuisé. Seuls l'adresse de notification du téléphone, vos heures de rappel et le texte de l'alerte sont envoyés au serveur ; ni le numéro du compteur ni votre nom.":"The phone warns you even with the app closed: reading reminder and low credit. Only the phone's notification address, your reminder times and the alert text are sent to the server; neither the meter number nor your name.",
   "Choisissez l'heure et les jours où le téléphone doit vous rappeler de relever le compteur.":"Choose the time and the days the phone should remind you to read the meter.", "Rappel activé":"Reminder on", "Enregistrer le rappel":"Save reminder", "📅 Ou le mettre dans l'agenda":"📅 Or put it in the calendar",
   "Avec les notifications activées, l'alerte se met à jour toute seule après chaque relevé. Sans notifications, vous pouvez la mettre dans l'agenda (à refaire après chaque relevé).":"With notifications on, the alert updates itself after each reading. Without notifications, you can put it in the calendar (redo after each reading).", "📅 Mettre l'alerte dans l'agenda":"📅 Put the alert in the calendar",
-  "Alerte crédit bientôt épuisé":"Low credit alert", "L'application prévoit la date de coupure d'après votre consommation réelle, et vous prévient avant.":"The app predicts the cut-off date from your actual consumption, and warns you before.",
+  "Alerte crédit bientôt épuisé":"Low credit alert", "Alerte de tension":"Voltage alert",
+  "Le boîtier mesure la tension de votre courant quand vous tapez 870 puis ↵. Le réseau Eneo est en 220 V : trop basse, elle fait chauffer les moteurs (frigo, congélateur, climatiseur, pompe) ; trop haute, elle abîme l'électronique (télévision, chargeurs, box).":"The keypad measures your supply voltage when you type 870 then ↵. The Eneo grid is 220 V: too low, it overheats motors (fridge, freezer, air conditioner, pump); too high, it damages electronics (TV, chargers, router).",
+  "Alerte si la tension descend sous (V)":"Alert if the voltage drops below (V)", "Alerte si elle dépasse (V)":"Alert if it goes above (V)",
+  "Le rappel de relevé me demande aussi la tension (870)":"The reading reminder also asks for the voltage (870)", "L'application prévoit la date de coupure d'après votre consommation réelle, et vous prévient avant.":"The app predicts the cut-off date from your actual consumption, and warns you before.",
   "Me prévenir (jours avant la coupure)":"Warn me (days before cut-off)", "À quelle heure":"At what time", "Enregistrer le réglage":"Save setting",
   "Simulateur":"Simulator", "Si je recharge (FCFA)":"If I top up (FCFA)", "kWh déjà achetés ce mois":"kWh already bought this month", "La même somme selon le moment":"The same amount at different times", "Combien coûte un besoin en kWh ?":"How much does a kWh need cost?", "kWh nécessaires sur un mois":"kWh needed over a month",
   "🔌 Appareils":"🔌 Appliances", "Estimer la consommation de chaque appareil":"Estimate each appliance's consumption", "🚧 Coupures":"🚧 Outages", "Coupures annoncées dans votre quartier":"Outages announced in your neighbourhood", "🔢 Codes du compteur":"🔢 Meter codes", "Recharge, crédit disponible, totaux":"Top-up, available credit, totals", "⚙️ Réglages":"⚙️ Settings", "Compteurs, tarifs, sauvegarde":"Meters, tariffs, backup",
@@ -1014,9 +1025,9 @@ function rendre(){
   $('d-conso').textContent = C.moy == null ? '–' : f(C.moy,2);
   $('d-jours').textContent = C.moy ? f(C.dispo / C.moy,0) : '–';
   $('d-proj').textContent = C.moy ? f(coutPour(C.moy*30,0),0) + ' F' : '–';
-  $('d-alerte').innerHTML = alerteCredit(C);
+  $('d-alerte').innerHTML = alerteCredit(C) + tensionBandeau();
   $('al-etat').innerHTML = alerteCredit(C, true);
-  rendreBilan(R); rendreControle(R); rendreCodes(R); rendreRappel();
+  rendreBilan(R); rendreControle(R); rendreCodes(R); rendreRappel(); rendreTension();
 
   const tips = [];
   if (!S.recharges.length) tips.push(['', 'Commencez par enregistrer vos recharges (onglet Recharges), avec les kWh indiqués sur le reçu.']);
@@ -1164,7 +1175,8 @@ async function pushSync(){
     await rpc('push_enregistrer', {p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth, p_langue:LANG, p_tz:-new Date().getTimezoneOffset(),
       p_rappel_heure:R.actif ? R.heure : '', p_rappel_jours:R.jours.map(x => JOURS_SEM.findIndex(d => d[0] === x) + 1),
       p_alerte_quand:Q ? new Date(Math.round(Q.quand.getTime() / 60e3) * 60e3).toISOString() : null,
-      p_alerte_titre:Q ? B('⚠ Crédit bientôt épuisé', '⚠ Credit running low') : null, p_alerte_corps:corps});
+      p_alerte_titre:Q ? B('⚠ Crédit bientôt épuisé', '⚠ Credit running low') : null, p_alerte_corps:corps,
+      p_rappel_tension:!!tensionReglage().rappel});
     pushMsg = '';
   } catch(e) { pushMsg = B('Réglages non envoyés (pas de connexion ?). Nouvel essai à la prochaine ouverture.', 'Settings not sent (no connection?). Will retry next time the app opens.'); }
   rendrePush();
@@ -1257,7 +1269,43 @@ function codeEnregistrer(code, v, dt){
   // la même valeur déjà notée il y a moins de 30 minutes : rien de neuf
   const deja = S.lectures.some(x => x.code === code && Math.abs(x.v - v) < 0.005 && Math.abs(new Date(dt) - new Date(x.dt)) < 30 * 60000);
   if (deja) return false;
-  S.lectures.push({id:uid(), dt, code, v:+v}); sauver(); return true;
+  S.lectures.push({id:uid(), dt, code, v:+v}); sauver();
+  if (['870','871','872'].includes(code)) tensionAlerte(code, +v);
+  return true;
+}
+/* Alerte de tension : seuils réglables (220 V ±10 % par défaut), vérifiés à chaque lecture de 870 à 872. */
+const TENSION_DEF = {min:198, max:242, rappel:false};
+const tensionReglage = () => ({...TENSION_DEF, ...(S.tension || {})});
+function tensionEtat(v){
+  const T = tensionReglage();
+  if (v < T.min) return {ko:true, court:B('basse', 'low'), conseil:B("Débranchez ou protégez les moteurs (frigo, congélateur, climatiseur, pompe) : une tension basse les fait chauffer. Un régulateur ou un stabilisateur de tension les protège. Si cela se répète, signalez-le à Eneo.", 'Unplug or protect motors (fridge, freezer, air conditioner, pump): low voltage overheats them. A voltage regulator or stabiliser protects them. If it keeps happening, report it to Eneo.')};
+  if (v > T.max) return {ko:true, court:B('haute', 'high'), conseil:B("Débranchez l'électronique sensible (télévision, ordinateur, box) ou branchez-la sur un parafoudre ou un stabilisateur. Si cela se répète, signalez-le à Eneo.", 'Unplug sensitive electronics (TV, computer, router) or use a surge protector or stabiliser. If it keeps happening, report it to Eneo.')};
+  return {ko:false, court:B('normale', 'normal'), conseil:''};
+}
+function tensionAlerte(code, v){
+  const E = tensionEtat(v), T = tensionReglage();
+  if (!E.ko) return;
+  setTimeout(() => alert(B(`⚠ Tension ${E.court} : ${f(v,1)} V (alerte sous ${T.min} V et au-dessus de ${T.max} V).\n\n${E.conseil}`, `⚠ Voltage ${E.court}: ${f(v,1)} V (alert below ${T.min} V and above ${T.max} V).\n\n${E.conseil}`)), 50);
+}
+/* Bandeau d'accueil : dernière tension lue anormale, depuis moins de 24 h. */
+function tensionBandeau(){
+  const x = ['870','871','872'].map(c => derniere(c)).filter(Boolean).sort((a,b) => a.dt.localeCompare(b.dt)).pop();
+  if (!x || Date.now() - new Date(x.dt).getTime() > JOUR) return '';
+  const E = tensionEtat(x.v);
+  return E.ko ? `<div class="tip w"><b>${B(`⚠ Tension ${E.court}`, `⚠ Voltage ${E.court}`)}</b> : ${f(x.v,1)} V ${B('lue le', 'read on')} ${dateFr(x.dt)}. ${E.conseil}</div>` : '';
+}
+function rendreTension(){
+  const T = tensionReglage();
+  if (document.activeElement !== $('te-min')) $('te-min').value = T.min;
+  if (document.activeElement !== $('te-max')) $('te-max').value = T.max;
+  $('te-rap').checked = !!T.rappel;
+  const H = S.lectures.filter(x => ['870','871','872'].includes(x.code)).sort((a,b) => a.dt.localeCompare(b.dt));
+  const x = H[H.length - 1];
+  $('te-etat').innerHTML = x
+    ? `<div class="tip${tensionEtat(x.v).ko ? ' w' : ''}">${B('Dernière tension lue', 'Last voltage read')} : <b>${f(x.v,1)} V</b> (${dateFr(x.dt)}) — ${tensionEtat(x.v).ko ? '⚠ ' : '✓ '}${tensionEtat(x.v).court}.` +
+      (H.length > 1 ? ` ${B(`De ${f(Math.min(...H.map(y => y.v)),0)} à ${f(Math.max(...H.map(y => y.v)),0)} V sur ${H.length} lectures.`, `From ${f(Math.min(...H.map(y => y.v)),0)} to ${f(Math.max(...H.map(y => y.v)),0)} V over ${H.length} readings.`)}` : '') + '</div>'
+    : `<p class="mut">${B('Aucune tension lue pour le moment : tapez 870 ↵ sur le boîtier, puis lisez la valeur (onglet Relevés → Autres codes du compteur).', 'No voltage read yet: type 870 ↵ on the keypad, then read the value (Readings tab → Other meter codes).')}</p>`;
+  $('te-etat').insertAdjacentHTML('beforeend', `<p class="mut">${B("Le boîtier ne mesure la tension qu'au moment où vous tapez 870 : l'alerte se déclenche dès qu'une tension hors des seuils est lue. Pour une surveillance régulière, cochez la case ci-dessus : le rappel de relevé vous demandera aussi la tension.", 'The keypad only measures the voltage when you type 870: the alert goes off as soon as a voltage outside the limits is read. For regular monitoring, tick the box above: the reading reminder will also ask for the voltage.')}</p>`);
 }
 const derniere = (c, avant) => S.lectures.filter(x => x.code === c && (!avant || x.dt < avant)).sort((a,b) => a.dt.localeCompare(b.dt)).pop();
 /* Consommation par mois d'après le compteur : 820 à 825 (mois passés) et 814 (mois en cours, jusqu'à la date lue). */
@@ -1326,9 +1374,8 @@ function rendreCodes(R){
   }
   // 870 à 872 : tension (réseau 220 V, tolérance ±10 % : 198 à 242 V)
   ['870','871','872'].map(c => derniere(c)).filter(Boolean).forEach(x => {
-    const v = x.v, etat = v < 198 ? `<span class="ko">⚠ ${B('basse : moteurs (frigo, climatiseur, pompe) en danger ; un régulateur ou un stabilisateur protège ces appareils', 'low: motors (fridge, air conditioner, pump) at risk; a voltage regulator protects them')}</span>`
-      : v > 242 ? `<span class="ko">⚠ ${B('haute : risque pour l\'électronique ; utilisez un parafoudre ou un stabilisateur', 'high: risk for electronics; use a surge protector or stabiliser')}</span>`
-      : `<span class="ok">✓</span> ${B('normale (198 à 242 V)', 'normal (198 to 242 V)')}`;
+    const v = x.v, E = tensionEtat(v), T = tensionReglage();
+    const etat = E.ko ? `<span class="ko">⚠ ${E.court}</span> — ${E.conseil}` : `<span class="ok">✓</span> ${B(`normale (${T.min} à ${T.max} V)`, `normal (${T.min} to ${T.max} V)`)}`;
     const H = S.lectures.filter(y => y.code === x.code).map(y => y.v);
     morceaux.push(`<b>${CODES_INFO[x.code].d()}</b> : ${codeVal(x.code, v)} — ${etat}` + (H.length > 1 ? ` <span class="mut">(${B('de', 'from')} ${f(Math.min(...H),0)} ${B('à', 'to')} ${f(Math.max(...H),0)} V ${B('sur', 'over')} ${H.length} ${B('lectures', 'readings')})</span>` : ''));
   });
@@ -1560,6 +1607,12 @@ $('al-save').onclick = () => {
   S.alerte = {jours:j, heure:h}; sauver(); rendre(); pushSync();
   alert(B('Réglage enregistré.', 'Setting saved.'));
 };
+$('te-save').onclick = () => {
+  const mi = +$('te-min').value, ma = +$('te-max').value;
+  if (!(mi >= 150 && mi <= 230 && ma >= 225 && ma <= 280 && mi < ma)) return alert(B('Indiquez un seuil bas entre 150 et 230 V et un seuil haut entre 225 et 280 V.', 'Enter a low limit between 150 and 230 V and a high limit between 225 and 280 V.'));
+  S.tension = {min:mi, max:ma, rappel:$('te-rap').checked}; sauver(); rendre(); pushSync();
+  alert(B('Réglage enregistré.', 'Setting saved.'));
+};
 $('al-go').onclick = () => {
   const C = conso(rechargesCalc()), Q = alerteQuand(C);
   if (!Q) return alert(B('Il faut au moins deux relevés espacés de quelques heures pour prévoir la date de coupure.', 'At least two readings a few hours apart are needed to predict the cut-off date.'));
@@ -1747,7 +1800,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '14 — 5 déc. 2026';
+const VERSION = '15 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); tout(); autoOfficiel(); chargerSig(); pushSync();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
