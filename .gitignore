@@ -5,6 +5,8 @@
 
 # Fichiers personnels : jamais sur GitHub
 *.pdf
+# … sauf le manuel d'utilisation de l'application
+!manuel/*.pdf
 MOT DE PASSE*
 *.mp4
 *.mov

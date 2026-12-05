@@ -309,6 +309,10 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   </div>
 </section>
 
+<section id="p-manuel">
+  <div class="card" id="mn-carte"></div>
+</section>
+
 <section id="p-rapports">
   <div class="card" id="pv-carte"></div>
   <div class="card" id="rp-form"></div>
@@ -567,7 +571,7 @@ const D = {
   "Codes du boîtier":"Keypad codes", "Tapez le code puis la touche rouge ↵. La touche bleue ← efface le dernier chiffre.":"Type the code then the red ↵ key. The blue ← key deletes the last digit.", "Chercher un code ou un mot, ex. 804 ou recharge":"Search a code or a word, e.g. 804 or top-up", "Fonction":"Function", "20 chiffres":"20 digits",
   "Recharge : tapez le code reçu par SMS ou inscrit sur le ticket, sans espaces, puis ↵. Tapez ensuite 801 pour vérifier le nouveau solde.":"Top-up: type the code received by SMS or printed on the ticket, without spaces, then ↵. Then type 801 to check the new balance.",
   "Crédit restant en kWh":"Remaining credit in kWh", "Total des kWh consommés depuis le début du comptage":"Total kWh used since metering began", "Date / heure affichées par le compteur":"Date / time shown by the meter", "Numéro du compteur : notez les 8 premiers chiffres, puis les 3 suivants lorsqu'ils défilent":"Meter number: note the first 8 digits, then the next 3 as they scroll",
-  "Consultation du crédit de secours":"Check the emergency credit", "Activation du crédit de secours (avance de 10 kWh d'après le guide Eneo)":"Activate the emergency credit (10 kWh advance according to the Eneo guide)", "Arrêt de l'alarme sonore (bip)":"Stop the audible alarm (beep)", "Consommation d'hier":"Yesterday's consumption", "Consommation du mois en cours":"Current month's consumption", "Date / heure de la dernière recharge":"Date / time of the last top-up", "kWh reçus lors de la dernière recharge":"Amount of the last top-up", "Nombre de coupures enregistrées par le compteur (un nombre, pas des heures)":"Number of power cuts recorded by the meter (a count, not hours)",
+  "Consultation du crédit de secours (guide Eneo, non vérifié)":"Check the emergency credit (Eneo guide, not verified)", "Activation du crédit de secours (avance de 10 kWh d'après le guide Eneo, non vérifié)":"Activate the emergency credit (10 kWh advance according to the Eneo guide, not verified)", "Arrêt de l'alarme sonore (bip)":"Stop the audible alarm (beep)", "Consommation d'hier":"Yesterday's consumption", "Consommation du mois en cours":"Current month's consumption", "Date / heure de la dernière recharge":"Date / time of the last top-up", "kWh reçus lors de la dernière recharge":"Amount of the last top-up", "Nombre de coupures enregistrées par le compteur (un nombre, pas des heures)":"Number of power cuts recorded by the meter (a count, not hours)",
   "820 à 825":"820 to 825", "830 à 839":"830 to 839", "Consommation des six mois précédents : 820 = mois dernier, 821 = il y a 2 mois, jusqu'à 825 = il y a 6 mois":"Consumption of the previous six months: 820 = last month, 821 = 2 months ago, up to 825 = 6 months ago", "Historique des codes de recharge, du plus récent (830) au dixième (839)":"Top-up code history, from the most recent (830) to the tenth (839)", "Limite de puissance du compteur":"Meter power limit", "Tension des phases A / B / C":"Voltage of phases A / B / C",
   "Énergie totale rechargée depuis l'installation (code imprimé sur le boîtier)":"Total energy topped up since installation (code printed on the keypad)", "Reconnexion manuelle (code imprimé sur le boîtier)":"Manual reconnection (code printed on the keypad)",
   "Codes tirés des guides clients Eneo Cameroun et de l'étiquette du boîtier. Ils peuvent varier selon le modèle du compteur : si un code ne répond pas, vérifiez auprès de l'agence. Le guide est ambigu pour 837 (sixième ou huitième recharge).":"Codes taken from Eneo Cameroon customer guides and from the keypad label. They may vary with the meter model: if a code does not respond, check with the agency. The guide is ambiguous about 837 (sixth or eighth top-up).",
@@ -1339,7 +1343,7 @@ function alerteCredit(C, detail){
   const avant = new Date(P.coupure.getTime() - A.jours * JOUR);
   if (C.dispo <= 0.05) return `<div class="tip w"><b>${B('⚠ Crédit épuisé', '⚠ Credit used up')}</b> ${B("d'après la prévision. Tapez 801 ↵ pour vérifier, et rechargez.", 'according to the forecast. Type 801 ↵ to check, and top up.')}</div>`;
   if (P.jours <= A.jours) return `<div class="tip w"><b>${B('⚠ Crédit bientôt épuisé', '⚠ Credit running low')}</b> : ${B(`il reste environ <b>${f(C.dispo,1)} kWh</b>, soit <b>${f(P.jours,1)} jour(s)</b> à votre rythme. Coupure prévue vers <b>${dateHeure(P.coupure)}</b>. Pensez à recharger.`, `about <b>${f(C.dispo,1)} kWh</b> left, i.e. <b>${f(P.jours,1)} day(s)</b> at your pace. Expected cut-off around <b>${dateHeure(P.coupure)}</b>. Remember to top up.`)}</div>`;
-  return detail ? `<div class="tip">${B(`Il reste environ <b>${f(C.dispo,1)} kWh</b> (${f(P.jours,1)} jours). Coupure prévue vers <b>${dateHeure(P.coupure)}</b>. L'alerte se déclenchera le <b>${dateHeure(avant).replace(/\s\d{1,2}:\d{2}$/, '')} à ${A.heure}</b> environ.`, `About <b>${f(C.dispo,1)} kWh</b> left (${f(P.jours,1)} days). Expected cut-off around <b>${dateHeure(P.coupure)}</b>. The alert will go off on <b>${dateHeure(avant).replace(/\s\d{1,2}:\d{2}$/, '')} at ${A.heure}</b> or so.`)}</div>` : '';
+  return detail ? `<div class="tip">${B(`Il reste environ <b>${f(C.dispo,1)} kWh</b> (${f(P.jours,1)} jours). Coupure prévue vers <b>${dateHeure(P.coupure)}</b>. L'alerte se déclenchera le <b>${dateHeure(avant).replace(/,?\s(?:à\s|at\s)?\d{1,2}:\d{2}$/, '')} à ${A.heure}</b> environ.`, `About <b>${f(C.dispo,1)} kWh</b> left (${f(P.jours,1)} days). Expected cut-off around <b>${dateHeure(P.coupure)}</b>. The alert will go off on <b>${dateHeure(avant).replace(/,?\s(?:à\s|at\s)?\d{1,2}:\d{2}$/, '')} at ${A.heure}</b> or so.`)}</div>` : '';
 }
 /* Agenda : l'événement est fabriqué par la fonction Netlify « agenda » (aucune donnée personnelle envoyée). */
 const AGENDA = SIG.url.replace(/\/$/, '') + '/functions/v1/agenda';   // hors de l'application : l'iPhone l'ouvre dans Safari, qui propose « Ajouter au calendrier »
@@ -2046,7 +2050,7 @@ function rpPdfOctets(){
 }
 function rpPartager(){
   const P = rpPeriode(), lettre = $('rp-quoi').value === 'lettre';
-  const nom = `${lettre ? B('Reclamation', 'Claim') : B('Rapport', 'Report')} ${S.nom} ${P ? P.d0 + ' au ' + P.d1 : ''}`.replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') + '.pdf';
+  const nom = `${lettre ? B('Reclamation', 'Claim') : B('Rapport', 'Report')} ${S.nom} ${P ? P.d0 + B(' au ', ' to ') + P.d1 : ''}`.replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') + '.pdf';
   const fichier = new File([rpPdfOctets()], nom, {type:'application/pdf'});
   if (navigator.canShare && navigator.canShare({files:[fichier]})) {
     navigator.share({files:[fichier], title:nom}).catch(e => { if (e && e.name !== 'AbortError') rpTelecharger(fichier); });
@@ -2689,6 +2693,26 @@ const numOk = (num, sauf) => {
   if (num && DB.compteurs.some(c => c.num === num && c.id !== sauf)) { alert('Ce numéro de compteur est déjà enregistré.'); return false; }
   return true;
 };
+/* ---------- Manuel d'utilisation : PDF et Word, dans la langue de l'application ---------- */
+const MANUEL = EN ? {pdf:'manuel/User-manual-Alerte-Coupure-237.pdf', docx:'manuel/User-manual-Alerte-Coupure-237.docx'}
+                  : {pdf:'manuel/Manuel-utilisation-Alerte-Coupure-237.pdf', docx:'manuel/Manuel-utilisation-Alerte-Coupure-237.docx'};
+function manuelTelecharger(url){
+  const a = document.createElement('a');
+  a.href = url; a.download = url.split('/').pop(); a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function manuelInit(){
+  $('p-plus').querySelector('.menu').insertAdjacentHTML('afterbegin',
+    `<button data-p="manuel" style="border:2px solid var(--acc)">📘 <b>${B("MANUEL D'UTILISATION", 'USER MANUAL')}</b><small>${B('Notice illustrée : lire, télécharger ou imprimer (PDF, Word)', 'Illustrated guide: read, download or print (PDF, Word)')}</small></button>`);
+  $('mn-carte').innerHTML = `<h2>📘 ${B("Manuel d'utilisation", 'User manual')}</h2>
+    <p>${B("Notice illustrée de l'application, écran par écran, avec des captures et des explications pas à pas : coupures du quartier, relevés, recharges, coffre à codes, alertes et gyrophare, rapports PDF, appareils, codes du boîtier, réglages et sauvegarde.", 'Illustrated guide to the app, screen by screen, with screenshots and step-by-step explanations: neighbourhood outages, readings, top-ups, code vault, alerts and beacon, PDF reports, appliances, keypad codes, settings and backup.')}</p>
+    <button type="button" id="mn-lire">📖 ${B('Lire le manuel (PDF)', 'Read the manual (PDF)')}</button>
+    <div class="row"><button type="button" class="sec" id="mn-pdf">⬇️ ${B('Télécharger le PDF', 'Download the PDF')}</button><button type="button" class="sec" id="mn-docx">⬇️ ${B('Version Word (.docx)', 'Word version (.docx)')}</button></div>
+    <p class="mut">${B("Le manuel est dans la langue choisie pour l'application (FR ou EN). Sur iPhone, après « Lire », touchez Partager pour l'enregistrer dans Fichiers, l'imprimer ou l'envoyer.", 'The manual is in the language chosen for the app (FR or EN). On iPhone, after “Read”, tap Share to save it to Files, print it or send it.')}</p>`;
+  $('mn-lire').onclick = () => { const w = window.open(MANUEL.pdf, '_blank'); if (!w) location.href = MANUEL.pdf; };
+  $('mn-pdf').onclick = () => manuelTelecharger(MANUEL.pdf);
+  $('mn-docx').onclick = () => manuelTelecharger(MANUEL.docx);
+}
 function aller(p){
   if (p !== 'releves' && typeof camFermer === 'function' && CAM.flux) camFermer();
   if (p === 'alertes') { rendreRappel(); pushJournal(); }
@@ -3061,9 +3085,9 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '26 — 5 déc. 2026';
+const VERSION = '27 — ' + B('5 déc. 2026', '5 Dec 2026');
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
-ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
+ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoOfficiel(); chargerSuivis(false); } });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
