@@ -99,6 +99,7 @@ button.chip.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
   background:radial-gradient(circle at 50% 38%,#ff8a8a,#dc2626 55%,#7f1d1d);animation:giro .9s infinite;overflow:visible}
 #giro::before{content:'';position:absolute;inset:-12px;border-radius:50%;z-index:-1;background:conic-gradient(from 0deg,rgba(255,60,60,0),rgba(255,60,60,.75) 50deg,rgba(255,60,60,0) 100deg,rgba(255,60,60,0) 180deg,rgba(255,60,60,.75) 230deg,rgba(255,60,60,0) 280deg);animation:tourne 1s linear infinite}
 #giro b{position:absolute;top:-6px;right:-6px;background:#fff;color:#b91c1c;border:2px solid #b91c1c;border-radius:12px;font-size:12px;line-height:16px;padding:1px 6px}
+#giro.calme{width:46px;height:46px;line-height:46px;font-size:22px;right:18px;background:#6b7280;animation:none;filter:grayscale(1);opacity:.85}#giro.calme::before,#giro.calme b{display:none}
 #giro.son{animation-duration:.35s}#giro.son::before{animation-duration:.45s}
 @keyframes giro{0%,100%{filter:brightness(.85);box-shadow:0 0 0 0 rgba(239,68,68,.8)}50%{filter:brightness(1.7);box-shadow:0 0 22px 12px rgba(239,68,68,.6)}}
 @keyframes tourne{to{transform:rotate(360deg)}}
@@ -1661,7 +1662,8 @@ const GIRO = {liste:[], vus:null, ctx:null, sons:null};
 function majGiro(C){
   const L = alertesGraves(C || conso(rechargesCalc()));
   GIRO.liste = L;
-  $('giro').hidden = !L.length;
+  $('giro').hidden = false;   // toujours visible : gris au repos, rouge clignotant en cas d'alerte grave
+  $('giro').classList.toggle('calme', !L.length);
   $('giro-n').textContent = L.length;
   $('giro').setAttribute('aria-label', B(`${L.length} alerte(s) importante(s)`, `${L.length} important alert(s)`));
   // une alerte grave nouvelle (pas au chargement) : la sirène retentit d'elle-même si le téléphone le permet
@@ -1673,7 +1675,7 @@ function majGiro(C){
 function giroListe(){
   $('giro-titre').textContent = B('🚨 Alertes importantes', '🚨 Important alerts');
   $('giro-liste').innerHTML = GIRO.liste.length ? GIRO.liste.map(a => `<div class="tip w">${a.h.replace(/^<div class="tip[^"]*">([\s\S]*)<\/div>$/, '$1')}<br><button type="button" class="sec" data-giro="${a.p}">${B('Voir le détail', 'See details')}</button></div>`).join('')
-    : `<p>${B('Aucune alerte en cours.', 'No alert right now.')}</p>`;
+    : `<p>${B("✓ Aucune alerte grave en ce moment. Le gyrophare deviendra rouge et clignotant, avec une sirène, si le crédit va bientôt s'épuiser, si la tension est anormale, si le compteur débite trop, si une recharge n'est pas créditée… Touchez « Sirène » pour entendre le son.", '✓ No serious alert right now. The beacon will turn red and flash, with a siren, if credit is about to run out, the voltage is abnormal, the meter charges too much, a top-up is not credited… Tap “Siren” to hear the sound.')}</p>`;
   $('giro-son').textContent = '🔊 ' + B('Sirène', 'Siren');
   $('giro-stop').textContent = '🔇 ' + B('Couper le son', 'Mute');
   $('giro-ok').textContent = B('Fermer', 'Close');
@@ -1706,7 +1708,7 @@ function sireneStop(){
   GIRO.sons = null; $('giro').classList.remove('son');
   if (navigator.vibrate) navigator.vibrate(0);
 }
-$('giro').onclick = () => { giroListe(); $('giro-dlg').showModal ? $('giro-dlg').showModal() : $('giro-dlg').setAttribute('open', ''); sireneJouer(8); };
+$('giro').onclick = () => { giroListe(); $('giro-dlg').showModal ? $('giro-dlg').showModal() : $('giro-dlg').setAttribute('open', ''); if (GIRO.liste.length) sireneJouer(8); };
 $('giro-son').onclick = () => sireneJouer(10);
 $('giro-stop').onclick = sireneStop;
 $('giro-ok').onclick = () => { sireneStop(); $('giro-dlg').close ? $('giro-dlg').close() : $('giro-dlg').removeAttribute('open'); };
@@ -3020,7 +3022,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '21 — 5 déc. 2026';
+const VERSION = '22 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
