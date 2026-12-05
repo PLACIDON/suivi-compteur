@@ -1599,7 +1599,8 @@ function tensionEtat(v){
 function tensionAlerte(code, v){
   const E = tensionEtat(v), T = tensionReglage();
   if (!E.ko) return;
-  setTimeout(() => alert(B(`⚠ Tension ${E.court} : ${f(v,1)} V (alerte sous ${T.min} V et au-dessus de ${T.max} V).\n\n${E.conseil}`, `⚠ Voltage ${E.court}: ${f(v,1)} V (alert below ${T.min} V and above ${T.max} V).\n\n${E.conseil}`)), 50);
+  // pas de fenêtre alert() : elle bloque la page et coupe la sirène sur iPhone ; on ouvre la liste du gyrophare
+  setTimeout(() => { giroListe(); const d = $('giro-dlg'); if (!d.open) d.showModal ? d.showModal() : d.setAttribute('open', ''); if (!GIRO.sons) sireneJouer(6); }, 80);
 }
 /* Bandeau d'accueil : dernière tension lue anormale, depuis moins de 24 h. */
 function tensionBandeau(){
@@ -1681,12 +1682,26 @@ function giroListe(){
   $('giro-ok').textContent = B('Fermer', 'Close');
 }
 /* Sirène de gyrophare : son montant et descendant (Web Audio), quelques secondes. Sur iPhone, il faut avoir touché l'écran. */
+/* iPhone : par défaut, le son d'une page est coupé par le bouton « silencieux » et n'est permis qu'après un toucher.
+   On demande une session audio de type « lecture » (iOS 17 et plus) et on prépare le son dès le premier toucher. */
+function sonPret(){
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e) {}
+  const A = window.AudioContext || window.webkitAudioContext;
+  if (!A) return null;
+  const C = GIRO.ctx || (GIRO.ctx = new A());
+  if (C.state !== 'running') C.resume().catch(() => {});
+  return C;
+}
+['touchend', 'pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, function deverrouiller(){
+  const C = sonPret();
+  if (!C) return;
+  try { const b = C.createBuffer(1, 1, 22050), src = C.createBufferSource(); src.buffer = b; src.connect(C.destination); src.start(0); } catch(e) {}
+  if (C.state === 'running') ['touchend', 'pointerdown', 'keydown'].forEach(x => document.removeEventListener(x, deverrouiller, true));
+}, true));
 function sireneJouer(sec){
   try {
-    const A = window.AudioContext || window.webkitAudioContext;
-    if (!A) return;
-    const C = GIRO.ctx || (GIRO.ctx = new A());
-    if (C.state === 'suspended') C.resume();
+    const C = sonPret();
+    if (!C) return;
     sireneStop();
     const t = C.currentTime, o = C.createOscillator(), o2 = C.createOscillator(), lfo = C.createOscillator(), lg = C.createGain(), fl = C.createBiquadFilter(), g = C.createGain();
     o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = 900; o2.frequency.value = 903;
@@ -3022,7 +3037,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '22 — 5 déc. 2026';
+const VERSION = '23 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
