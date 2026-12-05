@@ -186,7 +186,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <div class="card"><h2>Notifications</h2>
     <p class="mut">Le téléphone vous prévient même application fermée : rappel de relevé et crédit bientôt épuisé. Seuls l'adresse de notification du téléphone, vos heures de rappel et le texte de l'alerte sont envoyés au serveur ; ni le numéro du compteur ni votre nom.</p>
     <div id="pu-etat"></div>
-    <div class="row"><button id="pu-on" type="button">🔔 Activer les notifications</button><button id="pu-test" type="button" class="sec" hidden>Essai maintenant</button><button id="pu-test1" type="button" class="sec" hidden>Essai dans 1 minute</button><button id="pu-off" type="button" class="sec" hidden>Désactiver</button></div>
+    <div class="row"><button id="pu-on" type="button">🔔 Activer les notifications</button><button id="pu-test1" type="button" class="sec" hidden>Essai dans 1 minute</button><button id="pu-off" type="button" class="sec" hidden>Désactiver</button></div>
   </div>
   <div class="card"><h2>Rappel de relevé</h2>
     <p class="mut">Choisissez l'heure et les jours où le téléphone doit vous rappeler de relever le compteur.</p>
@@ -1079,6 +1079,9 @@ const hm = d => `${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes())
 function ouvrirAgenda(params){
   const u = AGENDA + '?' + new URLSearchParams({...params, lang:LANG}).toString();
   // un vrai lien touché : l'iPhone l'ouvre dans Safari, qui propose « Ajouter au calendrier »
+  // Dans l'application installée sur l'écran d'accueil, l'iPhone ouvre les liens dans une fenêtre intégrée
+  // qui ne sait pas ajouter au calendrier : on passe par la vraie application Safari (iOS 17 et plus).
+  if (navigator.standalone === true) { location.href = 'x-safari-' + u; return; }
   const a = document.createElement('a');
   a.href = u; a.target = '_blank'; a.rel = 'noopener';
   document.body.appendChild(a); a.click(); a.remove();
@@ -1118,7 +1121,7 @@ function rendrePush(){
   else if (Notification.permission === 'denied') t = B('Les notifications sont bloquées pour cette application : autorisez-les dans les Réglages du téléphone (Notifications), puis revenez ici.', 'Notifications are blocked for this app: allow them in the phone Settings (Notifications), then come back here.');
   else t = DB.push ? B('✓ Notifications activées sur ce téléphone.', '✓ Notifications are on for this phone.') : B('Notifications désactivées.', 'Notifications are off.');
   $('pu-etat').innerHTML = `<div class="tip${DB.push ? '' : ' w'}">${t}${pushMsg ? '<br>' + pushMsg : ''}</div>`;
-  $('pu-on').hidden = !PUSH_OK || !!DB.push; $('pu-off').hidden = $('pu-test').hidden = $('pu-test1').hidden = !DB.push;
+  $('pu-on').hidden = !PUSH_OK || !!DB.push; $('pu-off').hidden = $('pu-test1').hidden = !DB.push;
   $('b-notif').textContent = '🔔';
   $('d-notif').innerHTML = DB.push ? '' : `<div class="tip"><b>${B('🔔 Soyez prévenu même application fermée', '🔔 Get warned even with the app closed')}</b> : ${B('rappel de relevé et alerte avant la fin du crédit.', 'reading reminder and alert before your credit runs out.')} <button type="button" class="sec" data-p="alertes" style="margin-top:8px">${B('Activer les notifications', 'Turn on notifications')}</button></div>`;
 }
@@ -1402,7 +1405,6 @@ async function pushEssai(delai){
                 : B("Essai envoyé. Si l'application est ouverte, l'iPhone n'affiche pas toujours de bannière : un message apparaîtra ici, et la notification reste dans le centre de notifications.", 'Test sent. If the app is open, the iPhone does not always show a banner: a message will appear here, and the notification stays in the notification centre.'));
   } catch(e) { alert(B('Essai impossible pour le moment (connexion ?).', 'Test not possible right now (connection?).')); }
 }
-$('pu-test').onclick = () => pushEssai(0);
 $('pu-test1').onclick = () => pushEssai(60);
 $('pu-jeff').onclick = async () => {
   if (!confirm(B('Effacer le journal des notifications ? (Les notifications elles-mêmes restent dans le centre de notifications du téléphone.)', 'Clear the notification log? (The notifications themselves stay in the phone notification centre.)'))) return;
@@ -1426,6 +1428,7 @@ $('rp-go').onclick = () => {
   if (!L) return;
   const {h, jours} = L;
   const d = new Date(); if (h <= maintenant().slice(11,16)) d.setDate(d.getDate() + 1);
+  for (let i = 0; i < 7 && !jours.includes(['SU','MO','TU','WE','TH','FR','SA'][d.getDay()]); i++) d.setDate(d.getDate() + 1);
   ouvrirAgenda({type:'releve', d:ymd(d), h:h.replace(':',''), j:jours.join(',')});
   $('rp-etat').textContent = B("Dans la page qui s'ouvre, touchez « Ajouter au calendrier » (ou « Tout ajouter »). Si rien ne s'ouvre, utilisez plutôt les notifications.", 'On the page that opens, tap “Add to Calendar” (or “Add All”). If nothing opens, use notifications instead.');
 };
@@ -1602,10 +1605,17 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '12 — 5 déc. 2026';
+const VERSION = '13 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 tout(); autoOfficiel(); chargerSig(); pushSync();
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    // l'iPhone ne cherche pas de nouvelle version quand on revient dans l'application : on le lui demande
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  // nouvelle version installée : recharger une fois pour l'afficher
+  if (navigator.serviceWorker.controller) { let fait = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!fait) { fait = true; location.reload(); } }); }
+}
 /* ---------- Alertes par e-mail pour les usagers ----------
    L'inscription passe par la fonction abonner() de la base ; l'adresse n'est active qu'après confirmation par le lien reçu. */
 $('b-carte').hidden = !sigActif();

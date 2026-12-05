@@ -56,7 +56,9 @@ Deno.serve(async (req) => {
       const jour = loc.toISOString().slice(0, 10), iso = ((loc.getUTCDay() + 6) % 7) + 1;
       const [h, m] = String(a.rappel_heure).split(':').map(Number);
       const minutes = loc.getUTCHours() * 60 + loc.getUTCMinutes() - (h * 60 + m);
-      if ((a.rappel_jours ?? []).includes(iso) && minutes >= 0 && minutes < 120 && a.dernier_rappel !== jour) {
+      // pas de rattrapage pour une heure déjà passée au moment où le rappel a été réglé
+      const prevu = now.getTime() - minutes * 60e3, regle = a.rappel_maj ? new Date(a.rappel_maj).getTime() - 90e3 : 0;
+      if ((a.rappel_jours ?? []).includes(iso) && minutes >= 0 && minutes < 120 && a.dernier_rappel !== jour && prevu >= regle) {
         msgs.push({ ...RAPPEL[L], tag: 'rappel' }); maj.dernier_rappel = jour;
       }
     }

@@ -122,3 +122,9 @@ $$;
 revoke all on function public.push_essai(text, int), public.push_journal_effacer(text) from public;
 grant execute on function public.push_essai(text, int), public.push_journal_effacer(text) to anon, authenticated;
 select cron.alter_job((select jobid from cron.job where jobname = 'push-envoi'), schedule := '* * * * *');
+
+-- Rappel réarmé quand l'heure ou les jours changent (migration notifications_push_rappel_rearme).
+-- push_enregistrer remet dernier_rappel à null et note rappel_maj ; push-envoi n'envoie pas un rappel
+-- dont l'heure était déjà passée au moment du réglage.
+alter table public.push_abonnes add column if not exists rappel_maj timestamptz not null default now();
+-- (corps complet de push_enregistrer : voir la migration ; seules les lignes dernier_rappel / rappel_maj du « on conflict » changent)
