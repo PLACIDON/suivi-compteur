@@ -174,21 +174,27 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <div class="card"><h2>Contrôle du compteur</h2>
     <p class="mut">Entre deux relevés, le crédit doit baisser exactement de ce que le total consommé augmente (recharges comprises). Un écart veut dire que le compteur débite trop, ou qu'une recharge n'a pas été saisie.</p>
     <div id="ct-res"></div></div>
+  <div class="card"><h2>Notifications</h2>
+    <p class="mut">Le téléphone vous prévient même application fermée : rappel de relevé et crédit bientôt épuisé. Seuls l'adresse de notification du téléphone, vos heures de rappel et le texte de l'alerte sont envoyés au serveur ; ni le numéro du compteur ni votre nom.</p>
+    <div id="pu-etat"></div>
+    <div class="row"><button id="pu-on" type="button">🔔 Activer les notifications</button><button id="pu-test" type="button" class="sec" hidden>Envoyer un essai</button><button id="pu-off" type="button" class="sec" hidden>Désactiver</button></div>
+  </div>
   <div class="card"><h2>Rappel de relevé</h2>
-    <p class="mut">Choisissez l'heure et les jours : le téléphone sonnera pour vous rappeler de relever le compteur, même application fermée. Le rappel est enregistré dans l'agenda du téléphone.</p>
+    <p class="mut">Choisissez l'heure et les jours où le téléphone doit vous rappeler de relever le compteur.</p>
+    <label class="jours" style="margin:0 0 6px"><input type="checkbox" id="rp-on"> Rappel activé</label>
     <label>Heure</label><input type="time" id="rp-h">
     <label>Jours</label><div class="jours" id="rp-j"></div>
-    <button id="rp-go" type="button">🔔 Enregistrer le rappel dans l'agenda</button>
+    <div class="row"><button id="rp-save" type="button">Enregistrer le rappel</button><button id="rp-go" type="button" class="sec">📅 Ou le mettre dans l'agenda</button></div>
     <p class="mut" id="rp-etat"></p>
   </div>
   <div class="card"><h2>Alerte crédit bientôt épuisé</h2>
     <p class="mut">L'application prévoit la date de coupure d'après votre consommation réelle, et vous prévient avant.</p>
     <div class="tr"><div><label>Me prévenir (jours avant la coupure)</label><input type="number" id="al-j" inputmode="decimal" min="0.5" max="30" step="0.5"></div>
     <div><label>À quelle heure</label><input type="time" id="al-h"></div></div>
-    <button id="al-save" type="button" class="sec">Enregistrer le réglage</button>
+    <button id="al-save" type="button">Enregistrer le réglage</button>
     <div id="al-etat"></div>
-    <button id="al-go" type="button">⚠ Mettre l'alerte dans l'agenda</button>
-    <p class="mut">L'alerte de l'agenda est calculée au moment où vous la mettez : après chaque relevé, touchez à nouveau ce bouton pour la remettre à jour (elle remplace la précédente).</p>
+    <p class="mut">Avec les notifications activées, l'alerte se met à jour toute seule après chaque relevé. Sans notifications, vous pouvez la mettre dans l'agenda (à refaire après chaque relevé).</p>
+    <button id="al-go" type="button" class="sec">📅 Mettre l'alerte dans l'agenda</button>
   </div>
 </section>
 
@@ -433,11 +439,13 @@ const D = {
   "Deux relevés au minimum sont nécessaires pour calculer la consommation journalière.":"At least two readings are needed to compute daily consumption.",
   "Bilan par mois":"Monthly summary", "Recharges : d'après l'onglet Recharges. Consommé : d'après le total 15.8.0 de vos relevés (réparti entre les mois quand deux relevés les encadrent).":"Top-ups: from the Top-ups tab. Used: from the 15.8.0 total of your readings (split between months when two readings surround them).",
   "Contrôle du compteur":"Meter check", "Entre deux relevés, le crédit doit baisser exactement de ce que le total consommé augmente (recharges comprises). Un écart veut dire que le compteur débite trop, ou qu'une recharge n'a pas été saisie.":"Between two readings, the credit must go down by exactly as much as the total used goes up (top-ups included). A gap means the meter charges too much, or a top-up was not entered.",
-  "Rappel de relevé":"Reading reminder", "Choisissez l'heure et les jours : le téléphone sonnera pour vous rappeler de relever le compteur, même application fermée. Le rappel est enregistré dans l'agenda du téléphone.":"Choose the time and the days: the phone will ring to remind you to read the meter, even with the app closed. The reminder is saved in the phone's calendar.",
-  "Heure":"Time", "Jours":"Days", "🔔 Enregistrer le rappel dans l'agenda":"🔔 Save the reminder in the calendar",
+  "Rappel de relevé":"Reading reminder",
+  "Heure":"Time", "Jours":"Days", "Notifications":"Notifications", "🔔 Activer les notifications":"🔔 Turn on notifications", "Envoyer un essai":"Send a test", "Désactiver":"Turn off",
+  "Le téléphone vous prévient même application fermée : rappel de relevé et crédit bientôt épuisé. Seuls l'adresse de notification du téléphone, vos heures de rappel et le texte de l'alerte sont envoyés au serveur ; ni le numéro du compteur ni votre nom.":"The phone warns you even with the app closed: reading reminder and low credit. Only the phone's notification address, your reminder times and the alert text are sent to the server; neither the meter number nor your name.",
+  "Choisissez l'heure et les jours où le téléphone doit vous rappeler de relever le compteur.":"Choose the time and the days the phone should remind you to read the meter.", "Rappel activé":"Reminder on", "Enregistrer le rappel":"Save reminder", "📅 Ou le mettre dans l'agenda":"📅 Or put it in the calendar",
+  "Avec les notifications activées, l'alerte se met à jour toute seule après chaque relevé. Sans notifications, vous pouvez la mettre dans l'agenda (à refaire après chaque relevé).":"With notifications on, the alert updates itself after each reading. Without notifications, you can put it in the calendar (redo after each reading).", "📅 Mettre l'alerte dans l'agenda":"📅 Put the alert in the calendar",
   "Alerte crédit bientôt épuisé":"Low credit alert", "L'application prévoit la date de coupure d'après votre consommation réelle, et vous prévient avant.":"The app predicts the cut-off date from your actual consumption, and warns you before.",
-  "Me prévenir (jours avant la coupure)":"Warn me (days before cut-off)", "À quelle heure":"At what time", "Enregistrer le réglage":"Save setting", "⚠ Mettre l'alerte dans l'agenda":"⚠ Put the alert in the calendar",
-  "L'alerte de l'agenda est calculée au moment où vous la mettez : après chaque relevé, touchez à nouveau ce bouton pour la remettre à jour (elle remplace la précédente).":"The calendar alert is computed when you add it: after each reading, tap this button again to update it (it replaces the previous one).",
+  "Me prévenir (jours avant la coupure)":"Warn me (days before cut-off)", "À quelle heure":"At what time", "Enregistrer le réglage":"Save setting",
   "Simulateur":"Simulator", "Si je recharge (FCFA)":"If I top up (FCFA)", "kWh déjà achetés ce mois":"kWh already bought this month", "La même somme selon le moment":"The same amount at different times", "Combien coûte un besoin en kWh ?":"How much does a kWh need cost?", "kWh nécessaires sur un mois":"kWh needed over a month",
   "🔌 Appareils":"🔌 Appliances", "Estimer la consommation de chaque appareil":"Estimate each appliance's consumption", "🚧 Coupures":"🚧 Outages", "Coupures annoncées dans votre quartier":"Outages announced in your neighbourhood", "🔢 Codes du compteur":"🔢 Meter codes", "Recharge, crédit disponible, totaux":"Top-up, available credit, totals", "⚙️ Réglages":"⚙️ Settings", "Compteurs, tarifs, sauvegarde":"Meters, tariffs, backup",
   "Ajouter un appareil":"Add an appliance", "Type d'appareil":"Appliance type", "Nom":"Name", "Puissance (watts)":"Power (watts)", "Nombre":"Quantity", "Heures d'utilisation par jour":"Hours of use per day", "Ajouter l'appareil":"Add appliance", "Mes appareils":"My appliances",
@@ -1060,18 +1068,83 @@ const JOURS_SEM = [['MO','Lun','Mon'],['TU','Mar','Tue'],['WE','Mer','Wed'],['TH
 function rappelReglage(){
   const R = DB.rappel || {};
   const der = [...S.releves].sort((a,b) => a.dt.localeCompare(b.dt)).pop();
-  return {heure: R.heure || (der ? der.dt.slice(11,16) : '19:00'), jours: Array.isArray(R.jours) && R.jours.length ? R.jours : JOURS_SEM.map(j => j[0]), fait: !!R.fait};
+  return {heure: R.heure || (der ? der.dt.slice(11,16) : '19:00'), jours: Array.isArray(R.jours) && R.jours.length ? R.jours : JOURS_SEM.map(j => j[0]), fait: !!R.fait, actif: R.actif !== false};
 }
 function rendreRappel(){
   const R = rappelReglage(), el = $('rp-j');
   if (document.activeElement !== $('rp-h')) $('rp-h').value = R.heure;
   if (!el.children.length) el.innerHTML = JOURS_SEM.map(j => `<label><input type="checkbox" value="${j[0]}">${EN ? j[2] : j[1]}</label>`).join('');
   el.querySelectorAll('input').forEach(c => c.checked = R.jours.includes(c.value));
+  $('rp-on').checked = R.actif;
   const n = R.jours.length;
-  $('rp-etat').textContent = R.fait ? B(`Rappel enregistré : ${n === 7 ? 'chaque jour' : R.jours.map(x => JOURS_SEM.find(j => j[0] === x)[1]).join(', ')} à ${R.heure}. Pour le changer, modifiez l'heure ou les jours puis touchez à nouveau le bouton : le nouveau rappel remplace l'ancien.`, `Reminder saved: ${n === 7 ? 'every day' : R.jours.map(x => JOURS_SEM.find(j => j[0] === x)[2]).join(', ')} at ${R.heure}. To change it, edit the time or days and tap the button again: the new reminder replaces the old one.`) : B('Par défaut : chaque jour, à l\'heure de votre dernier relevé.', 'Default: every day, at the time of your last reading.');
+  const qui = n === 7 ? B('chaque jour', 'every day') : R.jours.map(x => JOURS_SEM.find(j => j[0] === x)[EN ? 2 : 1]).join(', ');
+  $('rp-etat').textContent = !R.actif ? B('Rappel désactivé.', 'Reminder off.')
+    : (R.fait ? B(`Rappel : ${qui} à ${R.heure}.`, `Reminder: ${qui} at ${R.heure}.`) : B(`Par défaut : chaque jour à ${R.heure}, l'heure de votre dernier relevé.`, `Default: every day at ${R.heure}, the time of your last reading.`))
+      + (DB.push ? B(' Envoyé par notification.', ' Sent as a notification.') : B(' Activez les notifications (ci-dessus) ou mettez-le dans l\'agenda pour qu\'il sonne.', ' Turn on notifications (above) or put it in the calendar so that it rings.'));
+  rendrePush();
   const A = alerteReglage();
   if (document.activeElement !== $('al-j')) $('al-j').value = A.jours;
   if (document.activeElement !== $('al-h')) $('al-h').value = A.heure;
+}
+/* ---------- Notifications push (Supabase : fonctions push_* et tâche push-envoi toutes les 5 min) ---------- */
+const PUSH_OK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+const ENVOI = SIG.url.replace(/\/$/, '') + '/functions/v1/push-envoi';
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+let pushMsg = '';
+function rendrePush(){
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), installe = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  let t;
+  if (!PUSH_OK) t = ios && !installe ? B("Sur iPhone, installez d'abord l'application : dans Safari, touchez Partager puis « Sur l'écran d'accueil », et ouvrez-la depuis son icône.", 'On iPhone, first install the app: in Safari, tap Share then “Add to Home Screen”, and open it from its icon.')
+    : B("Ce navigateur ne permet pas les notifications. Utilisez l'agenda ci-dessous.", 'This browser does not allow notifications. Use the calendar below.');
+  else if (Notification.permission === 'denied') t = B('Les notifications sont bloquées pour cette application : autorisez-les dans les Réglages du téléphone (Notifications), puis revenez ici.', 'Notifications are blocked for this app: allow them in the phone Settings (Notifications), then come back here.');
+  else t = DB.push ? B('✓ Notifications activées sur ce téléphone.', '✓ Notifications are on for this phone.') : B('Notifications désactivées.', 'Notifications are off.');
+  $('pu-etat').innerHTML = `<div class="tip${DB.push ? '' : ' w'}">${t}${pushMsg ? '<br>' + pushMsg : ''}</div>`;
+  $('pu-on').hidden = !PUSH_OK || !!DB.push; $('pu-off').hidden = $('pu-test').hidden = !DB.push;
+}
+/* Moment de l'alerte : la veille de la coupure (selon le réglage), à l'heure choisie. */
+function alerteQuand(C){
+  const P = prevision(C), A = alerteReglage();
+  if (!P) return null;
+  const jour = new Date(P.coupure.getTime() - A.jours * JOUR), [hh, mm] = A.heure.split(':').map(Number);
+  let quand = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate(), hh, mm);
+  if (quand > P.coupure) quand = new Date(quand.getTime() - JOUR);
+  return {P, quand, k:Math.max(0, C.dispo - C.moy * Math.max(0, quand - Date.now()) / JOUR)};
+}
+async function pushSync(){
+  if (!DB.push || !PUSH_OK) return;
+  try {
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (!sub) { DB.push = false; sauver(); rendrePush(); return; }
+    const j = sub.toJSON(), R = rappelReglage(), Q = alerteQuand(conso(rechargesCalc()));
+    const corps = Q ? B(`Il reste environ ${f(Q.k,1)} kWh. Coupure prévue vers ${dateHeure(Q.P.coupure)}. Pensez à recharger (${S.nom}).`, `About ${f(Q.k,1)} kWh left. Cut-off expected around ${dateHeure(Q.P.coupure)}. Remember to top up (${S.nom}).`) : null;
+    await rpc('push_enregistrer', {p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth, p_langue:LANG, p_tz:-new Date().getTimezoneOffset(),
+      p_rappel_heure:R.actif ? R.heure : '', p_rappel_jours:R.jours.map(x => JOURS_SEM.findIndex(d => d[0] === x) + 1),
+      p_alerte_quand:Q ? new Date(Math.round(Q.quand.getTime() / 60e3) * 60e3).toISOString() : null,
+      p_alerte_titre:Q ? B('⚠ Crédit bientôt épuisé', '⚠ Credit running low') : null, p_alerte_corps:corps});
+    pushMsg = '';
+  } catch(e) { pushMsg = B('Réglages non envoyés (pas de connexion ?). Nouvel essai à la prochaine ouverture.', 'Settings not sent (no connection?). Will retry next time the app opens.'); }
+  rendrePush();
+}
+async function pushActiver(){
+  if (!PUSH_OK) return rendrePush();
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { rendrePush(); return alert(B('Notifications refusées. Vous pourrez les autoriser plus tard dans les Réglages du téléphone.', 'Notifications refused. You can allow them later in the phone Settings.')); }
+    const cle = await rpc('push_cle', {});
+    if (!cle) throw 0;
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(cle)});
+    DB.push = true; sauver();
+    await pushSync();
+    await rpc('push_essai', {p_endpoint:sub.endpoint});
+    fetch(ENVOI, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}).catch(() => {});
+    alert(B('Notifications activées. Une notification d\'essai arrive dans quelques secondes.', 'Notifications on. A test notification will arrive in a few seconds.'));
+  } catch(e) { alert(B('Activation impossible pour le moment. Vérifiez la connexion et réessayez.', 'Could not turn on notifications. Check the connection and try again.')); }
+  rendreRappel();
+}
+async function pushDesactiver(){
+  try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) { await rpc('push_supprimer', {p_endpoint:sub.endpoint}).catch(() => {}); await sub.unsubscribe(); } } catch(e) {}
+  DB.push = false; sauver(); rendreRappel();
 }
 /* Bilan par mois : recharges (nombre, FCFA, kWh, prix moyen, tranche) et consommation d'après le total des relevés. */
 function rendreBilan(R){
@@ -1267,13 +1340,36 @@ $('r-add').onclick = () => {
   const m = +$('r-m').value, k = $('r-k').value === '' ? null : +$('r-k').value, dt = $('r-dt').value;
   if (!dt || !(m > 0) || (k != null && !(k > 0))) return alert('Indiquez une date et un montant valides.');
   S.recharges.push({id:uid(), dt, montant:m, kwh:k}); sauver();
-  $('r-m').value = $('r-k').value = ''; $('r-dt').value = maintenant(); rendre();
+  $('r-m').value = $('r-k').value = ''; $('r-dt').value = maintenant(); rendre(); pushSync();
+};
+function rappelLire(){
+  const h = $('rp-h').value, jours = [...$('rp-j').querySelectorAll('input:checked')].map(c => c.value);
+  if (!/^\d{2}:\d{2}$/.test(h)) { alert(B('Choisissez une heure.', 'Choose a time.')); return null; }
+  if (!jours.length) { alert(B('Cochez au moins un jour.', 'Tick at least one day.')); return null; }
+  DB.rappel = {heure:h, jours, fait:true, actif:$('rp-on').checked}; sauver(); rendreRappel();
+  return {h, jours};
+}
+$('rp-save').onclick = async () => {
+  if (!rappelLire()) return;
+  await pushSync();
+  alert(DB.push ? B('Rappel enregistré : vous recevrez une notification aux jours et à l\'heure choisis.', 'Reminder saved: you will get a notification on the chosen days and time.')
+                : B('Rappel enregistré. Pour qu\'il sonne, activez les notifications (carte du dessus) ou mettez-le dans l\'agenda.', 'Reminder saved. For it to ring, turn on notifications (card above) or put it in the calendar.'));
+};
+$('pu-on').onclick = pushActiver;
+$('pu-off').onclick = pushDesactiver;
+$('pu-test').onclick = async () => {
+  try {
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (!sub) return pushDesactiver();
+    await pushSync(); await rpc('push_essai', {p_endpoint:sub.endpoint});
+    await fetch(ENVOI, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+    alert(B('Essai envoyé : la notification arrive dans quelques secondes.', 'Test sent: the notification will arrive in a few seconds.'));
+  } catch(e) { alert(B('Essai impossible pour le moment (connexion ?).', 'Test not possible right now (connection?).')); }
 };
 $('rp-go').onclick = () => {
-  const h = $('rp-h').value, jours = [...$('rp-j').querySelectorAll('input:checked')].map(c => c.value);
-  if (!/^\d{2}:\d{2}$/.test(h)) return alert(B('Choisissez une heure.', 'Choose a time.'));
-  if (!jours.length) return alert(B('Cochez au moins un jour.', 'Tick at least one day.'));
-  DB.rappel = {heure:h, jours, fait:true}; sauver(); rendreRappel();
+  const L = rappelLire();
+  if (!L) return;
+  const {h, jours} = L;
   const d = new Date(); if (h <= maintenant().slice(11,16)) d.setDate(d.getDate() + 1);
   alert(B("L'agenda du téléphone va s'ouvrir : touchez « Ajouter » (ou « Tout ajouter ») pour enregistrer le rappel.", "The phone's calendar will open: tap “Add” (or “Add All”) to save the reminder."));
   ouvrirAgenda({type:'releve', d:ymd(d), h:h.replace(':',''), j:jours.join(',')});
@@ -1281,17 +1377,15 @@ $('rp-go').onclick = () => {
 $('al-save').onclick = () => {
   const j = +$('al-j').value, h = $('al-h').value;
   if (!(j >= 0.5 && j <= 30) || !/^\d{2}:\d{2}$/.test(h)) return alert(B('Indiquez un nombre de jours entre 0,5 et 30, et une heure.', 'Enter a number of days between 0.5 and 30, and a time.'));
-  S.alerte = {jours:j, heure:h}; sauver(); rendre();
+  S.alerte = {jours:j, heure:h}; sauver(); rendre(); pushSync();
   alert(B('Réglage enregistré.', 'Setting saved.'));
 };
 $('al-go').onclick = () => {
-  const C = conso(rechargesCalc()), P = prevision(C), A = alerteReglage();
-  if (!P) return alert(B('Il faut au moins deux relevés espacés de quelques heures pour prévoir la date de coupure.', 'At least two readings a few hours apart are needed to predict the cut-off date.'));
-  const jour = new Date(P.coupure.getTime() - A.jours * JOUR), [hh, mm] = A.heure.split(':').map(Number);
-  let quand = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate(), hh, mm);
-  if (quand > P.coupure) quand = new Date(quand.getTime() - JOUR);
-  if (quand < new Date()) { quand = new Date(Date.now() + 5 * 60e3); }
-  const k = Math.max(0, C.dispo - C.moy * (quand - Date.now()) / JOUR);
+  const C = conso(rechargesCalc()), Q = alerteQuand(C);
+  if (!Q) return alert(B('Il faut au moins deux relevés espacés de quelques heures pour prévoir la date de coupure.', 'At least two readings a few hours apart are needed to predict the cut-off date.'));
+  const P = Q.P, k = Q.k;
+  let quand = Q.quand;
+  if (quand < new Date()) quand = new Date(Date.now() + 5 * 60e3);
   alert(B(`Alerte prévue le ${dateHeure(quand)} (coupure estimée vers ${dateHeure(P.coupure)}). L'agenda va s'ouvrir : touchez « Ajouter ».`, `Alert set for ${dateHeure(quand)} (cut-off expected around ${dateHeure(P.coupure)}). The calendar will open: tap “Add”.`));
   ouvrirAgenda({type:'credit', d:ymd(quand), h:hm(quand), k:k.toFixed(1), f:ymd(P.coupure) + 'T' + hm(P.coupure), n:String(S.id).replace(/[^a-z0-9]/gi,'').slice(0,24)});
 };
@@ -1302,6 +1396,7 @@ $('v-add').onclick = () => {
   S.releves.push(t != null ? {id:uid(), dt, kwh:k, total:t} : {id:uid(), dt, kwh:k}); sauver();
   $('v-k').value = $('v-t').value = ''; $('v-dt').value = maintenant(); rendre();
   const P = prevision(conso(rechargesCalc()));
+  pushSync();
   if (P && P.jours <= alerteReglage().jours) alert(B(`⚠ Crédit bientôt épuisé : environ ${f(P.jours,1)} jour(s) restant(s), coupure prévue vers ${dateHeure(P.coupure)}. Pensez à recharger.`, `⚠ Credit running low: about ${f(P.jours,1)} day(s) left, cut-off expected around ${dateHeure(P.coupure)}. Remember to top up.`));
 };
 
@@ -1452,7 +1547,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-tout(); autoOfficiel(); chargerSig();
+tout(); autoOfficiel(); chargerSig(); pushSync();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 /* ---------- Alertes par e-mail pour les usagers ----------
    L'inscription passe par la fonction abonner() de la base ; l'adresse n'est active qu'après confirmation par le lien reçu. */

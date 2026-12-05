@@ -1,0 +1,77 @@
+// Envoi des notifications d'Alerte Coupure 237 (rappel de relevé, alerte crédit, essai).
+// Copie du code déployé sur Supabase (fonction « push-envoi », verify_jwt désactivé).
+// Appelée toutes les 5 minutes par pg_cron, et par l'application juste après une demande d'essai.
+// Sans risque si quelqu'un l'appelle : elle n'envoie que ce qui est dû, aux abonnés enregistrés.
+// La paire de clés VAPID est créée ici au premier appel et reste dans la base (table push_cles, illisible côté public).
+import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import webpush from 'npm:web-push@3.6.7';
+
+const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+const APP = 'https://alerte-coupure-237.netlify.app/';
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, apikey, authorization', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+
+async function cles() {
+  const { data } = await db.from('push_cles').select('publique, privee').eq('id', 1).maybeSingle();
+  if (data) return data;
+  const k = webpush.generateVAPIDKeys();
+  const { error } = await db.from('push_cles').insert({ id: 1, publique: k.publicKey, privee: k.privateKey });
+  if (error) { const r = await db.from('push_cles').select('publique, privee').eq('id', 1).single(); return r.data!; }
+  return { publique: k.publicKey, privee: k.privateKey };
+}
+
+const RAPPEL = {
+  fr: { titre: '⚡ Relevé du compteur', corps: 'Tapez 801 puis ↵ sur le boîtier, puis lisez-le avec la caméra dans l\'application.' },
+  en: { titre: '⚡ Meter reading', corps: 'Type 801 then ↵ on the keypad, then read it with the camera in the app.' },
+};
+const ESSAI = {
+  fr: { titre: '✅ Notifications activées', corps: 'Alerte Coupure 237 pourra vous prévenir même application fermée.' },
+  en: { titre: '✅ Notifications enabled', corps: 'Alerte Coupure 237 can now warn you even when the app is closed.' },
+};
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+  const K = await cles();
+  webpush.setVapidDetails('mailto:alerte-coupure-237@users.noreply.github.com', K.publique, K.privee);
+  const now = new Date();
+  const { data: A, error } = await db.from('push_abonnes').select('*');
+  if (error) return new Response(JSON.stringify({ erreur: error.message }), { status: 500, headers: cors });
+  let envoyes = 0, supprimes = 0;
+  for (const a of A ?? []) {
+    const L = a.langue === 'en' ? 'en' : 'fr';
+    const msgs: { titre: string; corps: string; tag: string }[] = [];
+    const maj: Record<string, unknown> = {};
+    // essai
+    if (a.essai_demande && now.getTime() - new Date(a.essai_demande).getTime() < 15 * 60e3) { msgs.push({ ...ESSAI[L], tag: 'essai' }); maj.essai_demande = null; }
+    // alerte crédit
+    if (a.alerte_quand && !a.alerte_envoyee && new Date(a.alerte_quand) <= now) {
+      if (now.getTime() - new Date(a.alerte_quand).getTime() < 24 * 3600e3) msgs.push({ titre: a.alerte_titre || '⚠', corps: a.alerte_corps || '', tag: 'credit' });
+      maj.alerte_envoyee = true;
+    }
+    // rappel de relevé, à l'heure locale de l'abonné (fenêtre de 2 h pour rattraper un retard)
+    if (a.rappel_heure) {
+      const loc = new Date(now.getTime() + a.tz * 60e3);
+      const jour = loc.toISOString().slice(0, 10), iso = ((loc.getUTCDay() + 6) % 7) + 1;
+      const [h, m] = String(a.rappel_heure).split(':').map(Number);
+      const minutes = loc.getUTCHours() * 60 + loc.getUTCMinutes() - (h * 60 + m);
+      if ((a.rappel_jours ?? []).includes(iso) && minutes >= 0 && minutes < 120 && a.dernier_rappel !== jour) {
+        msgs.push({ ...RAPPEL[L], tag: 'rappel' }); maj.dernier_rappel = jour;
+      }
+    }
+    if (!msgs.length) continue;
+    let mort = false;
+    for (const msg of msgs) {
+      try {
+        await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } },
+          JSON.stringify({ titre: msg.titre, corps: msg.corps, tag: msg.tag, url: APP }), { TTL: 6 * 3600, urgency: 'high' });
+        envoyes++;
+      } catch (e) {
+        const s = (e as { statusCode?: number }).statusCode;
+        if (s === 404 || s === 410) { mort = true; break; }
+        console.log('échec envoi', s);
+      }
+    }
+    if (mort) { await db.from('push_abonnes').delete().eq('endpoint', a.endpoint); supprimes++; }
+    else await db.from('push_abonnes').update(maj).eq('endpoint', a.endpoint);
+  }
+  return new Response(JSON.stringify({ abonnes: A?.length ?? 0, envoyes, supprimes }), { headers: { ...cors, 'Content-Type': 'application/json' } });
+});
