@@ -39,6 +39,13 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .scroll{overflow-x:auto}
 .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden;display:flex;margin:6px 0}
 .bar i{display:block;height:100%}
+.cam-vue{position:relative;margin-top:10px;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:60vh}
+.cam-vue video{width:100%;height:100%;object-fit:cover;display:block}
+.cam-cadre{position:absolute;left:12%;right:12%;top:30%;height:26%;border:3px dashed rgba(255,255,255,.85);border-radius:8px;pointer-events:none}
+.cam-etapes{padding-left:20px;margin:10px 0 0}
+.cam-etat{font-weight:600;min-height:1.4em;margin:10px 0 0}
+.cam-fichier{display:inline-block;padding:11px 14px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;margin-top:12px;color:var(--acc);border:1px solid var(--acc)}
+.cam-codes{margin-top:14px}.cam-codes summary{cursor:pointer;color:var(--acc);font-weight:600}
 .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff}
 .tip{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 12px;border-radius:6px;margin-bottom:8px;font-size:14px}
 .tip.w{background:var(--warnbg);border-color:var(--warn)}
@@ -137,9 +144,24 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 <section id="p-releves">
   <div class="card"><h2>Nouveau relevé</h2>
     <p class="mut">Sur le boîtier, tapez <b>801</b> puis la touche rouge ↵ : l'écran affiche l'énergie disponible.</p>
+    <button id="cam-go" type="button">📷 Lire le boîtier avec la caméra</button>
+    <div id="cam" hidden>
+      <ol class="mut cam-etapes"><li>Tenez le téléphone à 20 cm environ, l'écran du boîtier bien en face, sans reflet.</li><li>Restez immobile quelques secondes : le boîtier affiche tour à tour vos deux valeurs.</li></ol>
+      <div class="cam-vue"><video id="cam-v" playsinline muted></video><div class="cam-cadre"></div></div>
+      <p id="cam-etat" class="cam-etat"></p>
+      <div class="row"><button id="cam-stop" type="button" class="sec">Arrêter</button>
+        <label class="cam-fichier sec">🎞️ Choisir une vidéo ou une photo<input type="file" id="cam-f" accept="video/*,image/*" hidden></label></div>
+      <p class="mut">La lecture se fait dans le téléphone : aucune image n'est envoyée.</p>
+    </div>
     <label>Date et heure</label><input type="datetime-local" id="v-dt">
     <label>Énergie disponible (kWh)</label><input type="number" id="v-k" inputmode="decimal" min="0" step="0.01" placeholder="ex. 84.35">
+    <label>Total consommé depuis la pose (kWh, facultatif)</label><input type="number" id="v-t" inputmode="decimal" min="0" step="0.01" placeholder="ex. 1207.74">
     <button id="v-add">Enregistrer le relevé</button>
+    <details class="mut cam-codes"><summary>Que veulent dire les codes affichés par le boîtier ?</summary>
+      <p>Après <b>801</b> ↵, l'écran alterne deux affichages :</p>
+      <ul><li><b>C.50.0</b> : l'énergie qu'il vous reste (votre crédit), en kWh.</li><li><b>15.8.0</b> : le total consommé depuis la pose du compteur, en kWh. Il ne fait qu'augmenter : la différence entre deux relevés donne exactement ce que vous avez consommé entre les deux.</li></ul>
+      <p>Le voyant vert <b>Crédit</b> allumé signifie qu'il vous reste du crédit. Au repos, l'écran affiche « 0.00 » : ce n'est pas votre solde, il faut taper 801 ↵ pour le voir.</p>
+    </details>
   </div>
   <div class="card"><h2>Historique</h2><div class="scroll"><table id="v-tab"></table></div>
     <p class="mut">Deux relevés au minimum sont nécessaires pour calculer la consommation journalière.</p></div>
@@ -334,6 +356,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <button data-p="plus"><span>☰</span>Plus</button>
 </nav>
 
+<script src="lecteur.js"></script>
 <script>
 const CLE = 'suivi-compteur-v2', CLE1 = 'suivi-compteur-v1';
 const DEF = () => ({tranches:[{max:110,prix:50},{max:400,prix:79},{max:800,prix:94},{max:null,prix:99}], tva:19.25, seuil:110, mode:'global'});
@@ -373,6 +396,14 @@ const D = {
   "Énergie et consommation":"Energy and consumption", "kWh disponibles (estimation)":"kWh available (estimate)", "jours restants avant coupure":"days left before cut-off", "kWh consommés par jour":"kWh used per day", "coût mensuel prévu":"projected monthly cost", "Conseils":"Advice",
   "Nouvelle recharge":"New top-up", "Date et heure":"Date and time", "Montant payé (FCFA)":"Amount paid (FCFA)", "kWh reçus (sur le reçu — facultatif mais recommandé)":"kWh received (from the receipt — optional but recommended)", "Enregistrer la recharge":"Save top-up", "Historique":"History",
   "« Estimé » = kWh calculés par l'application avec les tarifs des Réglages. Un écart important avec les kWh reçus signifie que les tarifs sont à ajuster.":"“Estimated” = kWh computed by the app from the tariffs in Settings. A large gap with the kWh received means the tariffs need adjusting.",
+  "📷 Lire le boîtier avec la caméra":"📷 Read the keypad with the camera",
+  "Tenez le téléphone à 20 cm environ, l'écran du boîtier bien en face, sans reflet.":"Hold the phone about 20 cm away, facing the keypad screen, with no glare.",
+  "Restez immobile quelques secondes : le boîtier affiche tour à tour vos deux valeurs.":"Keep still for a few seconds: the keypad shows your two values in turn.",
+  "Arrêter":"Stop", "🎞️ Choisir une vidéo ou une photo":"🎞️ Choose a video or a photo", "La lecture se fait dans le téléphone : aucune image n'est envoyée.":"Reading happens on the phone: no image is sent.",
+  "Total consommé depuis la pose (kWh, facultatif)":"Total used since installation (kWh, optional)", "Que veulent dire les codes affichés par le boîtier ?":"What do the codes on the keypad mean?",
+  "Après":"After", "↵, l'écran alterne deux affichages :":"↵, the screen alternates between two displays:", ": l'énergie qu'il vous reste (votre crédit), en kWh.":": the energy you have left (your credit), in kWh.",
+  ": le total consommé depuis la pose du compteur, en kWh. Il ne fait qu'augmenter : la différence entre deux relevés donne exactement ce que vous avez consommé entre les deux.":": the total used since the meter was installed, in kWh. It only goes up: the difference between two readings is exactly what you used in between.",
+  "Le voyant vert":"The green", "allumé signifie qu'il vous reste du crédit. Au repos, l'écran affiche « 0.00 » : ce n'est pas votre solde, il faut taper 801 ↵ pour le voir.":"light on means you still have credit. At rest the screen shows “0.00”: that is not your balance, type 801 ↵ to see it.",
   "Nouveau relevé":"New reading", "Sur le boîtier, tapez":"On the keypad, type", "puis la touche rouge ↵ : l'écran affiche l'énergie disponible.":"then the red ↵ key: the screen shows the available energy.", "Énergie disponible (kWh)":"Available energy (kWh)", "Enregistrer le relevé":"Save reading",
   "Deux relevés au minimum sont nécessaires pour calculer la consommation journalière.":"At least two readings are needed to compute daily consumption.",
   "Simulateur":"Simulator", "Si je recharge (FCFA)":"If I top up (FCFA)", "kWh déjà achetés ce mois":"kWh already bought this month", "La même somme selon le moment":"The same amount at different times", "Combien coûte un besoin en kWh ?":"How much does a kWh need cost?", "kWh nécessaires sur un mois":"kWh needed over a month",
@@ -950,8 +981,8 @@ function rendre(){
   $('r-tab').innerHTML = '<tr><th>Date</th><th>FCFA</th><th>kWh</th><th>Estimé</th><th>F/kWh</th><th></th></tr>' +
     (R.length ? [...R].reverse().map(r => `<tr><td>${dateFr(r.dt)}</td><td>${f(r.montant,0)}</td><td>${r.kwh != null ? f(r.kwh) : '–'}</td><td>${f(r.est)}</td><td><span class="pill" style="background:${COUL[Math.min(r.tr,3)]}">${f(r.montant/r.kwhEff)}</span></td><td><button class="del" data-del="recharges" data-id="${r.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="6" class="mut">Aucune recharge enregistrée.</td></tr>');
   const V = [...S.releves].sort((a,b) => b.dt.localeCompare(a.dt));
-  $('v-tab').innerHTML = '<tr><th>Date</th><th>kWh disponibles</th><th></th></tr>' +
-    (V.length ? V.map(v => `<tr><td>${dateFr(v.dt)}</td><td>${f(v.kwh,2)}</td><td><button class="del" data-del="releves" data-id="${v.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="3" class="mut">Aucun relevé enregistré.</td></tr>');
+  $('v-tab').innerHTML = `<tr><th>Date</th><th>${B('kWh disponibles','kWh available')}</th><th>${B('Total consommé','Total used')}</th><th></th></tr>` +
+    (V.length ? V.map(v => `<tr><td>${dateFr(v.dt)}</td><td>${f(v.kwh,2)}</td><td>${v.total != null ? f(v.total,2) : '–'}</td><td><button class="del" data-del="releves" data-id="${v.id}" title="Supprimer">×</button></td></tr>`).join('') : `<tr><td colspan="4" class="mut">${B('Aucun relevé enregistré.','No reading saved.')}</td></tr>`);
 
   if ($('s-c').value === '' || $('s-c').dataset.auto === '1') { $('s-c').value = Math.round(cumul*10)/10; $('s-c').dataset.auto = '1'; }
   simuler(); estimer(); extras(C);
@@ -998,6 +1029,7 @@ const numOk = (num, sauf) => {
   return true;
 };
 function aller(p){
+  if (p !== 'releves' && typeof camFermer === 'function' && CAM.flux) camFermer();
   document.querySelectorAll('nav button, section').forEach(x => x.classList.remove('on'));
   $('p-' + p).classList.add('on');
   (document.querySelector(`nav button[data-p="${p}"]`) || document.querySelector('nav button[data-p="plus"]')).classList.add('on');
@@ -1107,9 +1139,105 @@ $('r-add').onclick = () => {
 };
 $('v-add').onclick = () => {
   const k = $('v-k').value === '' ? NaN : +$('v-k').value, dt = $('v-dt').value;
-  if (!dt || !(k >= 0)) return alert('Indiquez une date et une valeur valides.');
-  S.releves.push({id:uid(), dt, kwh:k}); sauver();
-  $('v-k').value = ''; $('v-dt').value = maintenant(); rendre();
+  const t = $('v-t').value === '' ? null : +$('v-t').value;
+  if (!dt || !(k >= 0) || (t != null && !(t >= 0))) return alert(B('Indiquez une date et une valeur valides.', 'Enter a valid date and value.'));
+  S.releves.push(t != null ? {id:uid(), dt, kwh:k, total:t} : {id:uid(), dt, kwh:k}); sauver();
+  $('v-k').value = $('v-t').value = ''; $('v-dt').value = maintenant(); rendre();
+};
+
+/* ---------- Lecture du boîtier par la caméra (lecteur.js) ---------- */
+const CAM = {flux:null, minuterie:null, acc:null, fin:0};
+function camEtat(t){ $('cam-etat').textContent = t; }
+function camArreter(){
+  clearTimeout(CAM.minuterie); CAM.minuterie = null;
+  if (CAM.flux) CAM.flux.getTracks().forEach(t => t.stop());
+  CAM.flux = null; $('cam-v').srcObject = null;
+}
+function camFermer(){ camArreter(); $('cam').hidden = true; $('cam-go').hidden = false; }
+function camImage(source, w, h){
+  const k = 960 / Math.max(w, h), W = Math.round(w * k), H = Math.round(h * k);
+  const c = camImage.c || (camImage.c = document.createElement('canvas'));
+  c.width = W; c.height = H;
+  const g = c.getContext('2d', {willReadFrequently:true});
+  g.drawImage(source, 0, 0, W, H);
+  return window.LecteurCIU.lire(g.getImageData(0, 0, W, H));
+}
+function camBilan(fini){
+  const r = CAM.acc.resultat();
+  const morceaux = [];
+  if (r.credit != null) morceaux.push(B(`crédit ${f(r.credit,2)} kWh ✓`, `credit ${f(r.credit,2)} kWh ✓`));
+  if (r.total != null) morceaux.push(B(`total consommé ${f(r.total,2)} kWh ✓`, `total used ${f(r.total,2)} kWh ✓`));
+  if (r.credit != null && r.total != null) { camRemplir(r); return true; }
+  if (fini) {
+    if (r.credit != null) { camRemplir(r); return true; }
+    camEtat(B('Lecture impossible. Tapez 801 ↵ pour rallumer l\'écran, évitez les reflets et rapprochez-vous, puis réessayez. Vous pouvez aussi saisir la valeur à la main.',
+              'Could not read. Type 801 ↵ to light the screen again, avoid glare and move closer, then try again. You can also type the value by hand.'));
+    return false;
+  }
+  camEtat(morceaux.length ? B('Lu : ', 'Read: ') + morceaux.join(' · ') + B(' — continuez…', ' — keep going…') : B('Recherche de l\'écran du boîtier…', 'Looking for the keypad screen…'));
+  return false;
+}
+function camRemplir(r){
+  camFermer();
+  $('v-dt').value = maintenant();
+  if (r.credit != null) $('v-k').value = r.credit.toFixed(2);
+  if (r.total != null) $('v-t').value = r.total.toFixed(2);
+  camEtat('');
+  $('v-k').scrollIntoView({block:'center'});
+  alert(B(`Lu sur le boîtier :\n• crédit restant : ${f(r.credit,2)} kWh` + (r.total != null ? `\n• total consommé : ${f(r.total,2)} kWh` : '') + '\n\nVérifiez les valeurs, corrigez si besoin, puis touchez « Enregistrer le relevé ».',
+          `Read on the keypad:\n• credit left: ${f(r.credit,2)} kWh` + (r.total != null ? `\n• total used: ${f(r.total,2)} kWh` : '') + '\n\nCheck the values, correct them if needed, then tap “Save reading”.'));
+}
+function camBoucle(){
+  const v = $('cam-v');
+  if (!CAM.flux) return;
+  if (v.readyState >= 2 && v.videoWidth) CAM.acc.ajouter(camImage(v, v.videoWidth, v.videoHeight));
+  if (camBilan(Date.now() > CAM.fin)) return;
+  if (Date.now() > CAM.fin) { camArreter(); return; }
+  CAM.minuterie = setTimeout(camBoucle, 220);
+}
+$('cam-go').onclick = async () => {
+  if (!window.LecteurCIU) return alert(B('Le lecteur n\'est pas chargé : rechargez la page avec une connexion.', 'The reader is not loaded: reload the page while online.'));
+  $('cam').hidden = false; $('cam-go').hidden = true;
+  CAM.acc = window.LecteurCIU.Accumulateur(3); CAM.fin = Date.now() + 30000;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camEtat(B('Caméra indisponible ici : choisissez plutôt une vidéo ou une photo du boîtier.', 'Camera unavailable here: choose a video or photo of the keypad instead.')); return; }
+  try {
+    CAM.flux = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
+    const v = $('cam-v'); v.srcObject = CAM.flux; await v.play();
+    camEtat(B('Recherche de l\'écran du boîtier…', 'Looking for the keypad screen…'));
+    camBoucle();
+  } catch (e) {
+    camArreter();
+    camEtat(B('La caméra est refusée ou occupée. Autorisez-la dans le navigateur, ou choisissez une vidéo ou une photo du boîtier.', 'The camera is blocked or busy. Allow it in the browser, or choose a video or photo of the keypad.'));
+  }
+};
+$('cam-stop').onclick = camFermer;
+$('cam-f').onchange = async e => {
+  const fichier = e.target.files[0]; e.target.value = '';
+  if (!fichier || !window.LecteurCIU) return;
+  camArreter();
+  const url = URL.createObjectURL(fichier);
+  try {
+    if (fichier.type.startsWith('image/')) {
+      CAM.acc = window.LecteurCIU.Accumulateur(1);
+      const im = new Image(); im.src = url; await im.decode();
+      CAM.acc.ajouter(camImage(im, im.naturalWidth, im.naturalHeight));
+      camBilan(true);
+    } else {
+      CAM.acc = window.LecteurCIU.Accumulateur(3);
+      const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = url;
+      await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = ko; });
+      const duree = Math.min(v.duration || 0, 60);
+      for (let t = 0; t < duree; t += 0.25) {
+        await new Promise(ok => { v.onseeked = ok; v.currentTime = t; });
+        CAM.acc.ajouter(camImage(v, v.videoWidth, v.videoHeight));
+        camEtat(B(`Analyse de la vidéo… ${Math.round(100 * t / duree)} %`, `Reading the video… ${Math.round(100 * t / duree)} %`));
+        if (CAM.acc.resultat().credit != null && CAM.acc.resultat().total != null) break;
+      }
+      camBilan(true);
+    }
+  } catch (err) {
+    camEtat(B('Ce fichier n\'a pas pu être lu.', 'This file could not be read.'));
+  } finally { URL.revokeObjectURL(url); }
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-del]');

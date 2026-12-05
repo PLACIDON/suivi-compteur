@@ -1,0 +1,244 @@
+/* Lecteur de l'écran du boîtier de recharge (CIU ENEO / SOCADEL).
+   Tout se passe dans le téléphone : aucune image n'est envoyée.
+   Entrée : une image (ImageData : width, height, data RGBA) où l'écran du boîtier est allumé (après 801 ↵).
+   Sortie : { texte:'54.46', valeur:54.46, code:'credit'|'total'|'?' } ou null si rien de lisible.
+   Le boîtier alterne deux affichages : C.50.0 (crédit restant, kWh) et 15.8.0 (total consommé, kWh). */
+(function (racine) {
+  'use strict';
+
+  /* 1. Trouver l'écran : la plus grande zone claire et bleutée (l'écran rétroéclairé). */
+  function trouverEcran(img) {
+    const W = img.width, H = img.height, d = img.data;
+    const pas = Math.max(1, Math.round(Math.max(W, H) / 320));
+    const w = Math.floor(W / pas), h = Math.floor(H / pas);
+    const m = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = ((y * pas) * W + x * pas) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+      m[y * w + x] = (b > 135 && g > 115 && b - r > 12) ? 1 : 0;
+    }
+    const vu = new Int32Array(w * h).fill(-1), pile = [];
+    let meilleur = null;
+    for (let s = 0; s < w * h; s++) {
+      if (!m[s] || vu[s] >= 0) continue;
+      let n = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+      pile.push(s); vu[s] = s;
+      while (pile.length) {
+        const p = pile.pop(), x = p % w, y = (p / w) | 0; n++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        const v = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1];
+        for (const q of v) if (q >= 0 && m[q] && vu[q] < 0) { vu[q] = s; pile.push(q); }
+      }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, ratio = bw / bh;
+      if (n < 150 || ratio < 1.3 || ratio > 4.5 || n / (bw * bh) < 0.45) continue;
+      if (!meilleur || n > meilleur.n) meilleur = { n, x0, y0, x1, y1 };
+    }
+    if (!meilleur) return null;
+    return { x0: meilleur.x0 * pas, y0: meilleur.y0 * pas, x1: Math.min(W - 1, (meilleur.x1 + 1) * pas), y1: Math.min(H - 1, (meilleur.y1 + 1) * pas) };
+  }
+
+  /* 2. Encre : pixels nettement plus sombres que leur voisinage (seuil local, résiste aux reflets). */
+  function encre(img, z) {
+    const W = img.width, d = img.data, w = z.x1 - z.x0 + 1, h = z.y1 - z.y0 + 1;
+    const gris = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = ((z.y0 + y) * W + z.x0 + x) * 4;
+      gris[y * w + x] = 0.3 * d[i] + 0.55 * d[i + 1] + 0.15 * d[i + 2];
+    }
+    const I = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += gris[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; } }
+    const r = Math.max(6, Math.round(h / 5)), noir = new Uint8Array(w * h);
+    const marge = Math.round(Math.min(w, h) * 0.04);
+    for (let y = marge; y < h - marge; y++) for (let x = marge; x < w - marge; x++) {
+      const xa = Math.max(0, x - r), xb = Math.min(w, x + r + 1), ya = Math.max(0, y - r), yb = Math.min(h, y + r + 1);
+      const moy = (I[yb * (w + 1) + xb] - I[ya * (w + 1) + xb] - I[yb * (w + 1) + xa] + I[ya * (w + 1) + xa]) / ((xb - xa) * (yb - ya));
+      noir[y * w + x] = gris[y * w + x] < moy * 0.86 ? 1 : 0;
+    }
+    return { w, h, noir };
+  }
+
+  /* 3. Bandes de texte : groupes de lignes contenant de l'encre. */
+  function bandes(e) {
+    const { w, h, noir } = e, res = [];
+    let debut = -1, vide = 0;
+    for (let y = 0; y <= h; y++) {
+      let n = 0;
+      if (y < h) for (let x = 0; x < w; x++) n += noir[y * w + x];
+      const plein = n > w * 0.012;
+      if (plein) { if (debut < 0) debut = y; vide = 0; }
+      else if (debut >= 0 && ++vide > Math.max(2, h * 0.02)) { res.push({ y0: debut, y1: y - vide }); debut = -1; vide = 0; }
+    }
+    return res.filter(b => b.y1 - b.y0 >= 4);
+  }
+
+  /* 4. Redresser l'italique : on cherche l'inclinaison qui sépare le mieux les chiffres en colonnes. */
+  function colonnes(e, b, k, yFin) {
+    const { w, noir } = e, yc = (b.y0 + b.y1) / 2, col = new Int32Array(w + 40);
+    for (let y = b.y0; y <= (yFin == null ? b.y1 : yFin); y++) {
+      const dx = Math.round(k * (y - yc));
+      for (let x = 0; x < w; x++) if (noir[y * w + x]) { const X = x + dx + 20; if (X >= 0 && X < col.length) col[X]++; }
+    }
+    return col;
+  }
+  function inclinaison(e, b) {
+    let best = 0, score = -1;
+    for (let k = -0.35; k <= 0.351; k += 0.025) {
+      const c = colonnes(e, b, k); let s = 0;
+      for (const v of c) s += v * v;
+      if (s > score) { score = s; best = k; }
+    }
+    return best;
+  }
+
+  /* 5. Découper une bande en caractères (groupes de colonnes), puis lire chacun en 7 segments. */
+  const MOTIFS = { // a b c d e f g
+    '0': '1111110', '1': '0110000', '2': '1101101', '3': '1111001', '4': '0110011', '5': '1011011',
+    '6': '1011111', '7': '1110000', '8': '1111111', '9': '1111011', 'C': '1001110'
+  };
+  const MOTIFS_7 = { '7': '1110010', '9': '1110011', '6': '0011111' }; // variantes courantes
+
+  function caracteres(e, b) {
+    const k = inclinaison(e, b), { w, noir } = e, yc = (b.y0 + b.y1) / 2, H = b.y1 - b.y0 + 1;
+    // les colonnes sont comptées sans le bas de la bande : la virgule, posée en bas entre deux chiffres, ne les colle plus
+    const col = colonnes(e, b, k, b.y0 + Math.floor(H * 0.78)), groupes = [];
+    let debut = -1;
+    for (let X = 0; X <= col.length; X++) {
+      const plein = X < col.length && col[X] > 0;
+      if (plein && debut < 0) debut = X;
+      if (!plein && debut >= 0) { groupes.push({ X0: debut, X1: X - 1 }); debut = -1; }
+    }
+    // fusionner les trous minuscules (segments mal joints)
+    const g2 = [];
+    for (const g of groupes) {
+      const p = g2[g2.length - 1];
+      if (p && g.X0 - p.X1 <= Math.max(1, H * 0.04)) p.X1 = g.X1; else g2.push({ ...g });
+    }
+    // la virgule : de l'encre dans le bas d'un intervalle entre deux caractères
+    const bas = colonnes(e, { y0: b.y0 + Math.floor(H * 0.78), y1: b.y1 }, k);
+    const avecVirgules = [];
+    g2.forEach((g, i) => {
+      avecVirgules.push(g);
+      const s = g2[i + 1];
+      if (!s) return;
+      let n = 0; for (let X = g.X1 + 1; X < s.X0; X++) n += bas[X];
+      if (n >= 2) avecVirgules.push({ X0: g.X1 + 1, X1: s.X0 - 1, virgule: true });
+    });
+    return avecVirgules.map(g => {
+      if (g.virgule) return { virgule: true, X0: g.X0, X1: g.X1 };
+      // image redressée du caractère
+      const cw = g.X1 - g.X0 + 1, px = new Uint8Array(cw * H);
+      let ya = H, yb = -1;
+      for (let y = b.y0; y <= b.y1; y++) {
+        const dx = Math.round(k * (y - yc));
+        for (let X = g.X0; X <= g.X1; X++) {
+          const x = X - dx - 20;
+          if (x >= 0 && x < w && noir[y * w + x]) { px[(y - b.y0) * cw + X - g.X0] = 1; if (y - b.y0 < ya) ya = y - b.y0; if (y - b.y0 > yb) yb = y - b.y0; }
+        }
+      }
+      return { X0: g.X0, X1: g.X1, w: cw, px, ya, yb, H };
+    });
+  }
+
+  function remplissage(c, xa, xb, ya, yb) {
+    const h = c.yb - c.ya + 1;
+    const X0 = Math.floor(xa * c.w), X1 = Math.max(X0, Math.ceil(xb * c.w) - 1), Y0 = c.ya + Math.floor(ya * h), Y1 = Math.max(Y0, c.ya + Math.ceil(yb * h) - 1);
+    let n = 0, t = 0;
+    for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { t++; n += c.px[y * c.w + x]; }
+    return t ? n / t : 0;
+  }
+
+  function lireCaractere(c, hRef) {
+    if (c.virgule) return '.';
+    const h = c.yb - c.ya + 1;
+    if (c.yb < 0) return null;
+    if (h < hRef * 0.35) return c.ya > hRef * 0.55 ? '.' : null;      // petit pavé en bas : la virgule
+    if (c.w < h * 0.3) return '1';                                     // un trait vertical seul
+    const z = {
+      a: remplissage(c, 0.3, 0.7, 0, 0.16), d: remplissage(c, 0.3, 0.7, 0.84, 1), g: remplissage(c, 0.3, 0.7, 0.42, 0.58),
+      f: remplissage(c, 0, 0.3, 0.16, 0.42), b: remplissage(c, 0.7, 1, 0.16, 0.42), e: remplissage(c, 0, 0.3, 0.58, 0.84), c: remplissage(c, 0.7, 1, 0.58, 0.84)
+    };
+    const max = Math.max(...Object.values(z));
+    if (max < 0.15) return null;
+    const bits = c.bits = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(s => z[s] > max * 0.45 ? '1' : '0').join('');
+    let meilleur = null, dist = 9;
+    for (const [ch, m] of [...Object.entries(MOTIFS), ...Object.entries(MOTIFS_7)]) {
+      let n = 0; for (let i = 0; i < 7; i++) if (m[i] !== bits[i]) n++;
+      if (n < dist) { dist = n; meilleur = ch; }
+    }
+    return dist === 0 ? meilleur : null;
+  }
+
+  function lireBande(e, b) {
+    const H = b.y1 - b.y0 + 1;
+    return caracteres(e, b).map(c => lireCaractere(c, H));
+  }
+
+  function lire(img) {
+    const z = trouverEcran(img);
+    if (!z) return null;
+    const e = encre(img, z), bs = bandes(e);
+    if (!bs.length) return null;
+    // les grands chiffres : la bande la plus haute
+    let iMain = 0;
+    bs.forEach((b, i) => { if (b.y1 - b.y0 > bs[iMain].y1 - bs[iMain].y0) iMain = i; });
+    const main = bs[iMain], Hm = main.y1 - main.y0 + 1;
+    if (Hm < e.h * 0.2) return null;
+    const lus = lireBande(e, main);
+    // les chiffres, lus de droite à gauche ; un caractère illisible fait rejeter l'image (la suivante sera meilleure).
+    // L'écran affiche toujours deux décimales : la virgule est remise avant les deux derniers chiffres.
+    let chiffres = '';
+    for (let i = lus.length - 1; i >= 0; i--) {
+      const ch = lus[i];
+      if (ch === '.') continue;
+      if (ch === null) { if (chiffres) return null; continue; }
+      if (!/\d/.test(ch)) break;
+      chiffres = ch + chiffres;
+    }
+    if (!/^\d{3,7}$/.test(chiffres)) return null;
+    const texte = String(+(chiffres.slice(0, -2)) ) + '.' + chiffres.slice(-2);
+    // l'étiquette : premier caractère de la bande juste au-dessus
+    let code = '?';
+    const dessus = bs.slice(0, iMain).filter(b => (b.y1 - b.y0 + 1) > Hm * 0.25).pop();
+    if (dessus) {
+      const premier = lireBande(e, dessus).find(ch => ch && ch !== '.');
+      if (premier === 'C') code = 'credit';
+      else if (premier === '1') code = 'total';
+      else if (premier === '8') code = 'credit';            // « 801 » s'affiche juste après la saisie
+    }
+    return { texte, valeur: +texte, code, ecran: z };
+  }
+
+  /* Accumulateur : une valeur n'est retenue que lue identique plusieurs fois. */
+  function Accumulateur(seuil) {
+    seuil = seuil || 3;
+    const vus = new Map();
+    return {
+      ajouter(r) {
+        if (!r) return;
+        const cle = r.texte;
+        const v = vus.get(cle) || { texte: r.texte, valeur: r.valeur, n: 0, codes: {} };
+        v.n++; v.codes[r.code] = (v.codes[r.code] || 0) + 1;
+        vus.set(cle, v);
+      },
+      resultat() {
+        const surs = [...vus.values()].filter(v => v.n >= seuil);
+        const codeDe = v => { const c = Object.entries(v.codes).filter(([k]) => k !== '?').sort((a, b) => b[1] - a[1])[0]; return c ? c[0] : '?'; };
+        let credit = null, total = null;
+        for (const v of surs.sort((a, b) => b.n - a.n)) {
+          const c = codeDe(v);
+          if (c === 'credit' && !credit) credit = v;
+          else if (c === 'total' && !total) total = v;
+        }
+        // sans étiquette lisible : le total consommé est toujours le plus grand des deux
+        const restants = surs.filter(v => v !== credit && v !== total && codeDe(v) === '?');
+        for (const v of restants) {
+          if (!credit && (!total || v.valeur < total.valeur)) credit = v;
+          else if (!total && (!credit || v.valeur > credit.valeur)) total = v;
+        }
+        return { credit: credit && credit.valeur, total: total && total.valeur, lectures: [...vus.values()] };
+      }
+    };
+  }
+
+  const api = { lire, trouverEcran, Accumulateur };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else racine.LecteurCIU = api;
+})(typeof window !== 'undefined' ? window : globalThis);
