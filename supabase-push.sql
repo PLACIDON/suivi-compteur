@@ -95,3 +95,12 @@ select cron.schedule('push-envoi', '*/5 * * * *', $$
     body := '{}'::jsonb,
     timeout_milliseconds := 20000)
 $$);
+
+-- Journal des 30 derniers envois (affiché dans l'application : Relevés > Notifications > Journal).
+alter table public.push_abonnes add column if not exists journal jsonb not null default '[]'::jsonb;
+create or replace function public.push_journal(p_endpoint text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce((select journal from push_abonnes where endpoint = p_endpoint), '[]'::jsonb)
+$$;
+revoke all on function public.push_journal(text) from public;
+grant execute on function public.push_journal(text) to anon, authenticated;

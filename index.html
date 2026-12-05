@@ -178,6 +178,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <p class="mut">Le téléphone vous prévient même application fermée : rappel de relevé et crédit bientôt épuisé. Seuls l'adresse de notification du téléphone, vos heures de rappel et le texte de l'alerte sont envoyés au serveur ; ni le numéro du compteur ni votre nom.</p>
     <div id="pu-etat"></div>
     <div class="row"><button id="pu-on" type="button">🔔 Activer les notifications</button><button id="pu-test" type="button" class="sec" hidden>Envoyer un essai</button><button id="pu-off" type="button" class="sec" hidden>Désactiver</button></div>
+    <details class="mut" id="pu-jdet"><summary>Journal des notifications</summary><div id="pu-journal"></div></details>
   </div>
   <div class="card"><h2>Rappel de relevé</h2>
     <p class="mut">Choisissez l'heure et les jours où le téléphone doit vous rappeler de relever le compteur.</p>
@@ -440,7 +441,7 @@ const D = {
   "Bilan par mois":"Monthly summary", "Recharges : d'après l'onglet Recharges. Consommé : d'après le total 15.8.0 de vos relevés (réparti entre les mois quand deux relevés les encadrent).":"Top-ups: from the Top-ups tab. Used: from the 15.8.0 total of your readings (split between months when two readings surround them).",
   "Contrôle du compteur":"Meter check", "Entre deux relevés, le crédit doit baisser exactement de ce que le total consommé augmente (recharges comprises). Un écart veut dire que le compteur débite trop, ou qu'une recharge n'a pas été saisie.":"Between two readings, the credit must go down by exactly as much as the total used goes up (top-ups included). A gap means the meter charges too much, or a top-up was not entered.",
   "Rappel de relevé":"Reading reminder",
-  "Heure":"Time", "Jours":"Days", "Notifications":"Notifications", "🔔 Activer les notifications":"🔔 Turn on notifications", "Envoyer un essai":"Send a test", "Désactiver":"Turn off",
+  "Heure":"Time", "Jours":"Days", "Notifications":"Notifications", "🔔 Activer les notifications":"🔔 Turn on notifications", "Envoyer un essai":"Send a test", "Journal des notifications":"Notification log", "Désactiver":"Turn off",
   "Le téléphone vous prévient même application fermée : rappel de relevé et crédit bientôt épuisé. Seuls l'adresse de notification du téléphone, vos heures de rappel et le texte de l'alerte sont envoyés au serveur ; ni le numéro du compteur ni votre nom.":"The phone warns you even with the app closed: reading reminder and low credit. Only the phone's notification address, your reminder times and the alert text are sent to the server; neither the meter number nor your name.",
   "Choisissez l'heure et les jours où le téléphone doit vous rappeler de relever le compteur.":"Choose the time and the days the phone should remind you to read the meter.", "Rappel activé":"Reminder on", "Enregistrer le rappel":"Save reminder", "📅 Ou le mettre dans l'agenda":"📅 Or put it in the calendar",
   "Avec les notifications activées, l'alerte se met à jour toute seule après chaque relevé. Sans notifications, vous pouvez la mettre dans l'agenda (à refaire après chaque relevé).":"With notifications on, the alert updates itself after each reading. Without notifications, you can put it in the calendar (redo after each reading).", "📅 Mettre l'alerte dans l'agenda":"📅 Put the alert in the calendar",
@@ -1061,8 +1062,10 @@ const ymd = d => `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${S
 const hm = d => `${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
 function ouvrirAgenda(params){
   const u = AGENDA + '?' + new URLSearchParams({...params, lang:LANG}).toString();
-  const w = window.open(u, '_blank');
-  if (!w) location.href = u;
+  // un vrai lien touché : l'iPhone l'ouvre dans Safari, qui propose « Ajouter au calendrier »
+  const a = document.createElement('a');
+  a.href = u; a.target = '_blank'; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
 }
 const JOURS_SEM = [['MO','Lun','Mon'],['TU','Mar','Tue'],['WE','Mer','Wed'],['TH','Jeu','Thu'],['FR','Ven','Fri'],['SA','Sam','Sat'],['SU','Dim','Sun']];
 function rappelReglage(){
@@ -1109,6 +1112,18 @@ function alerteQuand(C){
   let quand = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate(), hh, mm);
   if (quand > P.coupure) quand = new Date(quand.getTime() - JOUR);
   return {P, quand, k:Math.max(0, C.dispo - C.moy * Math.max(0, quand - Date.now()) / JOUR)};
+}
+/* Journal : ce que le serveur a envoyé (push_journal) et ce que le téléphone a reçu (noté par sw.js dans le cache « notifs »). */
+async function pushJournal(){
+  const el = $('pu-journal'), L = [];
+  try { const r = await caches.match('notifs.json', {cacheName:'notifs'}); if (r) (await r.json()).forEach(x => L.push({t:x.t, txt:B('📱 reçue par le téléphone', '📱 received by the phone'), titre:x.titre})); } catch(e) {}
+  try {
+    const sub = DB.push && PUSH_OK ? await (await navigator.serviceWorker.ready).pushManager.getSubscription() : null;
+    if (sub) { const j = await rpc('push_journal', {p_endpoint:sub.endpoint}); (Array.isArray(j) ? j : []).forEach(x => L.push({t:x.t, txt:x.ok ? B('📤 envoyée par le serveur, acceptée par Apple/Google', '📤 sent by the server, accepted by Apple/Google') : B(`❌ envoi refusé (${x.code})`, `❌ sending refused (${x.code})`), titre:x.titre})); }
+  } catch(e) {}
+  L.sort((a,b) => String(b.t).localeCompare(String(a.t)));
+  el.innerHTML = L.length ? '<table>' + L.slice(0, 30).map(x => `<tr><td class="l">${new Date(x.t).toLocaleString(LOC, {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'})}</td><td class="l">${esc(x.titre || '')}<div class="mut">${x.txt}</div></td></tr>`).join('') + '</table>'
+    : `<p>${B('Aucune notification pour le moment.', 'No notification yet.')}</p>`;
 }
 async function pushSync(){
   if (!DB.push || !PUSH_OK) return;
@@ -1356,6 +1371,7 @@ $('rp-save').onclick = async () => {
                 : B('Rappel enregistré. Pour qu\'il sonne, activez les notifications (carte du dessus) ou mettez-le dans l\'agenda.', 'Reminder saved. For it to ring, turn on notifications (card above) or put it in the calendar.'));
 };
 $('pu-on').onclick = pushActiver;
+$('pu-jdet').addEventListener('toggle', () => { if ($('pu-jdet').open) pushJournal(); });
 $('pu-off').onclick = pushDesactiver;
 $('pu-test').onclick = async () => {
   try {
@@ -1371,8 +1387,8 @@ $('rp-go').onclick = () => {
   if (!L) return;
   const {h, jours} = L;
   const d = new Date(); if (h <= maintenant().slice(11,16)) d.setDate(d.getDate() + 1);
-  alert(B("L'agenda du téléphone va s'ouvrir : touchez « Ajouter » (ou « Tout ajouter ») pour enregistrer le rappel.", "The phone's calendar will open: tap “Add” (or “Add All”) to save the reminder."));
   ouvrirAgenda({type:'releve', d:ymd(d), h:h.replace(':',''), j:jours.join(',')});
+  $('rp-etat').textContent = B("Dans la page qui s'ouvre, touchez « Ajouter au calendrier » (ou « Tout ajouter »). Si rien ne s'ouvre, utilisez plutôt les notifications.", 'On the page that opens, tap “Add to Calendar” (or “Add All”). If nothing opens, use notifications instead.');
 };
 $('al-save').onclick = () => {
   const j = +$('al-j').value, h = $('al-h').value;
@@ -1386,8 +1402,8 @@ $('al-go').onclick = () => {
   const P = Q.P, k = Q.k;
   let quand = Q.quand;
   if (quand < new Date()) quand = new Date(Date.now() + 5 * 60e3);
-  alert(B(`Alerte prévue le ${dateHeure(quand)} (coupure estimée vers ${dateHeure(P.coupure)}). L'agenda va s'ouvrir : touchez « Ajouter ».`, `Alert set for ${dateHeure(quand)} (cut-off expected around ${dateHeure(P.coupure)}). The calendar will open: tap “Add”.`));
   ouvrirAgenda({type:'credit', d:ymd(quand), h:hm(quand), k:k.toFixed(1), f:ymd(P.coupure) + 'T' + hm(P.coupure), n:String(S.id).replace(/[^a-z0-9]/gi,'').slice(0,24)});
+  $('al-etat').insertAdjacentHTML('beforeend', `<p class="mut">${B(`Alerte d'agenda prévue le ${dateHeure(quand)} (coupure estimée vers ${dateHeure(P.coupure)}). Dans la page qui s'ouvre, touchez « Ajouter au calendrier ».`, `Calendar alert set for ${dateHeure(quand)} (cut-off expected around ${dateHeure(P.coupure)}). On the page that opens, tap “Add to Calendar”.`)}</p>`);
 };
 $('v-add').onclick = () => {
   const k = $('v-k').value === '' ? NaN : +$('v-k').value, dt = $('v-dt').value;

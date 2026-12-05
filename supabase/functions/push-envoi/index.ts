@@ -59,17 +59,21 @@ Deno.serve(async (req) => {
     }
     if (!msgs.length) continue;
     let mort = false;
+    const journal: { t: string; titre: string; ok: boolean; code: number }[] = [];
     for (const msg of msgs) {
       try {
-        await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } },
+        const r = await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } },
           JSON.stringify({ titre: msg.titre, corps: msg.corps, tag: msg.tag, url: APP }), { TTL: 6 * 3600, urgency: 'high' });
         envoyes++;
+        journal.push({ t: new Date().toISOString(), titre: msg.titre, ok: true, code: r.statusCode });
       } catch (e) {
-        const s = (e as { statusCode?: number }).statusCode;
+        const s = (e as { statusCode?: number }).statusCode ?? 0;
         if (s === 404 || s === 410) { mort = true; break; }
-        console.log('échec envoi', s);
+        console.log('échec envoi', s, String((e as { body?: string }).body ?? '').slice(0, 200));
+        journal.push({ t: new Date().toISOString(), titre: msg.titre, ok: false, code: s });
       }
     }
+    if (journal.length) maj.journal = [...journal.reverse(), ...(Array.isArray(a.journal) ? a.journal : [])].slice(0, 30);
     if (mort) { await db.from('push_abonnes').delete().eq('endpoint', a.endpoint); supprimes++; }
     else await db.from('push_abonnes').update(maj).eq('endpoint', a.endpoint);
   }

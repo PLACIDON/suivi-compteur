@@ -1,5 +1,5 @@
 // Mode hors ligne : réseau d'abord, cache en secours.
-const CACHE = 'suivi-compteur-v8';
+const CACHE = 'suivi-compteur-v9';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'lecteur.js'])).then(() => self.skipWaiting()));
 });
@@ -19,9 +19,17 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (er) { d = { corps: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.titre || 'Alerte Coupure 237', {
-    body: d.corps || '', icon: 'icon-180.png', badge: 'icon-180.png', tag: d.tag || 'alerte', data: { url: d.url || './' }
-  }));
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.titre || 'Alerte Coupure 237', {
+      body: d.corps || '', icon: 'icon-180.png', badge: 'icon-180.png', tag: d.tag || 'alerte', data: { url: d.url || './' }
+    }),
+    // journal des notifications reçues, affiché dans l'application (Relevés > Notifications)
+    caches.open('notifs').then(async c => {
+      let L = []; try { const r = await c.match('notifs.json'); if (r) L = await r.json(); } catch (er) {}
+      L.unshift({ t: new Date().toISOString(), titre: d.titre || '', tag: d.tag || '' });
+      await c.put('notifs.json', new Response(JSON.stringify(L.slice(0, 30)), { headers: { 'Content-Type': 'application/json' } }));
+    }).catch(() => {})
+  ]));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
