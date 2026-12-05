@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
   const d = /^\d{8}$/.test(q.get('d') || '') ? q.get('d') : null, h = /^\d{4}$/.test(q.get('h') || '') ? q.get('h') : null;
   if (!d || !h || +h.slice(0, 2) > 23 || +h.slice(2) > 59) return new Response('Paramètres invalides', { status: 400 });
   const maj = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
-  const app = 'https://alerte-coupure-237.netlify.app/';
+  const app = 'https://placidon.github.io/suivi-compteur/';
   let ev;
   if (q.get('type') === 'releve') {
     const j = (q.get('j') || '').split(',').filter(x => JOURS.includes(x));

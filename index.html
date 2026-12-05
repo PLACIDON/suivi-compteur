@@ -2155,7 +2155,7 @@ function rapportHtml(P, photos){
   ${photos && photos.length ? `<h3>${B('Photos de preuve', 'Evidence photos')}</h3><div class="rp-photos">${photos.map(x => `<figure><img src="${x.url}" alt=""><figcaption>${esc(pvNom(x.legende))} — ${dateFr(x.dt)}${x.note ? ' — ' + esc(x.note) : ''}</figcaption></figure>`).join('')}</div>` : ''}
   <div class="rp-pied">${B("Valeurs saisies par l'utilisateur ou lues sur le boîtier du compteur avec l'application Alerte Coupure 237. Ce document peut accompagner une réclamation auprès de la Socadel ou d'une association de consommateurs ; joignez-y les reçus de recharge.", 'Values entered by the user or read on the meter keypad with the Alerte Coupure 237 app. This document can support a claim to Socadel or a consumer association; attach the top-up receipts.')}
     <div class="rp-sign"><div>${B('Nom et signature', 'Name and signature')}</div><div>${B('Date', 'Date')}</div></div>
-    <p>Alerte Coupure 237 · alerte-coupure-237.netlify.app</p></div>`;
+    <p>Alerte Coupure 237 · placidon.github.io/suivi-compteur</p></div>`;
 }
 const conso_ = R => conso(R);
 /* ---------- Horloge (802, 803) et numéro (804) du compteur ---------- */
@@ -3061,7 +3061,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '25 — 5 déc. 2026';
+const VERSION = '26 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
