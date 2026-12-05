@@ -116,6 +116,11 @@ textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;
 .rp-photos figure{margin:0;break-inside:avoid}.rp-photos img{width:100%;max-height:220px;object-fit:contain;border:1px solid #ccc;border-radius:4px}
 .rp-photos figcaption{font-size:10.5px;color:#333}
 .rl-lettre{white-space:pre-wrap;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.5;color:#111;position:relative}
+.gr-vues{display:flex;gap:6px;margin-bottom:6px}.gr-vues button{flex:1;margin:0;padding:7px 4px;font-size:13px}
+.gr-vues button.on{background:var(--acc);color:#fff}
+.gr-svg text{font-size:11px;fill:var(--mut)}
+.rp-graphe svg text{font-size:10px;fill:#444}
+.bud{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0}.bud i{display:block;height:100%}
 /* Rapports imprimables */
 #rp-doc{background:#fff;color:#111;border-radius:12px;padding:18px;position:relative;overflow:hidden;font-size:13px}
 #rp-doc h3{font-size:14px;margin:16px 0 6px;color:#0b6e4f;border-bottom:2px solid #0b6e4f;padding-bottom:3px;text-transform:uppercase;letter-spacing:.03em}
@@ -169,6 +174,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <div class="bar" id="d-bar"></div>
     <div class="mut" id="d-tranche"></div>
   </div>
+  <div class="card" id="gr-carte"></div>
   <div class="card"><h2>Énergie et consommation</h2>
     <div class="grid">
       <div class="stat"><b id="d-dispo">–</b><span>kWh disponibles (estimation)</span></div>
@@ -482,6 +488,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 </nav>
 
 <script src="lecteur.js"></script>
+<script src="pdf.js"></script>
 <script>
 const CLE = 'suivi-compteur-v2', CLE1 = 'suivi-compteur-v1';
 const DEF = () => ({tranches:[{max:110,prix:50},{max:400,prix:79},{max:800,prix:94},{max:null,prix:99}], tva:19.25, seuil:110, mode:'global'});
@@ -1090,11 +1097,11 @@ function rendre(){
   $('d-conso').textContent = C.moy == null ? '–' : f(C.moy,2);
   $('d-jours').textContent = C.moy ? f(C.dispo / C.moy,0) : '–';
   $('d-proj').textContent = C.moy ? f(coutPour(C.moy*30,0),0) + ' F' : '–';
-  $('d-alerte').innerHTML = alerteCredit(C) + tensionBandeau();
+  $('d-alerte').innerHTML = alerteCredit(C) + tensionBandeau() + anomalieTxt() + budgetTxt(true);
   $('al-etat').innerHTML = alerteCredit(C, true);
   rendreBilan(R); rendreControle(R); rendreCodes(R); rendreRappel(); rendreTension();
   { const RV = rechargeVerif(); $('r-verif').innerHTML = RV && !RV.ok ? `<div class="tip w">${RV.html}</div>` : ''; }
-  majGiro(C); rendreMesure(); rendreJetons();
+  majGiro(C); rendreMesure(); rendreJetons(); rendreGraphe();
 
   const tips = [];
   if (!S.recharges.length) tips.push(['', 'Commencez par enregistrer vos recharges (onglet Recharges), avec les kWh indiqués sur le reçu.']);
@@ -1643,9 +1650,11 @@ function rpInit(){
       <label>${B('Destinataire', 'Addressee')}</label><select id="rl-dest"><option value="agence">${B("Chef d'agence Socadel", 'Socadel branch manager')}</option><option value="dr">${B('Directeur régional Socadel', 'Socadel regional director')}</option><option value="arsel">${B('ARSEL (régulateur), si la Socadel ne répond pas', 'ARSEL (regulator), if Socadel does not answer')}</option></select>
       <label>${B('Motifs (cochés d\'après vos alertes)', 'Grounds (ticked from your alerts)')}</label><div id="rl-motifs"></div>
     </div>
-    <button id="rp-go" type="button">📄 ${B('Préparer le rapport', 'Prepare the report')}</button>
-    <button id="rp-print" type="button" class="sec" hidden>🖨️ ${B('Imprimer ou enregistrer en PDF', 'Print or save as PDF')}</button>
-    <p class="mut">${B("Pour un PDF : touchez « Imprimer ou enregistrer en PDF », puis choisissez « Enregistrer au format PDF » (Android, ordinateur). Sur iPhone : dans la fenêtre d'impression, touchez Partager (ou écartez deux doigts sur l'aperçu), puis « Enregistrer dans Fichiers ».", 'For a PDF: tap “Print or save as PDF”, then choose “Save as PDF” (Android, computer). On iPhone: in the print window, tap Share (or spread two fingers on the preview), then “Save to Files”.')}</p>`;
+    <button id="rp-prep" type="button">📄 ${B('Préparer le rapport', 'Prepare the report')}</button>
+    <button id="rp-pdf" type="button" hidden>📤 ${B('Partager ou enregistrer le PDF', 'Share or save the PDF')}</button>
+    <button id="rp-print" type="button" class="sec" hidden>🖨️ ${B('Imprimer', 'Print')}</button>
+    <p class="mut" id="rp-msg"></p>
+    <p class="mut">${B("Le PDF est fabriqué dans le téléphone. « Partager » permet de l'envoyer par WhatsApp ou e-mail, ou de l'enregistrer dans Fichiers.", 'The PDF is made on the phone. “Share” lets you send it by WhatsApp or e-mail, or save it to Files.')}</p>`;
   const maj = () => {
     const t = $('rp-type').value, T = RP_TYPES.find(x => x[0] === t);
     $('rp-deb-z').hidden = t !== 'perso';
@@ -1658,7 +1667,7 @@ function rpInit(){
   const majQuoi = () => {
     const L = $('rp-quoi').value === 'lettre';
     $('rl-zone').hidden = !L; $('rp-ph-z').hidden = L;
-    $('rp-go').textContent = '📄 ' + (L ? B('Préparer la lettre', 'Prepare the letter') : B('Préparer le rapport', 'Prepare the report'));
+    $('rp-prep').textContent = '📄 ' + (L ? B('Préparer la lettre', 'Prepare the letter') : B('Préparer le rapport', 'Prepare the report'));
     if (L) rlMotifs();
   };
   ['rp-type','rp-deb','rp-fin','rp-cal'].forEach(i => $(i).onchange = () => { maj(); if ($('rp-quoi').value === 'lettre') rlMotifs(); });
@@ -1666,9 +1675,13 @@ function rpInit(){
   const Pf = DB.profil || {};
   [['rl-nom','nom'],['rl-tel','tel'],['rl-adr','adr'],['rl-ville','ville']].forEach(([i, k]) => { $(i).value = Pf[k] || ''; $(i).oninput = () => { DB.profil = {...(DB.profil || {}), [k]:$(i).value}; sauver(); }; });
   maj(); majQuoi();
-  $('rp-go').onclick = async () => {
+  $('rp-prep').onclick = async () => { try { await rpPreparer(); } catch(e) { $('rp-msg').textContent = B('Erreur pendant la préparation : ', 'Error while preparing: ') + (e && e.message || e); } };
+  $('rp-pdf').onclick = () => { try { rpPartager(); } catch(e) { $('rp-msg').textContent = B('Erreur pendant la création du PDF : ', 'Error while making the PDF: ') + (e && e.message || e); } };
+  async function rpPreparer(){
     const P = rpPeriode();
     if (!P) return alert(B('Choisissez une période valable.', 'Choose a valid period.'));
+    $('rp-msg').textContent = B('Préparation…', 'Preparing…');
+    RPX.photos = [];
     if ($('rp-quoi').value === 'lettre') {
       $('rp-doc').innerHTML = `<label class="noprint">${B('Texte de la lettre (vous pouvez le modifier avant d\'imprimer)', 'Letter text (you can edit it before printing)')}</label><textarea id="rl-txt" class="noprint" rows="18"></textarea><div class="rl-lettre" id="rl-apercu"></div><div class="rp-pied noprint">${B("Aperçu ci-dessus tel qu'il sera imprimé.", 'Preview above as it will be printed.')}</div>`;
       $('rl-txt').value = lettreTexte(P);
@@ -1680,10 +1693,14 @@ function rpInit(){
       (rpInit.urls || []).forEach(u => URL.revokeObjectURL(u));
       rpInit.urls = photos.map(x => URL.createObjectURL(x.blob));
       $('rp-doc').innerHTML = rapportHtml(P, photos.map((x, i) => ({...x, url:rpInit.urls[i]})));
+      // images du PDF préparées d'avance : le partage doit suivre immédiatement le toucher du bouton
+      for (const x of photos) try { const j = await PDFMini.jpeg(x.blob, 900); RPX.photos.push({...j, legende:`${pvNom(x.legende)} — ${dateFr(x.dt)}${x.note ? ' — ' + x.note : ''}`}); } catch(e){}
     }
-    $('rp-doc').hidden = false; $('rp-print').hidden = false;
+    if (!RPX.logo) try { RPX.logo = await PDFMini.jpeg('icon-512.png', 256); } catch(e){}
+    $('rp-doc').hidden = false; $('rp-print').hidden = false; $('rp-pdf').hidden = !window.PDFMini;
+    $('rp-msg').textContent = B('Prêt : touchez « Partager ou enregistrer le PDF ».', 'Ready: tap “Share or save the PDF”.');
     $('rp-doc').scrollIntoView({block:'start'});
-  };
+  }
   $('rp-print').onclick = () => {
     const P = rpPeriode(), t = document.title;
     document.title = `${B('Rapport', 'Report')} Alerte Coupure 237 - ${S.nom}${S.num ? ' ' + S.num : ''} - ${P ? P.d0 + ' - ' + P.d1 : ''}`;
@@ -1728,6 +1745,74 @@ function lettreTexte(P){
   const motifs = F.length ? F.map(x => '– ' + x.t).join('\n') : B('– ……………………………………………………………………', '– ……………………………………………………………………');
   if (EN) return `${Pf.nom || '……………'}\n${Pf.adr || '……………'}${Pf.ville ? ', ' + Pf.ville : ''}\nPhone: ${Pf.tel || '……………'}\n\n\t\t\t\tTo ${A.replace(/\n/g, "\n\t\t\t\t")}\n\n${ville}, ${jour}\n\nSubject: Claim — prepaid meter no. ${num}\n\nSir,\n\nI hold prepaid meter no. ${num}${S.quartier ? ' (' + S.quartier + ')' : ''}. ${dest === 'arsel' ? 'My claim to Socadel dated …………… has not received a satisfactory answer. ' : ''}From the readings of my meter keypad, I have found the following anomalies:\n\n${motifs}\n\nI therefore ask you to check my meter and my top-ups, to credit the missing kWh or refund the corresponding amounts, and to keep me informed of the action taken.\n\nAttached: meter report ${per}; copies of top-up receipts and SMS; photos of the keypad screen.\n\nYours faithfully,\n\n\n${Pf.nom || ''}\n(signature)`;
   return `${Pf.nom || '……………'}\n${Pf.adr || '……………'}${Pf.ville ? ', ' + Pf.ville : ''}\nTél. : ${Pf.tel || '……………'}\n\n\t\t\t\tÀ ${A.replace(/\n/g, "\n\t\t\t\t")}\n\n\t\t\t\t${ville}, le ${jour}\n\nObjet : Réclamation — compteur prépayé n° ${num}\n\nMonsieur,\n\nJe suis titulaire du compteur prépayé n° ${num}${S.quartier ? ' (' + S.quartier + ')' : ''}. ${dest === 'arsel' ? 'Ma réclamation adressée à la Socadel le …………… n\'a pas reçu de réponse satisfaisante. ' : ''}À partir des relevés faits sur le boîtier de mon compteur, j'ai constaté les anomalies suivantes :\n\n${motifs}\n\nJe vous prie de bien vouloir faire vérifier mon compteur et mes recharges, de créditer les kWh manquants ou de me rembourser les montants correspondants, et de me tenir informé de la suite donnée.\n\nPièces jointes : rapport de suivi du compteur ${per} ; copies des reçus et SMS de recharge ; photos de l'écran du boîtier.\n\nDans l'attente de votre réponse, je vous prie d'agréer, Monsieur, l'expression de mes salutations distinguées.\n\n\n${Pf.nom || ''}\n(signature)`;
+}
+const RPX = {logo:null, photos:[]};
+/* Le PDF reprend l'aperçu affiché : titres, chiffres clés, graphiques, tableaux, textes, photos. */
+function rpPdfOctets(){
+  const P = rpPeriode(), lettre = $('rp-quoi').value === 'lettre';
+  const per = P ? B(`du ${new Date(P.d0 + 'T12:00').toLocaleDateString(LOC)} au ${new Date(P.d1 + 'T12:00').toLocaleDateString(LOC)}`, `${new Date(P.d0 + 'T12:00').toLocaleDateString(LOC)} to ${new Date(P.d1 + 'T12:00').toLocaleDateString(LOC)}`) : '';
+  if (lettre) {
+    const doc = new PDFMini.Doc({marge:56, filigrane:'', pied:B('Lettre préparée avec Alerte Coupure 237', 'Letter prepared with Alerte Coupure 237')});
+    $('rl-txt').value.split('\n').forEach(l => { const t = (l.match(/^\t*/) || [''])[0].length; doc.texte(l.replace(/^\t+/, '') || ' ', {taille:11, retrait:Math.min(t * 50, 220), apres:1}); });
+    return doc.octets();
+  }
+  const doc = new PDFMini.Doc({logoImg:RPX.logo, entete:'Alerte Coupure 237', sousEntete:`${S.nom}${S.num ? B(' — n° ', ' — no. ') + S.num : ''} · ${per}`,
+    pied:B(`Rapport établi avec Alerte Coupure 237 le ${dateFr(maintenant())}`, `Report made with Alerte Coupure 237 on ${dateFr(maintenant())}`)});
+  const txt = el => el.textContent.replace(/\s+/g, ' ').trim(), vert = '#0b6e4f', rouge = '#b91c1c';
+  for (const el of $('rp-doc').children) {
+    const c = el.classList;
+    if (c.contains('rp-fili')) continue;
+    if (c.contains('rp-tete')) {
+      doc.texte(B('Rapport de suivi du compteur prépayé', 'Prepaid meter report'), {taille:16, gras:true, coul:vert, apres:2});
+      doc.texte((P ? P.nom : ''), {taille:11, coul:'#333333', apres:2});
+      doc.texte(txt(el.querySelector('.mut')), {taille:8.5, coul:'#555555'});
+    } else if (c.contains('rp-id')) [...el.children].forEach(d => doc.texte(txt(d), {taille:10, apres:1}));
+    else if (el.tagName === 'H3') doc.titre(txt(el));
+    else if (c.contains('rp-stats')) doc.chiffres([...el.children].map(d => { const b = d.querySelector('b'); return [txt(b), txt(d).slice(txt(b).length).trim()]; }));
+    else if (c.contains('rp-graphe')) { const g = JSON.parse(el.dataset.g); doc.barres(g.t, g.D, g.u, g.coul); }
+    else if (el.tagName === 'TABLE') {
+      const rows = [...el.rows], ent = [...rows[0].cells];
+      const al = ent.map(x => x.classList.contains('l') ? 'l' : 'r');
+      const corps = rows.slice(1).map(r => [...r.cells].map(x => ({t:txt(x), coul:x.querySelector('.ko') ? rouge : x.querySelector('.ok') ? vert : null, gras:x.tagName === 'TH'})));
+      const lg = ent.map((x, i) => Math.min(40, Math.max(5, txt(x).length, ...corps.map(r => r[i] ? r[i].t.length : 0))));
+      doc.tableau(ent.map(txt), corps, lg, al);
+    }
+    else if (c.contains('rp-photos')) doc.photos(RPX.photos.map(p => ({id:doc.ajouterJpeg(p.octets, p.w, p.h), w:p.w, h:p.h, legende:p.legende})));
+    else if (c.contains('rp-pied')) {
+      const t = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').trim();
+      doc.espace(6); doc.texte(t, {taille:8.5, coul:'#444444'});
+      doc.signatures(B('Nom et signature', 'Name and signature'), B('Date', 'Date'));
+    }
+    else if (el.tagName === 'P') doc.texte(txt(el), {taille:c.contains('mut') ? 8.5 : 10, coul:el.querySelector('.ko') ? rouge : c.contains('mut') ? '#555555' : '#111111'});
+  }
+  return doc.octets();
+}
+function rpPartager(){
+  const P = rpPeriode(), lettre = $('rp-quoi').value === 'lettre';
+  const nom = `${lettre ? B('Reclamation', 'Claim') : B('Rapport', 'Report')} ${S.nom} ${P ? P.d0 + ' au ' + P.d1 : ''}`.replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') + '.pdf';
+  const fichier = new File([rpPdfOctets()], nom, {type:'application/pdf'});
+  if (navigator.canShare && navigator.canShare({files:[fichier]})) {
+    navigator.share({files:[fichier], title:nom}).catch(e => { if (e && e.name !== 'AbortError') rpTelecharger(fichier); });
+    return;
+  }
+  rpTelecharger(fichier);
+}
+function rpTelecharger(fichier){
+  const u = URL.createObjectURL(fichier), a = document.createElement('a');
+  a.href = u; a.download = fichier.name; document.body.appendChild(a); a.click(); a.remove();
+  $('rp-msg').innerHTML = B(`PDF créé (${f(fichier.size / 1024, 0)} Ko). S'il ne s'est pas ouvert : <a href="${u}" target="_blank" rel="noopener">ouvrir le PDF</a>.`, `PDF made (${f(fichier.size / 1024, 0)} KB). If it did not open: <a href="${u}" target="_blank" rel="noopener">open the PDF</a>.`);
+}
+function rpGraphe(t, D, unite, coul){
+  if (!D.some(d => d.v > 0)) return '';
+  return `<div class="rp-graphe" data-g="${esc(JSON.stringify({t, D:D.map(d => ({lib:d.lib, v:d.v, coul:d.coul || null})), u:unite, coul}))}"><p><b>${esc(t)}</b></p>${svgBarres(D, unite, coul)}</div>`;
+}
+function rpGraphes(P, jours){
+  const h = [];
+  if (jours <= 62) h.push(rpGraphe(B('Consommation par jour (kWh)', 'Consumption per day (kWh)'), seriesJours(P.d0, P.d1 < isoJour(new Date()) ? P.d1 : isoJour(new Date())), 'kWh', '#0b6e4f'));
+  else h.push(rpGraphe(B('Consommation par mois (kWh)', 'Consumption per month (kWh)'), seriesMois(P.d0.slice(0,7), P.d1.slice(0,7), 'kwh'), 'kWh', '#0b6e4f'));
+  if (jours >= 28) h.push(rpGraphe(B('Recharges par mois (FCFA)', 'Top-ups per month (FCFA)'), seriesMois(P.d0.slice(0,7), P.d1.slice(0,7), 'fcfa'), 'FCFA', '#d97706'));
+  const g = h.join('');
+  return g ? `<h3>${B('Graphiques', 'Charts')}</h3>${g}` : '';
 }
 function rapportHtml(P, photos){
   const a0 = P.d0 + 'T00:00', a1 = P.d1 + 'T23:59', dans = dt => dt >= a0 && dt <= a1;
@@ -1779,6 +1864,7 @@ function rapportHtml(P, photos){
     ${stat(dernierV ? f(dernierV.kwh,2) + ' kWh' : '–', B(`crédit au dernier relevé${dernierV ? ' (' + dateFr(dernierV.dt) + ')' : ''}`, `credit at last reading${dernierV ? ' (' + dateFr(dernierV.dt) + ')' : ''}`))}${stat(K.length + (coup819 != null ? ' / ' + f(coup819,0) : ''), B(`coupure(s) notée(s)${coup819 != null ? ' / comptées par le compteur (819)' : ''}`, `outage(s) noted${coup819 != null ? ' / counted by the meter (819)' : ''}`))}${stat(tens.length ? `${f(Math.min(...tens.map(x => x.v)),0)} – ${f(Math.max(...tens.map(x => x.v)),0)} V` : '–', B(`tension (${tens.length} lecture(s), ${hors} hors seuils)`, `voltage (${tens.length} reading(s), ${hors} out of limits)`))}
   </div>
   ${estim ? `<p class="mut">≈ ${B("certaines recharges n'ont pas les kWh du reçu : valeur estimée par l'application.", 'some top-ups lack the receipt kWh: value estimated by the app.')}</p>` : ''}
+  ${rpGraphes(P, jours)}
   <h3>${B('Contrôle du compteur', 'Meter check')}</h3>
   ${VT.length >= 2 ? `<p>${nko ? `<span class="ko">⚠ ${B(`${nko} période(s) où le compteur a débité plus que la consommation mesurée.`, `${nko} period(s) where the meter charged more than the measured consumption.`)}</span>` : nok ? `<span class="ok">✓</span> ${B('Le compteur a débité exactement ce qui a été consommé sur les périodes vérifiables.', 'The meter charged exactly what was used over the checkable periods.')}` : ''}</p>` : ''}
   ${tab(`<th class="l">${B('Période', 'Period')}</th><th>${B('Consommé (kWh)', 'Used (kWh)')}</th><th>${B('Débité (kWh)', 'Charged (kWh)')}</th><th>${B('Recharges (kWh)', 'Top-ups (kWh)')}</th><th class="l">${B('Résultat', 'Result')}</th>`, ctl, B('Il faut au moins deux relevés avec le total consommé (15.8.0) dans la période.', 'At least two readings with the total used (15.8.0) are needed in the period.'))}
@@ -1999,6 +2085,117 @@ function limiteTxt(){
        : `<span class="ok">✓</span> ${B('Tout peut fonctionner en même temps.', 'Everything can run at the same time.')}`);
   }
   return t;
+}
+/* ---------- Consommation par jour et par mois (relevés, et 813 lu sur le boîtier) ---------- */
+function consoJours(){
+  const V = [...S.releves].sort((a,b) => a.dt.localeCompare(b.dt)), R = rechargesCalc();
+  const E = new Map(), H = new Map();
+  for (let i = 1; i < V.length; i++) {
+    const a = V[i-1], b = V[i];
+    const e = a.total != null && b.total != null ? b.total - a.total : a.kwh + R.filter(r => r.dt > a.dt && r.dt <= b.dt).reduce((s,r) => s + r.kwhEff, 0) - b.kwh;
+    const ta = new Date(a.dt).getTime(), tb = new Date(b.dt).getTime();
+    if (!(e >= 0) || tb - ta < 3600e3 || tb - ta > 45 * JOUR) continue;
+    const taux = e / (tb - ta);
+    for (let t = ta; t < tb;) {
+      const d = new Date(t), fin = Math.min(tb, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()), j = isoJour(d);
+      E.set(j, (E.get(j) || 0) + taux * (fin - t)); H.set(j, (H.get(j) || 0) + (fin - t) / 3600e3); t = fin;
+    }
+  }
+  const J = new Map();
+  for (const [j, h] of H) if (h >= 6) J.set(j, {v:E.get(j) / h * 24, estime:h < 23.9});
+  // 813 = consommation de la veille mesurée par le compteur : prioritaire
+  S.lectures.filter(x => x.code === '813').forEach(x => { const d = new Date(x.dt); d.setDate(d.getDate() - 1); J.set(isoJour(d), {v:x.v, compteur:true}); });
+  return {J, E};
+}
+function consoMois(){
+  const {E} = consoJours(), M = new Map();
+  for (const [j, v] of E) M.set(j.slice(0,7), (M.get(j.slice(0,7)) || 0) + v);
+  for (const [m, x] of consoMoisCompteur()) M.set(m, x.v);   // 814 et 820 à 825 : chiffres du compteur
+  return M;
+}
+const moisNom = m => new Date(m + '-15T12:00').toLocaleDateString(LOC, {month:'short'}) + (m.slice(5) === '01' ? ' ' + m.slice(2,4) : '');
+const jourNom = j => new Date(j + 'T12:00').toLocaleDateString(LOC, {day:'numeric', month:'numeric'});
+function seriesJours(d0, d1){
+  const {J} = consoJours(), D = [];
+  for (let d = new Date(d0 + 'T12:00'); isoJour(d) <= d1; d.setDate(d.getDate() + 1)) { const j = isoJour(d), x = J.get(j); D.push({lib:jourNom(j), v:x ? +x.v.toFixed(2) : 0, coul:x && x.estime ? '#7fb8a4' : null}); }
+  return D;
+}
+function seriesMois(m0, m1, quoi){
+  const M = quoi === 'fcfa' ? new Map() : consoMois(), D = [];
+  if (quoi === 'fcfa') rechargesCalc().forEach(r => M.set(r.mois, (M.get(r.mois) || 0) + r.montant));
+  for (let d = new Date(m0 + '-15T12:00'); `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}` <= m1; d.setMonth(d.getMonth() + 1)) {
+    const m = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; D.push({lib:moisNom(m), v:+(M.get(m) || 0).toFixed(quoi === 'fcfa' ? 0 : 1)});
+  }
+  return D;
+}
+/* Graphique en barres (SVG), pour l'écran et l'aperçu du rapport. */
+function svgBarres(D, unite, coul){
+  const W = 600, H = 180, g = 40, b = 22, h = H - b - 12, w = W - g - 4, max = Math.max(1e-9, ...D.map(d => d.v || 0));
+  const mag = Math.pow(10, Math.floor(Math.log10(max))); let top = mag;
+  for (const p of [1, 2, 2.5, 5, 10]) if (p * mag >= max) { top = p * mag; break; }
+  const bw = w / Math.max(1, D.length), saut = Math.ceil(D.length / Math.max(1, Math.floor(w / 34)));
+  let o = `<svg class="gr-svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(unite)}" style="display:block">`;
+  for (let k = 0; k <= 4; k++) { const y = 12 + h - h * k / 4; o += `<line x1="${g}" x2="${W - 4}" y1="${y}" y2="${y}" stroke="${k ? '#8884' : '#888'}" stroke-width="1"/><text x="${g - 5}" y="${y + 4}" text-anchor="end">${f(top * k / 4, top >= 10 ? 0 : 1)}</text>`; }
+  o += `<text x="2" y="9" text-anchor="start">${esc(unite)}</text>`;
+  D.forEach((d, i) => {
+    const bh = (d.v || 0) / top * h, x = g + i * bw + bw * 0.15;
+    if (bh > 0) o += `<rect x="${x.toFixed(1)}" y="${(12 + h - bh).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${d.coul || coul}"><title>${esc(d.lib)} : ${f(d.v, 2)} ${esc(unite)}</title></rect>`;
+    if (i % saut === 0) o += `<text x="${(g + i * bw + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(d.lib)}</text>`;
+  });
+  return o + '</svg>';
+}
+/* Consommation anormale : le dernier jour connu dépasse nettement l'habitude. */
+function anomalie(){
+  const {J} = consoJours(), cles = [...J.keys()].sort();
+  if (cles.length < 5) return null;
+  const der = cles[cles.length - 1];
+  if ((Date.now() - new Date(der + 'T12:00').getTime()) / JOUR > 3) return null;
+  const v = J.get(der).v, avant = cles.slice(-15, -1).map(k => J.get(k).v).sort((a,b) => a - b), med = avant[Math.floor(avant.length / 2)];
+  return v > med * 1.6 && v - med > 1.5 ? {j:der, v, med} : null;
+}
+function anomalieTxt(){
+  const A = anomalie();
+  return A ? `<div class="tip w">${B(`<b>⚠ Consommation anormale</b> le ${new Date(A.j + 'T12:00').toLocaleDateString(LOC)} : ${f(A.v,1)} kWh contre ${f(A.med,1)} kWh d'habitude. Un appareil resté allumé, un appareil défaillant, une fuite de courant ou un branchement chez un voisin ? Vérifiez, puis faites le test « disjoncteur coupé » (Plus → Appareils).`, `<b>⚠ Abnormal consumption</b> on ${new Date(A.j + 'T12:00').toLocaleDateString(LOC)}: ${f(A.v,1)} kWh versus ${f(A.med,1)} kWh usually. An appliance left on, a faulty appliance, a current leak or a neighbour's connection? Check, then do the “breaker off” test (More → Appliances).`)}</div>` : '';
+}
+/* Budget électricité du mois. */
+function budgetEtat(){
+  const B0 = +S.budget || 0;
+  if (!B0) return null;
+  const mois = maintenant().slice(0,7), dep = rechargesCalc().filter(r => r.mois === mois).reduce((s,r) => s + r.montant, 0);
+  const C = conso(rechargesCalc()), now = new Date(), nj = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const proj = C.moy ? coutPour(C.moy * nj, 0) : null;
+  return {b:B0, dep, proj, pc:dep / B0};
+}
+function budgetTxt(court){
+  const E = budgetEtat();
+  if (!E) return '';
+  const coul = E.pc >= 1 ? 'var(--bad)' : E.pc >= 0.8 ? '#d97706' : 'var(--acc)';
+  if (court) return E.pc >= 1 ? `<div class="tip w">${B(`<b>⚠ Budget dépassé</b> : ${f(E.dep,0)} F de recharges ce mois pour un budget de ${f(E.b,0)} F.`, `<b>⚠ Budget exceeded</b>: ${f(E.dep,0)} F of top-ups this month for a budget of ${f(E.b,0)} F.`)}</div>`
+    : E.proj && E.proj > E.b * 1.1 ? `<div class="tip w">${B(`<b>⚠ Budget</b> : à votre rythme, le mois coûtera environ ${f(E.proj,0)} F, au-delà de votre budget de ${f(E.b,0)} F. Voyez les appareils les plus gourmands (Plus → Appareils).`, `<b>⚠ Budget</b>: at your pace, the month will cost about ${f(E.proj,0)} F, above your budget of ${f(E.b,0)} F. See the most power-hungry appliances (More → Appliances).`)}</div>` : '';
+  return `<div class="bud"><i style="width:${Math.min(100, E.pc * 100).toFixed(0)}%;background:${coul}"></i></div><span class="mut">${B(`${f(E.dep,0)} F rechargés ce mois sur ${f(E.b,0)} F (${f(E.pc * 100,0)} %)${E.proj ? ` ; à votre rythme, le mois coûtera environ ${f(E.proj,0)} F` : ''}.`, `${f(E.dep,0)} F topped up this month out of ${f(E.b,0)} F (${f(E.pc * 100,0)}%)${E.proj ? `; at your pace, the month will cost about ${f(E.proj,0)} F` : ''}.`)}</span>`;
+}
+const GR = {vue:'jours'};
+function rendreGraphe(){
+  if (!$('gr-carte')) return;
+  const auj = isoJour(new Date()), d0 = new Date(); d0.setDate(d0.getDate() - 29);
+  const m1 = auj.slice(0,7), m0d = new Date(); m0d.setMonth(m0d.getMonth() - 11); const m0 = isoJour(m0d).slice(0,7);
+  const D = GR.vue === 'jours' ? seriesJours(isoJour(d0), auj) : seriesMois(m0, m1, GR.vue === 'fcfa' ? 'fcfa' : 'kwh');
+  const vide = !D.some(d => d.v > 0), moy = D.filter(d => d.v > 0);
+  const garder = $('gr-carte').contains(document.activeElement);
+  const corps = `<h2>${B('Ma consommation', 'My consumption')}</h2>
+    <div class="gr-vues">${[['jours', B('30 jours', '30 days')], ['mois', B('12 mois', '12 months')], ['fcfa', B('Recharges', 'Top-ups')]].map(([k, t]) => `<button type="button" class="sec${GR.vue === k ? ' on' : ''}" data-gr="${k}">${t}</button>`).join('')}</div>
+    ${vide ? `<p class="mut">${B('Pas encore assez de relevés : faites un relevé (801) chaque jour, ou lisez le code 813 (consommation d\'hier).', 'Not enough readings yet: take a reading (801) every day, or read code 813 (yesterday\'s use).')}</p>`
+      : svgBarres(D, GR.vue === 'fcfa' ? 'FCFA' : 'kWh', GR.vue === 'fcfa' ? '#d97706' : 'var(--acc)') +
+        `<p class="mut">${GR.vue === 'jours' ? B(`Moyenne : ${f(moy.reduce((s,d) => s + d.v, 0) / moy.length, 2)} kWh par jour. Barres claires : jour en partie estimé entre deux relevés.`, `Average: ${f(moy.reduce((s,d) => s + d.v, 0) / moy.length, 2)} kWh per day. Light bars: day partly estimated between two readings.`)
+          : GR.vue === 'mois' ? B('Les mois lus sur le boîtier (814, 820 à 825) priment sur les calculs.', 'Months read on the keypad (814, 820 to 825) take priority over calculations.') : B('Montant des recharges saisies, par mois.', 'Amount of top-ups entered, per month.')}</p>`}
+    ${anomalieTxt()}
+    <label>${B('Mon budget électricité par mois (FCFA)', 'My monthly electricity budget (FCFA)')}</label>
+    <div class="row"><input type="number" id="bu-v" inputmode="numeric" min="0" step="500" value="${S.budget || ''}" placeholder="${B('ex. 15000', 'e.g. 15000')}"><button type="button" class="sec" id="bu-ok" style="margin-top:0">OK</button></div>
+    <div id="bu-etat">${budgetTxt()}</div>`;
+  if (garder) { $('bu-etat').innerHTML = budgetTxt(); return; }
+  $('gr-carte').innerHTML = corps;
+  $('gr-carte').querySelectorAll('[data-gr]').forEach(b => b.onclick = () => { GR.vue = b.dataset.gr; rendreGraphe(); });
+  $('bu-ok').onclick = () => { const v = +$('bu-v').value; S.budget = v > 0 ? v : null; sauver(); rendre(); };
 }
 const derniere = (c, avant) => S.lectures.filter(x => x.code === c && (!avant || x.dt < avant)).sort((a,b) => a.dt.localeCompare(b.dt)).pop();
 /* Consommation par mois d'après le compteur : 820 à 825 (mois passés) et 814 (mois en cours, jusqu'à la date lue). */
@@ -2564,7 +2761,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '19 — 5 déc. 2026';
+const VERSION = '20 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); pvInit(); tout(); autoOfficiel(); chargerSig(); pushSync();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
