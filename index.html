@@ -47,6 +47,8 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .cam-fichier{display:inline-block;padding:11px 14px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;margin-top:12px;color:var(--acc);border:1px solid var(--acc)}
 .cam-codes{margin-top:14px}.cam-codes summary{cursor:pointer;color:var(--acc);font-weight:600}
 .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff}
+.al-lien{display:block;width:100%;text-align:left;margin:0 0 12px;padding:12px 14px;font-size:16px;border-radius:10px}
+.al-lien small{display:block;font-weight:normal;font-size:13px;opacity:.85;margin-top:2px}
 .tip{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 12px;border-radius:6px;margin-bottom:8px;font-size:14px}
 .tip.w{background:var(--warnbg);border-color:var(--warn)}
 .jours{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.jours label{display:flex;align-items:center;gap:4px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:18px;font-size:14px;color:var(--txt)}.jours input{width:auto;margin:0}
@@ -108,6 +110,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 <section id="p-accueil">
   <div id="d-alerte"></div>
   <div id="d-notif"></div>
+  <button type="button" class="al-lien" data-p="alertes"><b>🔔 Rappels et alertes de crédit</b><small>Régler le rappel de relevé et l'alerte, voir le journal des notifications</small></button>
   <div class="card"><h2>Ce mois-ci</h2>
     <div class="grid">
       <div class="stat"><b id="d-cumul">0</b><span>kWh achetés ce mois</span></div>
@@ -149,6 +152,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 </section>
 
 <section id="p-releves">
+  <button type="button" class="al-lien" data-p="alertes"><b>🔔 Rappels et alertes de crédit</b><small>Régler le rappel de relevé et l'alerte, voir le journal des notifications</small></button>
   <div class="card"><h2>Nouveau relevé</h2>
     <p class="mut">Sur le boîtier, tapez <b>801</b> puis la touche rouge ↵ : l'écran affiche l'énergie disponible.</p>
     <button id="cam-go" type="button">📷 Lire le boîtier avec la caméra</button>
@@ -452,7 +456,7 @@ const D = {
   "Bilan par mois":"Monthly summary", "Recharges : d'après l'onglet Recharges. Consommé : d'après le total 15.8.0 de vos relevés (réparti entre les mois quand deux relevés les encadrent).":"Top-ups: from the Top-ups tab. Used: from the 15.8.0 total of your readings (split between months when two readings surround them).",
   "Contrôle du compteur":"Meter check", "Entre deux relevés, le crédit doit baisser exactement de ce que le total consommé augmente (recharges comprises). Un écart veut dire que le compteur débite trop, ou qu'une recharge n'a pas été saisie.":"Between two readings, the credit must go down by exactly as much as the total used goes up (top-ups included). A gap means the meter charges too much, or a top-up was not entered.",
   "Rappel de relevé":"Reading reminder",
-  "Heure":"Time", "Jours":"Days", "Notifications":"Notifications", "🔔 Activer les notifications":"🔔 Turn on notifications", "Essai maintenant":"Test now", "Essai dans 1 minute":"Test in 1 minute", "Effacer le journal":"Clear log", "🔔 Notifications et rappels":"🔔 Notifications and reminders", "Notifications et rappels":"Notifications and reminders", "Activer, régler, journal":"Turn on, set up, log",
+  "Heure":"Time", "Jours":"Days", "Notifications":"Notifications", "🔔 Activer les notifications":"🔔 Turn on notifications", "Essai maintenant":"Test now", "Essai dans 1 minute":"Test in 1 minute", "Effacer le journal":"Clear log", "🔔 Notifications et rappels":"🔔 Notifications and reminders", "Notifications et rappels":"Notifications and reminders", "Activer, régler, journal":"Turn on, set up, log", "🔔 Rappels et alertes de crédit":"🔔 Reminders and credit alerts", "Régler le rappel de relevé et l'alerte, voir le journal des notifications":"Set the reading reminder and the alert, see the notification log",
   "Ici : activer les notifications, régler le rappel de relevé et l'alerte de crédit, et voir ce qui a été envoyé et reçu.":"Here: turn on notifications, set the reading reminder and the credit alert, and see what was sent and received.", "Journal des notifications":"Notification log", "Actualiser le journal":"Refresh log", "📤 = envoyée par le serveur et acceptée par Apple/Google. 📱 = reçue par ce téléphone. Si vous voyez 📤 sans 📱, vérifiez Réglages → Notifications → Coupure 237 sur le téléphone.":"📤 = sent by the server and accepted by Apple/Google. 📱 = received by this phone. If you see 📤 without 📱, check Settings → Notifications → Coupure 237 on the phone.", "Désactiver":"Turn off",
   "Le téléphone vous prévient même application fermée : rappel de relevé et crédit bientôt épuisé. Seuls l'adresse de notification du téléphone, vos heures de rappel et le texte de l'alerte sont envoyés au serveur ; ni le numéro du compteur ni votre nom.":"The phone warns you even with the app closed: reading reminder and low credit. Only the phone's notification address, your reminder times and the alert text are sent to the server; neither the meter number nor your name.",
   "Choisissez l'heure et les jours où le téléphone doit vous rappeler de relever le compteur.":"Choose the time and the days the phone should remind you to read the meter.", "Rappel activé":"Reminder on", "Enregistrer le rappel":"Save reminder", "📅 Ou le mettre dans l'agenda":"📅 Or put it in the calendar",
@@ -1115,7 +1119,7 @@ function rendrePush(){
   else t = DB.push ? B('✓ Notifications activées sur ce téléphone.', '✓ Notifications are on for this phone.') : B('Notifications désactivées.', 'Notifications are off.');
   $('pu-etat').innerHTML = `<div class="tip${DB.push ? '' : ' w'}">${t}${pushMsg ? '<br>' + pushMsg : ''}</div>`;
   $('pu-on').hidden = !PUSH_OK || !!DB.push; $('pu-off').hidden = $('pu-test').hidden = $('pu-test1').hidden = !DB.push;
-  $('b-notif').textContent = DB.push ? '🔔' : '🔕';
+  $('b-notif').textContent = '🔔';
   $('d-notif').innerHTML = DB.push ? '' : `<div class="tip"><b>${B('🔔 Soyez prévenu même application fermée', '🔔 Get warned even with the app closed')}</b> : ${B('rappel de relevé et alerte avant la fin du crédit.', 'reading reminder and alert before your credit runs out.')} <button type="button" class="sec" data-p="alertes" style="margin-top:8px">${B('Activer les notifications', 'Turn on notifications')}</button></div>`;
 }
 /* Moment de l'alerte : la veille de la coupure (selon le réglage), à l'heure choisie. */
@@ -1598,7 +1602,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '11 — 5 déc. 2026';
+const VERSION = '12 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 tout(); autoOfficiel(); chargerSig(); pushSync();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
