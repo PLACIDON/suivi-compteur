@@ -160,6 +160,8 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 <select id="c-sel" aria-label="Compteur actif"></select></header>
 <main>
 
+<div id="pa-bandeau" hidden style="position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;background:#1f2937;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)"></div>
+<div id="jt-gros" hidden style="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);padding:12px;overflow:auto"></div>
 <section id="p-accueil">
   <div id="d-alerte"></div>
   <div id="d-notif"></div>
@@ -341,6 +343,8 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
       <p class="mut">Signalement anonyme : seuls le quartier, l'état et l'heure sont envoyés. Une coupure est indiquée comme confirmée à partir de 3 signalements.</p>
     </div>
   </div>
+  <div class="card" id="pa-carte"></div>
+  <div class="card" id="sv-carte"></div>
   <div class="card"><h2>Carte lumière du Cameroun</h2>
     <p class="mut" id="k-etat"></p>
     <div id="k-carte"></div>
@@ -397,8 +401,8 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
       <tr><td><code>800</code></td><td class="l">Total des kWh consommés depuis le début du comptage</td></tr>
       <tr><td><code>802 / 803</code></td><td class="l">Date / heure affichées par le compteur</td></tr>
       <tr><td><code>804</code></td><td class="l">Numéro du compteur : notez les 8 premiers chiffres, puis les 3 suivants lorsqu'ils défilent</td></tr>
-      <tr><td><code>810</code></td><td class="l">Consultation du crédit de secours</td></tr>
-      <tr><td><code>811</code></td><td class="l">Activation du crédit de secours (avance de 10 kWh d'après le guide Eneo)</td></tr>
+      <tr><td><code>810</code></td><td class="l">Consultation du crédit de secours (guide Eneo, non vérifié)</td></tr>
+      <tr><td><code>811</code></td><td class="l">Activation du crédit de secours (avance de 10 kWh d'après le guide Eneo, non vérifié)</td></tr>
       <tr><td><code>812</code></td><td class="l">Arrêt de l'alarme sonore (bip)</td></tr>
       <tr><td><code>813</code></td><td class="l">Consommation d'hier</td></tr>
       <tr><td><code>814</code></td><td class="l">Consommation du mois en cours</td></tr>
@@ -420,7 +424,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <div class="tip">Le boîtier bipe : tapez 812 puis ↵ pour arrêter l'alarme, puis 801 pour vérifier votre crédit.</div>
     <div class="tip">Service client de la Socadel (ex-Eneo) : appelez le 8010, ou écrivez par le chat de my.eneocameroon.cm ou à prepaid.customer@eneo.cm (coordonnées héritées d'Eneo, susceptibles de changer). Réclamation restée sans réponse : saisissez l'ARSEL, le régulateur.</div>
     <div class="tip">Après un code, le boîtier affiche d'abord « 0.00 » ou des tirets pendant qu'il interroge le compteur : attendez quelques secondes que le symbole T1 et la vraie valeur apparaissent.</div>
-    <div class="tip">Crédit épuisé : tapez 810 pour consulter le crédit de secours et 811 pour l'activer.</div>
+    <div class="tip">Crédit épuisé : d'après le guide Eneo, 810 ↵ affiche le crédit de secours et 811 ↵ l'active (avance d'environ 10 kWh, reprise sur la recharge suivante). Ce n'est pas vérifié sur les boîtiers de la Socadel : tapez 810 ↵ une fois, à tête reposée, pour savoir si le vôtre le propose.</div>
   </div>
   <div class="card"><h2>Acheter une recharge par téléphone</h2>
     <div class="scroll"><table>
@@ -569,7 +573,7 @@ const D = {
   "En cas de problème":"Troubleshooting", "Le boîtier affiche FAILED : il ne communique pas avec le compteur. Branchez-le directement sur une prise murale, sans multiprise ni régulateur de tension, puis réessayez 801.":"The keypad shows FAILED: it is not communicating with the meter. Plug it directly into a wall socket, without a power strip or voltage regulator, then try 801 again.", "Le boîtier bipe : tapez 812 puis ↵ pour arrêter l'alarme, puis 801 pour vérifier votre crédit.":"The keypad beeps: type 812 then ↵ to stop the alarm, then 801 to check your credit.",
   "Service client de la Socadel (ex-Eneo) : appelez le 8010, ou écrivez par le chat de my.eneocameroon.cm ou à prepaid.customer@eneo.cm (coordonnées héritées d'Eneo, susceptibles de changer). Réclamation restée sans réponse : saisissez l'ARSEL, le régulateur.":"Socadel (formerly Eneo) customer service: call 8010, or write via the chat on my.eneocameroon.cm or to prepaid.customer@eneo.cm (details inherited from Eneo, may change). Claim left unanswered: refer it to ARSEL, the regulator.",
   "Après un code, le boîtier affiche d'abord « 0.00 » ou des tirets pendant qu'il interroge le compteur : attendez quelques secondes que le symbole T1 et la vraie valeur apparaissent.":"After a code, the keypad first shows “0.00” or dashes while it asks the meter: wait a few seconds for the T1 symbol and the real value to appear.",
-  "✓ Vérifiés sur un boîtier CIU Eneo de 2024 (décembre 2026) : 006, 801, 813, 814, 815, 816, 817, 819, 820 et 870. Les autres viennent des guides et peuvent varier selon le modèle.":"✓ Checked on a 2024 Eneo CIU keypad (December 2026): 006, 801, 813, 814, 819, 820 and 870. The others come from the guides and may vary with the model.", "Crédit épuisé : tapez 810 pour consulter le crédit de secours et 811 pour l'activer.":"Credit exhausted: type 810 to check the emergency credit and 811 to activate it.",
+  "✓ Vérifiés sur un boîtier CIU Eneo de 2024 (décembre 2026) : 006, 801, 813, 814, 815, 816, 817, 819, 820 et 870. Les autres viennent des guides et peuvent varier selon le modèle.":"✓ Checked on a 2024 Eneo CIU keypad (December 2026): 006, 801, 813, 814, 819, 820 and 870. The others come from the guides and may vary with the model.", "Crédit épuisé : d'après le guide Eneo, 810 ↵ affiche le crédit de secours et 811 ↵ l'active (avance d'environ 10 kWh, reprise sur la recharge suivante). Ce n'est pas vérifié sur les boîtiers de la Socadel : tapez 810 ↵ une fois, à tête reposée, pour savoir si le vôtre le propose.":"Credit used up: according to the Eneo guide, 810 ↵ shows the emergency credit and 811 ↵ turns it on (an advance of about 10 kWh, taken back from the next top-up). This is not checked on Socadel keypads: type 810 ↵ once, calmly, to find out whether yours offers it.",
   "Acheter une recharge par téléphone":"Buy a top-up by phone", "MTN Mobile Money, puis le menu de paiement de factures":"MTN Mobile Money, then the bill payment menu", "Orange Money, puis le menu de paiement de factures":"Orange Money, then the bill payment menu", "Les menus des opérateurs changent : vérifiez le chemin exact auprès de votre opérateur.":"Operator menus change: check the exact path with your operator.", "Mes codes":"My codes", "Ajouter le code":"Add code",
   "Numéro du compteur (11 à 13 chiffres)":"Meter number (11 to 13 digits)", "Supprimer ce compteur":"Delete this meter", "Ajouter un compteur":"Add a meter", "Chaque compteur a ses propres recharges, relevés, appareils, coupures et tarifs. Changez de compteur avec la liste en haut de l'écran.":"Each meter has its own top-ups, readings, appliances, outages and tariffs. Switch meters with the list at the top of the screen.", "Ajouter le compteur":"Add meter",
   "Tarifs par tranche":"Tiered tariffs", "Vérifiez ces valeurs sur un reçu ou auprès de l'agence. Le cumul repart de zéro chaque 1er du mois.":"Check these values against a receipt or with the agency. The running total resets on the 1st of each month.", "Mode de calcul":"Calculation mode", "Tranche atteinte : toute la recharge au prix de la tranche atteinte":"Tier reached: the whole top-up at the price of the tier reached", "Progressif : chaque kWh au prix de sa tranche":"Progressive: each kWh at the price of its own tier", "TVA (%)":"VAT (%)", "TVA à partir de (kWh/mois)":"VAT from (kWh/month)", "Valeurs par défaut":"Default values",
@@ -712,6 +716,7 @@ async function chargerOfficiel(manuel){
     sauver(); errOff = false;
   } catch(e) { errOff = true; }
   chargeOff = false; rendre();
+  if (!errOff) pushSync();
 }
 /* Le site officiel est interrogé par région (résultat gardé 15 min), puis le nom du quartier est cherché ici,
    sans tenir compte des accents ni des majuscules : la recherche du site, elle, échoue sur un accent manquant. */
@@ -830,7 +835,174 @@ function rendreRech(){
     (G.length ? situation(G) + tableProg(G)
       : rech.proches.length ? `<div class="tip">${B(`Aucun lieu ne contient « ${esc(rech.q)} ». Vouliez-vous dire :`, `No place contains “${esc(rech.q)}”. Did you mean:`)}</div><div>${puces(rech.proches)}</div>`
       : `<div class="tip">${B(`Aucune coupure programmée pour ce nom${rech.zone ? ' dans la zone choisie' : ''}. Seuls les lieux ayant une coupure au programme apparaissent${rech.zone ? ' ; essayez aussi « Tout le pays »' : ''}.`, `No outage scheduled for this name${rech.zone ? ' in the chosen area' : ''}. Only places with a scheduled outage appear${rech.zone ? '; also try “Whole country”' : ''}.`)}</div>`) +
-    (rech.q !== S.quartier.trim() || rech.zone !== S.zone ? '<button class="sec" id="x-mien">Choisir comme mon quartier</button>' : '');
+    (rech.q !== S.quartier.trim() || rech.zone !== S.zone ? '<button class="sec" id="x-mien">Choisir comme mon quartier</button>' : '') +
+    (G.length && !svListe().some(s => svCle(s.q, s.zone) === svCle(rech.q, rech.zone)) && svCle(rech.q, rech.zone) !== svCle(S.quartier.trim(), S.zone) ? ` <button class="sec" id="x-suivre">⭐ ${B('Suivre aussi ce quartier', 'Also follow this area')}</button>` : '');
+}
+/* ---------- Autres quartiers suivis (travail, famille…) et pré-alerte avant une coupure programmée ---------- */
+const SV_MAX = 6;
+const svListe = () => Array.isArray(DB.suivis) ? DB.suivis : (DB.suivis = []);
+/* Plage pas encore terminée (une plage « 18:00 – 00:00 » finit à minuit). */
+const pasFinie = g => { const n = maintenant(), auj = n.slice(0,10), h = n.slice(11,16); return g.date > auj || (g.date === auj && (g.fin > h || g.fin <= g.deb)); };
+const svCle = (q, zone) => norm(q) + '|' + (zone || '');
+const preavis = () => DB.preavis == null ? 60 : +DB.preavis;
+const svCompact = (data, zone) => grouper(data, zone).slice(0, 30).map(g => ({date:g.date, deb:g.deb, fin:g.fin, obs:String(g.obs || '').slice(0, 160), lieux:g.lieux.slice(0, 8), ville:g.ville}));
+let svCharge = false;
+async function chargerSuivis(force){
+  const L = svListe();
+  if (!L.length || svCharge || navigator.onLine === false) return;
+  if (!force && L.every(s => s.maj && Date.now() - new Date(s.maj).getTime() < 3 * 3600e3)) return;
+  svCharge = true; rendreSuivis();
+  for (const s of L) {
+    try { s.G = svCompact(await lireQuartier(s.q, s.zone), s.zone); s.maj = maintenant(); s.err = false; }
+    catch(e) { s.err = true; }
+  }
+  svCharge = false; sauver(); rendre(); pushSync();
+}
+/* Coupures programmées à venir (mon quartier et quartiers suivis), avec l'heure de début. */
+function coupuresAVenir(){
+  const n = Date.now(), L = [], vus = new Set();
+  const ajoute = (q, G, suivi) => (G || []).forEach(g => {
+    if (!/^\d{2}:\d{2}$/.test(g.deb)) return;
+    const debut = new Date(`${g.date}T${g.deb}`), k = svCle(q, '') + '|' + g.date + '|' + g.deb;
+    if (!(debut.getTime() > n) || vus.has(k)) return;
+    vus.add(k); L.push({k, q, debut, date:g.date, deb:g.deb, fin:g.fin, obs:g.obs, suivi});
+  });
+  if (S.quartier.trim()) ajoute(S.quartier.trim(), officielGroupes(), false);
+  svListe().forEach(s => ajoute(s.q, s.G, true));
+  return L.sort((a,b) => a.debut - b.debut);
+}
+const dureeAvant = m => m >= 60 ? B(`${m / 60} h`, `${m / 60} h`) : `${m} min`;
+/* Liste envoyée au serveur : il envoie chaque pré-alerte à l'heure dite, même application fermée. */
+function preAlertes(){
+  const p = preavis();
+  if (!p) return [];
+  return coupuresAVenir().slice(0, 30).map(c => {
+    const jour = c.date === maintenant().slice(0,10) ? B("aujourd'hui", 'today') : B('le ', 'on ') + jourFr(c.date);
+    return {k:c.k + '|' + p, quand:new Date(c.debut.getTime() - p * 60e3).toISOString(), debut:c.debut.toISOString(),
+      titre:B(`⚡ Coupure dans ${dureeAvant(p)} à ${c.q}`, `⚡ Outage in ${dureeAvant(p)} in ${c.q}`).slice(0, 120),
+      corps:(B(`Programme officiel : coupure possible ${jour} de ${c.deb} à ${c.fin} à ${c.q}${c.obs ? ' (' + c.obs + ')' : ''}. Chargez téléphones et lampes, débranchez les appareils fragiles.`,
+        `Official schedule: possible outage ${jour} from ${c.deb} to ${c.fin} in ${c.q}${c.obs ? ' (' + c.obs + ')' : ''}. Charge phones and lamps, unplug fragile appliances.`)).slice(0, 300)};
+  });
+}
+function rendreSuivis(){
+  const el = $('sv-carte');
+  if (!el) return;
+  const L = svListe(), auj = maintenant().slice(0,10), p = preavis();
+  const prochaine = p ? coupuresAVenir().find(c => c.debut.getTime() - p * 60e3 > Date.now()) : null;
+  el.innerHTML = `<h2>${B('Autres quartiers suivis', 'Other areas I follow')}</h2>
+    <p class="mut">${B(`Travail, famille, commerce… Suivez jusqu'à ${SV_MAX} autres quartiers : cherchez-les dans « Rechercher un quartier » ci-dessous, puis touchez « Suivre aussi ce quartier ».`, `Work, family, shop… Follow up to ${SV_MAX} other areas: look them up in “Search for an area” below, then tap “Also follow this area”.`)}</p>` +
+    (L.length ? L.map((s, i) => {
+      const G = (s.G || []).filter(pasFinie);
+      return `<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><div><b>${esc(s.q)}</b> <small class="mut">${esc(nomZone(s.zone).replace(' — ', ''))}</small></div><button class="del" data-sv="${i}" title="${B('Ne plus suivre', 'Stop following')}">×</button></div>` +
+        (s.err && !s.G ? `<div class="tip w">${B('Programme non chargé (pas de connexion ?).', 'Schedule not loaded (no connection?).')}</div>`
+          : !s.G ? `<p class="mut">${B('Chargement…', 'Loading…')}</p>`
+          : G.length ? situation(G) + tableProg(G.slice(0, 6))
+          : `<p class="mut">${B('Aucune coupure programmée.', 'No outage scheduled.')}</p>`) + '</div>';
+    }).join('') : `<p class="mut">${B('Aucun autre quartier suivi pour le moment.', 'No other area followed yet.')}</p>`) +
+    (svCharge ? `<p class="mut">${B('Mise à jour des programmes…', 'Updating schedules…')}</p>` : '') +
+    `<label for="sv-pre" style="margin-top:12px">${B('Me prévenir avant une coupure programmée (mon quartier et les quartiers suivis)', 'Warn me before a scheduled outage (my area and the areas I follow)')}</label>
+    <select id="sv-pre">${[[0, B('Non', 'No')], [30, B('30 min avant', '30 min before')], [60, B('1 h avant', '1 h before')], [120, B('2 h avant', '2 h before')], [180, B('3 h avant', '3 h before')]].map(o => `<option value="${o[0]}"${o[0] === p ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>
+    <p class="mut">${!p ? B('Pré-alerte désactivée.', 'Pre-alert off.')
+      : (!DB.push ? B('⚠ Activez les notifications (onglet Alertes) pour recevoir ces pré-alertes même application fermée. ', '⚠ Turn on notifications (Alerts tab) to get these pre-alerts even with the app closed. ') : '')
+        + (prochaine ? B(`Prochaine pré-alerte : <b>${dateHeure(new Date(prochaine.debut.getTime() - p * 60e3))}</b>, pour ${esc(prochaine.q)} (coupure de ${esc(prochaine.deb)} à ${esc(prochaine.fin)}).`, `Next pre-alert: <b>${dateHeure(new Date(prochaine.debut.getTime() - p * 60e3))}</b>, for ${esc(prochaine.q)} (outage from ${esc(prochaine.deb)} to ${esc(prochaine.fin)}).`)
+          : B('Aucune coupure programmée à venir pour le moment.', 'No upcoming scheduled outage for now.'))
+        + ' ' + B("Le programme est relu à chaque ouverture de l'application : ouvrez-la au moins une fois par jour pour que les pré-alertes restent à jour.", 'The schedule is re-read each time the app opens: open it at least once a day so pre-alerts stay up to date.')}</p>`;
+}
+function svInit(){
+  const el = $('sv-carte');
+  el.onclick = e => {
+    const b = e.target.closest('[data-sv]');
+    if (!b) return;
+    const s = svListe()[+b.dataset.sv];
+    if (!s || !confirm(B(`Ne plus suivre « ${s.q} » ?`, `Stop following “${s.q}”?`))) return;
+    svListe().splice(+b.dataset.sv, 1); sauver(); rendre(); pushSync();
+  };
+  el.onchange = e => { if (e.target.id === 'sv-pre') { DB.preavis = +e.target.value; sauver(); rendre(); pushSync(); } };
+}
+/* ---------- Mes coupures constatées : début et fin notés d'un toucher, ou proposés quand le téléphone cesse de charger ----------
+   La détection par la charge utilise l'API Batterie (Android, Chrome). L'iPhone ne la fournit pas : on touche alors les boutons. */
+const pannes = () => Array.isArray(S.pannes) ? S.pannes : (S.pannes = []);
+const panneOuverte = () => pannes().find(x => !x.fin);
+const panneMs = x => new Date(x.fin || maintenant()) - new Date(x.deb);
+function panneDebut(src){
+  if (panneOuverte()) return;
+  pannes().push({id:uid(), deb:maintenant(), fin:null, src:src || 'bouton'}); sauver(); rendre();
+  if (sigActif() && S.quartier.trim() && S.zone) signaler('coupe');
+}
+function panneFin(){
+  const x = panneOuverte();
+  if (!x) return;
+  x.fin = maintenant(); if (x.fin <= x.deb) x.fin = new Date(new Date(x.deb).getTime() + 60e3 - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0,16);
+  sauver(); rendre();
+  if (sigActif() && S.quartier.trim() && S.zone) signaler('revenu');
+}
+/* Bilan sur une période (dates « AAAA-MM-JJ ») : nombre, durée totale, plus longue. */
+function pannesBilan(d0, d1){
+  const L = pannes().filter(x => x.deb.slice(0,10) >= d0 && x.deb.slice(0,10) <= d1).sort((a,b) => a.deb.localeCompare(b.deb));
+  const ms = L.map(panneMs);
+  return {L, n:L.length, total:ms.reduce((a,b) => a + b, 0), max:ms.length ? Math.max(...ms) : 0};
+}
+const BATT = {ok:false, charge:null, bat:null};
+function rendrePannes(){
+  const el = $('pa-carte');
+  if (!el) return;
+  const o = panneOuverte(), m = maintenant(), mois = m.slice(0,7), Bm = pannesBilan(mois + '-01', mois + '-31');
+  const L = [...pannes()].sort((a,b) => b.deb.localeCompare(a.deb)).slice(0, 12);
+  const det = DB.paDetect !== false;
+  el.innerHTML = `<h2>${B('Mes coupures constatées', 'Outages I witnessed')}</h2>` +
+    (o ? `<div class="tip w"><b>${B('⚫ Coupure en cours chez vous', '⚫ Outage at home right now')}</b> ${B(`depuis ${dateFr(o.deb)} (${dureeTxt(panneMs(o))}).`, `since ${dateFr(o.deb)} (${dureeTxt(panneMs(o))}).`)}</div>
+        <button type="button" id="pa-fin" style="background:#fde68a;color:#422006;border:1px solid #f5c542">💡 ${B('Le courant est revenu', 'Power is back')}</button>`
+       : `<button type="button" id="pa-deb" style="background:#b91c1c;color:#fff">⚫ ${B('Coupé chez moi maintenant', 'Power cut at home now')}</button>`) +
+    `<p class="mut">${B("Un toucher au début, un autre au retour du courant : l'application calcule la durée. ", 'One tap when it starts, another when power returns: the app works out the length. ') +
+      (sigActif() && S.quartier.trim() ? B('Le signalement anonyme est aussi envoyé aux habitants du quartier.', 'The anonymous report is also shared with the neighbourhood.') : '')}</p>` +
+    (BATT.ok ? `<label style="display:flex;gap:8px;align-items:flex-start;color:var(--txt);font-size:14px"><input id="pa-det" type="checkbox" style="width:auto;margin-top:3px"${det ? ' checked' : ''}><span>${B("Me demander « Coupure ? » quand le téléphone, branché, cesse de charger (application ouverte)", 'Ask me “Outage?” when the plugged-in phone stops charging (app open)')}${BATT.charge != null ? ` <small class="mut">— ${BATT.charge ? B('en charge', 'charging') : B('sur batterie', 'on battery')}</small>` : ''}</span></label>`
+      : `<p class="mut">${B("Sur iPhone, l'application ne peut pas savoir si le téléphone charge : touchez le bouton au début et à la fin de la coupure.", 'On iPhone the app cannot tell whether the phone is charging: tap the button when the outage starts and ends.')}</p>`) +
+    `<p>${B(`Ce mois-ci : <b>${Bm.n} coupure(s)</b>, <b>${dureeTxt(Bm.total)}</b> sans courant au total${Bm.n ? `, la plus longue ${dureeTxt(Bm.max)}` : ''}.`, `This month: <b>${Bm.n} outage(s)</b>, <b>${dureeTxt(Bm.total)}</b> without power in all${Bm.n ? `, longest ${dureeTxt(Bm.max)}` : ''}.`)}</p>` +
+    (L.length ? `<div class="scroll"><table><tr><th class="l">${B('Début', 'Start')}</th><th class="l">${B('Fin', 'End')}</th><th>${B('Durée', 'Length')}</th><th></th></tr>` +
+      L.map(x => `<tr><td class="l">${dateFr(x.deb)}${x.src === 'charge' ? ' 🔌' : ''}</td><td class="l">${x.fin ? dateFr(x.fin) : B('en cours', 'ongoing')}</td><td>${dureeTxt(panneMs(x))}</td><td><button class="del" data-pa="${x.id}" title="${B('Supprimer', 'Delete')}">×</button></td></tr>`).join('') + '</table></div>' : '') +
+    `<details style="margin-top:8px"><summary class="mut">${B('Noter une coupure passée', 'Record a past outage')}</summary>
+      <div class="tr"><div><label>${B('Début', 'Start')}</label><input type="datetime-local" id="pa-d0"></div><div><label>${B('Fin', 'End')}</label><input type="datetime-local" id="pa-d1"></div></div>
+      <button type="button" class="sec" id="pa-add">${B('Ajouter', 'Add')}</button></details>`;
+}
+/* Bandeau « Coupure ? » proposé par la détection de charge. */
+function paBandeau(q){
+  const el = $('pa-bandeau');
+  if (!q) { el.hidden = true; return; }
+  el.innerHTML = `<div style="font-weight:700;margin-bottom:8px">🔌 ${q === 'deb' ? B('Le téléphone ne charge plus. Coupure de courant ?', 'The phone stopped charging. Power cut?') : B('Le téléphone recharge. Le courant est revenu ?', 'The phone is charging again. Power back?')}</div>
+    <div class="row" style="margin:0"><button type="button" id="pa-oui" style="margin:0">${q === 'deb' ? B('Oui, coupé', 'Yes, cut') : B('Oui, revenu', 'Yes, back')}</button><button type="button" class="sec" id="pa-non" style="margin:0">${B('Non', 'No')}</button></div>`;
+  el.hidden = false;
+  $('pa-oui').onclick = () => { el.hidden = true; q === 'deb' ? panneDebut('charge') : panneFin(); };
+  $('pa-non').onclick = () => { el.hidden = true; };
+}
+async function paInit(){
+  const el = $('pa-carte');
+  el.onclick = e => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.id === 'pa-deb') panneDebut('bouton');
+    else if (t.id === 'pa-fin') panneFin();
+    else if (t.dataset.pa && confirm(B('Supprimer cette coupure ?', 'Delete this outage?'))) { S.pannes = pannes().filter(x => x.id !== t.dataset.pa); sauver(); rendre(); }
+    else if (t.id === 'pa-add') {
+      const d0 = $('pa-d0').value, d1 = $('pa-d1').value;
+      if (!d0 || !d1 || d1 <= d0) return alert(B('Indiquez un début et une fin (la fin après le début).', 'Enter a start and an end (end after start).'));
+      if (d0 > maintenant()) return alert(B('Le début est dans le futur.', 'The start is in the future.'));
+      pannes().push({id:uid(), deb:d0.slice(0,16), fin:d1.slice(0,16), src:'manuel'}); sauver(); rendre();
+    }
+  };
+  el.onchange = e => { if (e.target.id === 'pa-det') { DB.paDetect = e.target.checked; sauver(); } };
+  if (!navigator.getBattery) return;
+  try {
+    const b = await navigator.getBattery();
+    BATT.ok = true; BATT.bat = b; BATT.charge = b.charging;
+    b.addEventListener('chargingchange', () => {
+      BATT.charge = b.charging; rendrePannes();
+      if (DB.paDetect === false || document.hidden) return;
+      if (!b.charging && !panneOuverte()) paBandeau('deb');
+      else if (b.charging && panneOuverte()) paBandeau('fin');
+      else paBandeau(null);
+    });
+    rendrePannes();
+  } catch(e) {}
 }
 function autoOfficiel(){
   const O = S.officiel, q = S.quartier.trim();
@@ -1097,7 +1269,7 @@ function rendre(){
   $('d-conso').textContent = C.moy == null ? '–' : f(C.moy,2);
   $('d-jours').textContent = C.moy ? f(C.dispo / C.moy,0) : '–';
   $('d-proj').textContent = C.moy ? f(coutPour(C.moy*30,0),0) + ' F' : '–';
-  $('d-alerte').innerHTML = alerteCredit(C) + tensionBandeau() + anomalieTxt() + budgetTxt(true);
+  $('d-alerte').innerHTML = alerteCredit(C) + alerteNuit(C) + tensionBandeau() + anomalieTxt() + budgetTxt(true);
   $('al-etat').innerHTML = alerteCredit(C, true);
   rendreBilan(R); rendreControle(R); rendreCodes(R); rendreRappel(); rendreTension();
   { const RV = rechargeVerif(); $('r-verif').innerHTML = RV && !RV.ok ? `<div class="tip w">${RV.html}</div>` : ''; }
@@ -1134,6 +1306,9 @@ function rendre(){
     .forEach(k => tips.unshift(['w', `${B('Coupure annoncée', 'Outage announced')} ${quand(k.date)}${k.deb ? B(' de ', ' from ') + esc(k.deb) : ''}${k.fin ? B(' à ', ' to ') + esc(k.fin) : ''}${S.quartier ? B(' à ', ' in ') + esc(S.quartier) : ''}.${k.note ? ' ' + esc(k.note) : ''}`]));
   officielGroupes().filter(g => (new Date(g.date) - new Date(auj)) / JOUR <= 2).slice(0,4).reverse()
     .forEach(g => tips.unshift(['w', `${B('Programme officiel : coupure', 'Official schedule: outage')} ${quand(g.date)}${B(' de ', ' from ')}${esc(g.deb)}${B(' à ', ' to ')}${esc(g.fin)}${B(' à ', ' in ')}${esc(S.quartier)}${g.obs ? ' — ' + esc(g.obs) : ''}.`]));
+  { const o = panneOuverte(); if (o) tips.unshift(['w', `⚫ ${B(`<b>Coupure en cours chez vous</b> depuis ${dateFr(o.deb)} (${dureeTxt(panneMs(o))}).`, `<b>Outage at home</b> since ${dateFr(o.deb)} (${dureeTxt(panneMs(o))}).`)} <button type="button" class="sec" id="pa-fin2" style="margin-top:6px">💡 ${B('Le courant est revenu', 'Power is back')}</button>`]); }
+  svListe().flatMap(s => (s.G || []).filter(g => pasFinie(g) && (new Date(g.date) - new Date(auj)) / JOUR <= 1).map(g => ({...g, q:s.q}))).sort((a,b) => (a.date + a.deb).localeCompare(b.date + b.deb)).slice(0,3)
+    .forEach(g => tips.push(['w', `⭐ ${B('Quartier suivi', 'Followed area')} <b>${esc(g.q)}</b> : ${B('coupure programmée', 'scheduled outage')} ${quand(g.date)}${B(' de ', ' from ')}${esc(g.deb)}${B(' à ', ' to ')}${esc(g.fin)}.`]));
   const ecarts = R.filter(r => r.kwh != null && Math.abs(r.kwh - r.est) / Math.max(r.est,1) > 0.05).length;
   if (ecarts) tips.push(['w', B(`${ecarts} recharge(s) ont reçu des kWh différents de l'estimation (écart de plus de 5 %). Les tarifs des Réglages sont peut-être à corriger.`, `${ecarts} top-up(s) received kWh different from the estimate (gap above 5%). The tariffs in Settings may need correcting.`)]);
   $('d-tips').innerHTML = tips.map(t => `<div class="tip ${t[0]}">${t[1]}</div>`).join('');
@@ -1218,13 +1393,52 @@ function rendrePush(){
   $('b-notif').textContent = '🔔';
   $('d-notif').innerHTML = DB.push ? '' : `<div class="tip"><b>${B('🔔 Soyez prévenu même application fermée', '🔔 Get warned even with the app closed')}</b> : ${B('rappel de relevé et alerte avant la fin du crédit.', 'reading reminder and alert before your credit runs out.')} <button type="button" class="sec" data-p="alertes" style="margin-top:8px">${B('Activer les notifications', 'Turn on notifications')}</button></div>`;
 }
-/* Moment de l'alerte : la veille de la coupure (selon le réglage), à l'heure choisie. */
+/* ---------- Crédit qui s'épuiserait au mauvais moment : la nuit, un dimanche ou un jour férié ---------- */
+/* Jours fériés fixes du Cameroun, plus Vendredi saint et Ascension (d'après Pâques). Les fêtes musulmanes (Ramadan, Tabaski),
+   fixées selon la lune, ne sont pas comptées. */
+function feries(an){
+  const a = an % 19, b = Math.floor(an / 100), c = an % 100, d = Math.floor(b / 4), e = b % 4, g = Math.floor((8 * b + 13) / 25),
+    h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 19 * l) / 433),
+    mois = Math.floor((h + l - 7 * m + 90) / 25), jour = (h + l - 7 * m + 33 * mois + 19) % 32;
+  const paques = new Date(an, mois - 1, jour), iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const F = new Map([['01-01', B("Jour de l'an", "New Year's Day")], ['02-11', B('Fête de la Jeunesse', 'Youth Day')], ['05-01', B('Fête du Travail', 'Labour Day')], ['05-20', B('Fête nationale', 'National Day')], ['08-15', B('Assomption', 'Assumption')], ['12-25', B('Noël', 'Christmas')]].map(([md, n]) => [`${an}-${md}`, n]));
+  F.set(iso(new Date(an, mois - 1, jour - 2)), B('Vendredi saint', 'Good Friday'));
+  F.set(iso(new Date(an, mois - 1, jour + 39)), B('Ascension', 'Ascension Day'));
+  return F;
+}
+function momentDifficile(d){
+  const h = d.getHours(), iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const nuit = h >= 21 || h < 7, ferie = feries(d.getFullYear()).get(iso) || null, dim = d.getDay() === 0;
+  return nuit || ferie || dim ? {nuit, ferie, dim} : null;
+}
+/* Heure limite conseillée pour recharger : la veille à 20 h pour une coupure de nuit, la veille à 18 h pour un dimanche ou un jour férié. */
+function rechargerAvant(c){
+  const M = momentDifficile(c);
+  if (!M) return null;
+  const j = new Date(c.getFullYear(), c.getMonth(), c.getDate());
+  if (M.nuit) return c.getHours() < 7 ? new Date(j.getTime() - JOUR + 20 * 3600e3) : new Date(j.getTime() + 20 * 3600e3);
+  return new Date(j.getTime() - JOUR + 18 * 3600e3);
+}
+function momentTxt(M){
+  return [M.nuit ? B('en pleine nuit', 'in the middle of the night') : '', M.ferie ? B(`un jour férié (${M.ferie})`, `on a public holiday (${M.ferie})`) : M.dim ? B('un dimanche', 'on a Sunday') : ''].filter(Boolean).join(B(', ', ', '));
+}
+function alerteNuit(C){
+  const P = prevision(C), A = alerteReglage();
+  if (!P || C.dispo <= 0.05 || P.jours > Math.max(A.jours, 2)) return '';
+  const M = momentDifficile(P.coupure);
+  if (!M) return '';
+  const lim = rechargerAvant(P.coupure);
+  return `<div class="tip w">🌙 ${B(`<b>Votre crédit risque de s'épuiser ${momentTxt(M)}</b>, vers ${dateHeure(P.coupure)}. Rechargez ${lim > new Date() ? `avant <b>${dateHeure(lim)}</b>` : '<b>dès maintenant</b>'} pour ne pas vous retrouver dans le noir. Le paiement par mobile money marche à toute heure, mais il faut être réveillé, avoir du réseau et pouvoir taper le code.`, `<b>Your credit may run out ${momentTxt(M)}</b>, around ${dateHeure(P.coupure)}. Top up ${lim > new Date() ? `before <b>${dateHeure(lim)}</b>` : '<b>now</b>'} so you are not left in the dark. Mobile money works at any hour, but you need to be awake, have network and be able to type the code.`)}</div>`;
+}
+/* Moment de l'alerte : la veille de la coupure (selon le réglage), à l'heure choisie ; plus tôt si le crédit s'épuiserait la nuit, un dimanche ou un jour férié. */
 function alerteQuand(C){
   const P = prevision(C), A = alerteReglage();
   if (!P) return null;
   const jour = new Date(P.coupure.getTime() - A.jours * JOUR), [hh, mm] = A.heure.split(':').map(Number);
   let quand = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate(), hh, mm);
   if (quand > P.coupure) quand = new Date(quand.getTime() - JOUR);
+  const lim = rechargerAvant(P.coupure);
+  if (lim && lim - 2 * 3600e3 < quand) quand = new Date(lim - 2 * 3600e3);
   return {P, quand, k:Math.max(0, C.dispo - C.moy * Math.max(0, quand - Date.now()) / JOUR)};
 }
 /* Journal : ce que le serveur a envoyé (push_journal) et ce que le téléphone a reçu (noté par sw.js dans le cache « notifs »). */
@@ -1245,12 +1459,14 @@ async function pushSync(){
     const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
     if (!sub) { DB.push = false; sauver(); rendrePush(); return; }
     const j = sub.toJSON(), R = rappelReglage(), Q = alerteQuand(conso(rechargesCalc()));
-    const corps = Q ? B(`Il reste environ ${f(Q.k,1)} kWh. Coupure prévue vers ${dateHeure(Q.P.coupure)}. Pensez à recharger (${S.nom}).`, `About ${f(Q.k,1)} kWh left. Cut-off expected around ${dateHeure(Q.P.coupure)}. Remember to top up (${S.nom}).`) : null;
+    const Mq = Q ? momentDifficile(Q.P.coupure) : null;
+    const corps = Q ? B(`Il reste environ ${f(Q.k,1)} kWh. Coupure prévue vers ${dateHeure(Q.P.coupure)}${Mq ? ', ' + momentTxt(Mq) : ''}. Pensez à recharger (${S.nom}).`, `About ${f(Q.k,1)} kWh left. Cut-off expected around ${dateHeure(Q.P.coupure)}${Mq ? ', ' + momentTxt(Mq) : ''}. Remember to top up (${S.nom}).`) : null;
     await rpc('push_enregistrer', {p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth, p_langue:LANG, p_tz:-new Date().getTimezoneOffset(),
       p_rappel_heure:R.actif ? R.heure : '', p_rappel_jours:R.jours.map(x => JOURS_SEM.findIndex(d => d[0] === x) + 1),
       p_alerte_quand:Q ? new Date(Math.round(Q.quand.getTime() / 60e3) * 60e3).toISOString() : null,
       p_alerte_titre:Q ? B('⚠ Crédit bientôt épuisé', '⚠ Credit running low') : null, p_alerte_corps:corps,
       p_rappel_tension:!!tensionReglage().rappel});
+    await rpc('push_coupures', {p_endpoint:j.endpoint, p_liste:preAlertes()}).catch(() => {});
     pushMsg = '';
   } catch(e) { pushMsg = B('Réglages non envoyés (pas de connexion ?). Nouvel essai à la prochaine ouverture.', 'Settings not sent (no connection?). Will retry next time the app opens.'); }
   rendrePush();
@@ -1886,7 +2102,9 @@ function rapportHtml(P, photos){
     if (HE) t.push(Math.abs(HE.min) <= 10 ? `${B('Horloge du compteur (802, 803)', 'Meter clock (802, 803)')} : <span class="ok">✓</span> ${B(`à l'heure, lue le ${dateFr(HE.h.dt)}`, `on time, read on ${dateFr(HE.h.dt)}`)}` : `<span class="ko">⚠</span> ${HE.txt}`);
     if (S.num804) t.push(`${B('Numéro affiché par le boîtier (804)', 'Number shown by the keypad (804)')} : ${esc(S.num804.v)} ${num804Ok() ? '<span class="ok">✓</span>' : `<span class="ko">⚠ ${B('différent du numéro enregistré', 'different from the saved number')}</span>`}`);
     return t.length ? `<p>${t.join('<br>')}</p>` : ''; })()}
-  <h3>${B('Coupures notées', 'Outages noted')}</h3>
+  ${(() => { const PB = pannesBilan(P.d0, P.d1); return `<h3>${B('Coupures constatées chez moi', 'Outages witnessed at home')}</h3>` + (PB.n ? `<p>${B(`<b>${PB.n} coupure(s)</b>, <b>${dureeTxt(PB.total)}</b> sans courant au total, la plus longue ${dureeTxt(PB.max)}.`, `<b>${PB.n} outage(s)</b>, <b>${dureeTxt(PB.total)}</b> without power in all, longest ${dureeTxt(PB.max)}.`)}</p>` : '') +
+    tab(`<th class="l">${B('Début', 'Start')}</th><th class="l">${B('Fin', 'End')}</th><th>${B('Durée', 'Length')}</th>`, PB.L.map(x => `<tr><td class="l">${dateFr(x.deb)}</td><td class="l">${x.fin ? dateFr(x.fin) : B('en cours', 'ongoing')}</td><td>${dureeTxt(panneMs(x))}</td></tr>`).join(''), B('Aucune coupure constatée dans la période.', 'No outage witnessed in the period.')); })()}
+  <h3>${B('Coupures annoncées notées', 'Announced outages noted')}</h3>
   ${tab(`<th class="l">${B('Date', 'Date')}</th><th class="l">${B('De', 'From')}</th><th class="l">${B('À', 'To')}</th><th class="l">${B('Note', 'Note')}</th>`, K.map(k => `<tr><td class="l">${new Date(k.date + 'T12:00').toLocaleDateString(LOC)}</td><td class="l">${esc(k.deb || '')}</td><td class="l">${esc(k.fin || '')}</td><td class="l">${esc(k.note || '')}</td></tr>`).join(''), B('Aucune coupure notée dans la période.', 'No outage noted in the period.'))}
   <h3>${B('Appareils', 'Appliances')}</h3>
   ${mes.length ? `<p><b>${B('Mesures faites avec le compteur pendant la période', 'Measurements made with the meter in the period')}</b></p>` + tab(`<th class="l">${B('Date', 'Date')}</th><th class="l">${B('Mesure', 'Measurement')}</th><th>kWh</th><th>${B('Durée', 'Length')}</th><th>W</th>`, mes.map(m => `<tr><td class="l">${dateFr(m.dt)}</td><td class="l">${esc(m.nom)}${m.type === MES_SIPHON && m.kwh >= 0.02 ? ` <span class="ko">⚠ ${B('énergie comptée disjoncteur coupé', 'energy counted with breaker off')}</span>` : ''}</td><td>${f(m.kwh,2)}</td><td>${dureeTxt(m.h * 3600e3)}</td><td>${f(m.type === 'app' ? m.w : m.brut,0)}</td></tr>`).join(''), '') : ''}
@@ -1969,8 +2187,41 @@ function jtInit(){
     alert(lus.length ? B(`Trouvé : ${lus.join(', ')}. Vérifiez chaque champ avant d'enregistrer.`, `Found: ${lus.join(', ')}. Check each field before saving.`) : B('Rien de reconnu dans ce texte. Saisissez les valeurs à la main.', 'Nothing recognised in this text. Type the values by hand.'));
   };
 }
+/* ---------- Coffre à codes : retrouver, copier et afficher en grand le code d'une recharge ---------- */
+const JT = {tout:false};
+const jetonBlocs = (c, n) => c.match(new RegExp(`.{1,${n}}`, 'g')) || [];
+function jetonGrand(id){
+  const r = S.recharges.find(x => x.id === id);
+  if (!r || !r.token) return;
+  const E = jetonEtat(r), el = $('jt-gros');
+  el.innerHTML = `<div style="background:var(--card,#fff);color:var(--txt);border-radius:16px;padding:18px;max-width:520px;margin:12vh auto 0;text-align:center">
+    <div class="mut">${B('Recharge du', 'Top-up of')} ${dateFr(r.dt)} · ${f(r.montant,0)} FCFA${r.kwh != null ? ' · ' + f(r.kwh,1) + ' kWh' : ''}</div>
+    <div style="font:700 clamp(26px,8.5vw,44px)/1.35 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;margin:14px 0">${jetonBlocs(r.token, 4).join('<span style="opacity:.35"> </span>')}</div>
+    <div class="mut">${B("Tapez les 20 chiffres sur le boîtier puis ↵. À l'écran du compteur (830), le code défile en 3 blocs :", 'Type the 20 digits on the keypad then ↵. On the meter screen (830) the code scrolls in 3 blocks:')}<br><b class="jt-code">${jetonBlocs(r.token.slice(0,16), 8).join(' / ')} / ${r.token.slice(16)}</b></div>
+    <div style="margin-top:10px">${E.ok ? `<span class="ok">✓ ${B(`accepté par le compteur (${830 + E.x.rang})`, `accepted by the meter (${830 + E.x.rang})`)}</span>` : E.ok === false ? `<span class="ko">⚠ ${B('absent des derniers codes du compteur', "missing from the meter's last codes")}</span>` : `<span class="mut">${B('pas encore vérifié sur le compteur', 'not yet checked on the meter')}</span>`}</div>
+    <div class="row" style="justify-content:center;margin-top:12px"><button type="button" data-jt-copie="${r.id}">📋 ${B('Copier', 'Copy')}</button><button type="button" class="sec" id="jt-gros-x">${B('Fermer', 'Close')}</button></div></div>`;
+  el.hidden = false;
+}
+async function jetonCopier(id, btn){
+  const r = S.recharges.find(x => x.id === id);
+  if (!r || !r.token) return;
+  try { await navigator.clipboard.writeText(r.token); btn.textContent = '✓ ' + B('Copié', 'Copied'); }
+  catch(e) { prompt(B('Copiez le code :', 'Copy the code:'), r.token); }
+}
+function coffreInit(){
+  const clic = e => {
+    const c = e.target.closest('[data-jt-copie]'), g = e.target.closest('[data-jt-gros]');
+    if (c) return jetonCopier(c.dataset.jtCopie, c);
+    if (g) return jetonGrand(g.dataset.jtGros);
+    if (e.target.id === 'jt-tout') { JT.tout = !JT.tout; rendre(); }
+    if (e.target.id === 'jt-gros-x' || e.target.id === 'jt-gros') $('jt-gros').hidden = true;
+  };
+  $('jt-carte').addEventListener('click', clic);
+  $('jt-gros').addEventListener('click', clic);
+}
 function rendreJetons(){
-  const Sr = jetonsSerie(), R = [...S.recharges].filter(r => r.token).sort((a,b) => b.dt.localeCompare(a.dt)).slice(0, 12);
+  const Rt = [...S.recharges].filter(r => r.token).sort((a,b) => b.dt.localeCompare(a.dt)), R = JT.tout ? Rt : Rt.slice(0, 8);
+  const Sr = jetonsSerie();
   const opts = [...Array(10).keys()].map(i => `<option value="${i}">${830 + i} — ${i === 0 ? B('dernière recharge', 'last top-up') : B(`${i + 1}e recharge en arrière`, `${i + 1}th top-up back`)}</option>`).join('');
   const garder = $('jt-carte').contains(document.activeElement);
   if (!garder) $('jt-carte').innerHTML = `<h2>${B('Codes acceptés par le compteur (830 à 839)', 'Codes accepted by the meter (830 to 839)')}</h2>
@@ -1993,8 +2244,9 @@ function rendreJetons(){
   if (Sr.length) h += `<div class="scroll"><table><tr><th class="l">Code</th><th class="l">${B('Lu sur le boîtier', 'Read on the keypad')}</th><th class="l">${B('Recharge', 'Top-up')}</th><th></th></tr>` + Sr.map(x => {
       const r = S.recharges.find(y => y.token === x.code);
       return `<tr><td class="l">${830 + x.rang}</td><td class="l"><span class="jt-code">${jetonTxt(x.code)}</span></td><td class="l">${r ? `<span class="ok">✓</span> ${dateFr(r.dt)} · ${f(r.montant,0)} F` : `<span class="mut">${B('aucune recharge avec ce code', 'no top-up with this code')}</span>`}</td><td><button class="del" data-del="jetons" data-id="${x.id}" title="${B('Supprimer', 'Delete')}">×</button></td></tr>`; }).join('') + '</table></div>';
-  if (R.length) h += `<p style="margin:10px 0 4px"><b>${B('Vos recharges avec code', 'Your top-ups with a code')}</b></p><div class="scroll"><table>` + R.map(r => { const E = jetonEtat(r);
-      return `<tr><td class="l">${dateFr(r.dt)}<div class="mut">${f(r.montant,0)} F</div></td><td class="l"><span class="jt-code">${jetonTxt(r.token)}</span></td><td class="l">${E.ok ? `<span class="ok">✓ ${B(`accepté (${830 + E.x.rang})`, `accepted (${830 + E.x.rang})`)}</span>` : E.ok === false ? `<span class="ko">⚠ ${B(`absent des ${E.n} derniers codes du compteur`, `missing from the meter's last ${E.n} codes`)}</span>` : `<span class="mut">${B('à vérifier : tapez 830 ↵, 831 ↵…', 'to check: type 830 ↵, 831 ↵…')}</span>`}</td></tr>`; }).join('') + '</table></div>';
+  if (R.length) h += `<p style="margin:10px 0 4px"><b>🔐 ${B('Coffre à codes : vos recharges avec code', 'Code vault: your top-ups with a code')}</b></p><p class="mut" style="margin-top:0">${B('Touchez 🔍 pour afficher un code en grand devant le boîtier, 📋 pour le copier.', 'Tap 🔍 to show a code in large print at the keypad, 📋 to copy it.')}</p><div class="scroll"><table>` + R.map(r => { const E = jetonEtat(r);
+      return `<tr><td class="l">${dateFr(r.dt)}<div class="mut">${f(r.montant,0)} F</div></td><td class="l"><span class="jt-code">${jetonTxt(r.token)}</span><div class="mut">${E.ok ? `<span class="ok">✓ ${B(`accepté (${830 + E.x.rang})`, `accepted (${830 + E.x.rang})`)}</span>` : E.ok === false ? `<span class="ko">⚠ ${B(`absent des ${E.n} derniers codes du compteur`, `missing from the meter's last ${E.n} codes`)}</span>` : B('à vérifier : tapez 830 ↵, 831 ↵…', 'to check: type 830 ↵, 831 ↵…')}</div></td><td style="white-space:nowrap"><button type="button" class="sec" style="margin:0;padding:6px 9px" data-jt-gros="${r.id}" title="${B('Afficher en grand', 'Show large')}">🔍</button> <button type="button" class="sec" style="margin:0;padding:6px 9px" data-jt-copie="${r.id}" title="${B('Copier', 'Copy')}">📋</button></td></tr>`; }).join('') + '</table></div>' +
+      (Rt.length > 8 ? `<button type="button" class="sec" id="jt-tout">${JT.tout ? B('Afficher moins', 'Show less') : B(`Afficher les ${Rt.length} codes`, `Show all ${Rt.length} codes`)}</button>` : '');
   const abs = jetonsAbsents();
   if (abs.length) h += `<div class="tip w">${B(`<b>⚠ ${abs.length} code(s) payé(s) introuvable(s) sur le compteur.</b> Si vous n'avez pas fait d'autres recharges entre-temps, ces recharges n'ont pas été créditées : gardez le SMS ou le reçu, prenez une photo de l'écran du boîtier, et réclamez auprès de la Socadel (Plus → Rapports PDF → Lettre de réclamation).`, `<b>⚠ ${abs.length} paid code(s) not found on the meter.</b> If you made no other top-ups in between, these top-ups were not credited: keep the SMS or receipt, take a photo of the keypad screen, and claim to Socadel (More → PDF reports → Claim letter).`)}</div>`;
   if (!Sr.length && !R.length) h += `<p class="mut">${B("Ajoutez le code à 20 chiffres à vos prochaines recharges (ou collez le SMS), puis tapez 830 ↵ sur le boîtier.", 'Add the 20-digit code to your next top-ups (or paste the SMS), then type 830 ↵ on the keypad.')}</p>`;
@@ -2373,7 +2625,7 @@ function extras(C){
   const pret = q && offValide();
   $('f-sit').innerHTML = pret && G.length ? situation(G) : '';
   $('f-tab').innerHTML = !pret ? '' : G.length ? tableProg(G) : '<p class="mut">Aucune coupure programmée pour ce quartier. Vérifiez l\'orthographe du quartier si cela vous étonne.</p>';
-  rendreRech(); rendreSig();
+  rendreRech(); rendreSig(); rendreSuivis(); rendrePannes();
   const auj = maintenant().slice(0,10), K = [...S.coupures].sort((a,b) => b.date.localeCompare(a.date));
   $('k-tab').innerHTML = '<tr><th>Date</th><th>Horaire</th><th class="l">Remarque</th><th></th></tr>' +
     (K.length ? K.map(k => `<tr class="${k.date < auj ? 'passe' : ''}"><td>${new Date(k.date).toLocaleDateString(LOC)}</td><td>${esc(k.deb || '?')} – ${esc(k.fin || '?')}</td><td class="l">${esc(k.note)}</td><td><button class="del" data-del="coupures" data-id="${k.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="4" class="mut">Aucune coupure notée.</td></tr>');
@@ -2474,8 +2726,9 @@ $('q-save').onclick = () => {
   if (url && !/^https?:\/\//i.test(url)) return alert('L\'adresse doit commencer par https://');
   S.quartier = $('q-nom').value.trim(); S.zone = $('q-zone').value; S.url = url; sauver(); rendre(); chargerOfficiel(false); chargerSig();
 };
-$('g-coupe').onclick = () => signaler('coupe');
-$('g-revenu').onclick = () => signaler('revenu');
+$('g-coupe').onclick = () => { if (!panneOuverte()) { pannes().push({id:uid(), deb:maintenant(), fin:null, src:'bouton'}); sauver(); rendre(); } signaler('coupe'); };
+$('g-revenu').onclick = () => { const x = panneOuverte(); if (x) { x.fin = maintenant(); sauver(); rendre(); } signaler('revenu'); };
+$('d-tips').addEventListener('click', e => { if (e.target.id === 'pa-fin2') panneFin(); });
 setInterval(() => { if (!document.hidden) chargerSig(); }, 120000);
 $('x-zone').innerHTML = $('q-zone').innerHTML = ZONES.map(z => `<option value="${z[0]}">${z[1]}</option>`).join('');
 $('x-zone').onchange = () => { if (norm($('x-q').value).length >= 2) rechercher(false); };
@@ -2487,6 +2740,12 @@ const choisirPuce = e => { const b = e.target.closest('[data-nom]'); if (b) { $(
 $('x-sug').onclick = choisirPuce;
 $('x-res').onclick = e => {
   choisirPuce(e);
+  if (e.target.id === 'x-suivre' && rech && rech.data) {
+    if (svListe().length >= SV_MAX) return alert(B(`${SV_MAX} quartiers suivis au maximum : retirez-en un d'abord.`, `${SV_MAX} areas at most: remove one first.`));
+    svListe().push({q:rech.q, zone:rech.zone, maj:rech.maj, G:svCompact(rech.data, rech.zone)}); sauver(); rendre(); pushSync();
+    $('sv-carte').scrollIntoView({behavior:'smooth', block:'start'});
+    return;
+  }
   if (e.target.id !== 'x-mien' || !rech || !rech.data) return;
   S.quartier = rech.q; S.zone = rech.zone; S.officiel = {maj:rech.maj, q:rech.q, zone:rech.zone, data:rech.data}; errOff = false; sauver(); rendre(); chargerSig();
 };
@@ -2761,9 +3020,11 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '20 — 5 déc. 2026';
+const VERSION = '21 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
-ckInit(); rpInit(); jtInit(); pvInit(); tout(); autoOfficiel(); chargerSig(); pushSync();
+ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
+// l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoOfficiel(); chargerSuivis(false); } });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').then(reg => {
     // l'iPhone ne cherche pas de nouvelle version quand on revient dans l'application : on le lui demande

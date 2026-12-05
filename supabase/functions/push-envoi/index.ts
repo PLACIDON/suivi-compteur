@@ -1,4 +1,4 @@
-// Envoi des notifications d'Alerte Coupure 237 (rappel de relevé, alerte crédit, essai).
+// Envoi des notifications d'Alerte Coupure 237 (rappel de relevé, alerte crédit, pré-alerte avant coupure, essai).
 // Copie du code déployé sur Supabase (fonction « push-envoi », verify_jwt désactivé).
 // Appelée chaque minute par pg_cron, et par l'application juste après une demande d'essai.
 // Sans risque si quelqu'un l'appelle : elle n'envoie que ce qui est dû, aux abonnés enregistrés.
@@ -67,7 +67,17 @@ Deno.serve(async (req) => {
         msgs.push({ ...(a.rappel_tension ? RAPPEL_TENSION : RAPPEL)[L], tag: 'rappel' }); maj.dernier_rappel = jour;
       }
     }
-    if (!msgs.length) continue;
+    // pré-alertes avant les coupures programmées (liste préparée par l'application : push_coupures)
+    const parties = new Set<string>(a.coupures_envoyees ?? []);
+    let nouvelles = false;
+    for (const c of Array.isArray(a.coupures) ? a.coupures : []) {
+      if (!c?.k || parties.has(c.k) || new Date(c.quand).getTime() > now.getTime()) continue;
+      parties.add(c.k); nouvelles = true;
+      // pas de pré-alerte pour une coupure dont l'heure est déjà passée
+      if (now.getTime() < new Date(c.debut).getTime()) msgs.push({ titre: c.titre || '⚡', corps: c.corps || '', tag: 'coupure-' + String(c.k).slice(0, 40) });
+    }
+    if (nouvelles) maj.coupures_envoyees = [...parties].slice(-60);
+    if (!msgs.length) { if (nouvelles) await db.from('push_abonnes').update(maj).eq('endpoint', a.endpoint); continue; }
     let mort = false;
     const journal: { t: string; titre: string; ok: boolean; code: number }[] = [];
     for (const msg of msgs) {

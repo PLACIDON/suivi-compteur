@@ -133,3 +133,24 @@ alter table public.push_abonnes add column if not exists rappel_maj timestamptz 
 -- et push_enregistrer reçoit un 11e paramètre p_rappel_tension boolean default false
 -- (l'ancienne version à 10 paramètres est supprimée ; les anciennes applications restent compatibles grâce à la valeur par défaut).
 alter table public.push_abonnes add column if not exists rappel_tension boolean not null default false;
+
+-- Pré-alerte avant les coupures programmées (migration notifications_push_prealerte_coupures, décembre 2026) :
+-- l'application envoie la liste des coupures à venir de ses quartiers (au plus 30) avec l'heure de la pré-alerte ;
+-- push-envoi envoie chacune une seule fois (coupures_envoyees), et jamais après le début de la coupure.
+alter table public.push_abonnes add column if not exists coupures jsonb not null default '[]'::jsonb;
+alter table public.push_abonnes add column if not exists coupures_envoyees text[] not null default '{}';
+create or replace function public.push_coupures(p_endpoint text, p_liste jsonb) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare L jsonb;
+begin
+  if p_liste is null or jsonb_typeof(p_liste) <> 'array' or jsonb_array_length(p_liste) > 30 or length(p_liste::text) > 20000 then raise exception 'liste invalide'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('k', left(x->>'k', 80), 'quand', (x->>'quand')::timestamptz, 'debut', (x->>'debut')::timestamptz,
+                                               'titre', left(x->>'titre', 120), 'corps', left(x->>'corps', 300))), '[]'::jsonb)
+    into L from jsonb_array_elements(p_liste) x where coalesce(x->>'k', '') <> '';
+  update push_abonnes a set coupures = L,
+         coupures_envoyees = array(select e from unnest(a.coupures_envoyees) e where e in (select y->>'k' from jsonb_array_elements(L) y))
+   where endpoint = p_endpoint;
+  return found;
+end $$;
+revoke all on function public.push_coupures(text, jsonb) from public;
+grant execute on function public.push_coupures(text, jsonb) to anon, authenticated;
