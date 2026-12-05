@@ -2,3 +2,7 @@
 *.jpg
 *.png
 .claude/
+
+# Fichiers personnels : jamais sur GitHub
+*.pdf
+MOT DE PASSE*
