@@ -1,5 +1,5 @@
 // Mode hors ligne : réseau d'abord, cache en secours.
-const CACHE = 'suivi-compteur-v24';
+const CACHE = 'suivi-compteur-v25';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'lecteur.js', 'pdf.js'])).then(() => self.skipWaiting()));
 });

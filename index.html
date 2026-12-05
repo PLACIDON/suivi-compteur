@@ -1706,6 +1706,8 @@ function sonPret(){
 }, true));
 /* Retour dans l'application (iPhone) : le son est souvent suspendu ; une sirène due attendra le premier toucher. */
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && GIRO.ctx && GIRO.ctx.state !== 'running') GIRO.ctx.resume().catch(() => {}); });
+/* Sirène : 4 séquences de 5 secondes, séparées de 1,5 seconde de silence (environ 25 secondes en tout). */
+const SIRENE = {n:4, duree:5, pause:1.5};
 function sireneJouer(sec){
   try {
     const C = sonPret();
@@ -1724,13 +1726,19 @@ function sireneJouer(sec){
     lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
     fl.type = 'lowpass'; fl.frequency.value = 2600;
     o.connect(fl); o2.connect(fl); fl.connect(g); g.connect(C.destination);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22, t + 0.15);
-    g.gain.setValueAtTime(0.22, t + sec - 0.4); g.gain.linearRampToValueAtTime(0, t + sec);
-    [o, o2, lfo].forEach(n => { n.start(t); n.stop(t + sec); });
+    // plusieurs séquences de sirène séparées de courts silences (SIRENE.n × SIRENE.duree s)
+    const D = SIRENE.duree, P = SIRENE.pause, fin = t + SIRENE.n * D + (SIRENE.n - 1) * P;
+    g.gain.setValueAtTime(0, t);
+    for (let i = 0; i < SIRENE.n; i++) {
+      const a = t + i * (D + P);
+      g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(0.22, a + 0.15);
+      g.gain.setValueAtTime(0.22, a + D - 0.3); g.gain.linearRampToValueAtTime(0, a + D);
+    }
+    [o, o2, lfo].forEach(n => { n.start(t); n.stop(fin); });
     GIRO.sons = [o, o2, lfo];
     $('giro').classList.add('son');
     o.onended = () => { if (GIRO.sons && GIRO.sons[0] === o) { GIRO.sons = null; $('giro').classList.remove('son'); } };
-    if (navigator.vibrate) navigator.vibrate([600, 250, 600, 250, 600, 250, 600]);
+    if (navigator.vibrate) navigator.vibrate(Array.from({length:SIRENE.n * 2 - 1}, (_, i) => i % 2 ? SIRENE.pause * 1000 : SIRENE.duree * 1000));
   } catch(e){}
 }
 function sireneStop(){
@@ -3053,7 +3061,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '24 — 5 déc. 2026';
+const VERSION = '25 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
