@@ -184,7 +184,7 @@
     bs.forEach((b, i) => { if (b.y1 - b.y0 > bs[iMain].y1 - bs[iMain].y0) iMain = i; });
     const main = bs[iMain], Hm = main.y1 - main.y0 + 1;
     if (Hm < e.h * 0.2) return null;
-    const lus = lireBande(e, main);
+    const cs = caracteres(e, main), lus = cs.map(c => lireCaractere(c, Hm));
     // les chiffres, lus de droite à gauche ; un caractère illisible fait rejeter l'image (la suivante sera meilleure).
     // L'écran affiche toujours deux décimales : la virgule est remise avant les deux derniers chiffres.
     // Un chiffre coupé par le bord de l'image pourrait passer pour un autre (un 7 coupé ressemble à un 1) : image rejetée.
@@ -194,13 +194,22 @@
     for (let y = main.y0; y <= main.y1; y++) for (let x = xFin + 1; x < e.w; x++) if (e.noir[y * e.w + x]) xFin = x;
     // sur l'écran entier, les chiffres s'arrêtent loin du bord droit (environ 0,4 hauteur de chiffre) :
     // s'ils le touchent presque, l'écran est en partie caché ou coupé et le dernier chiffre manque peut-être
-    if ((e.w - 1 - xFin) / Hm < 0.27) return null;
-    let chiffres = '';
+    // et ils ne s'arrêtent pas non plus trop tôt : un vide d'un chiffre à droite veut dire qu'un chiffre n'a pas été vu
+    // (le dernier chiffre du total change souvent, et pâlit pendant qu'il change)
+    const margeD = (e.w - 1 - xFin) / Hm;
+    if (margeD < 0.27 || margeD > 0.7) return null;
+    let chiffres = '', xPrec = null, tache = false;
     for (let i = lus.length - 1; i >= 0; i--) {
       const ch = lus[i];
-      if (ch === '.' || ch === null) continue;                 // virgule, ou petite tache sans importance
+      if (ch === '.') { if (xPrec == null) return null; continue; }   // virgule ; jamais après le dernier chiffre (ce serait le reste d'un chiffre)
+      if (ch === null) { tache = true; continue; }             // petite tache : sans importance si elle est à gauche des chiffres
       if (ch === '?') return null;                             // un chiffre illisible : on ne devine jamais
       if (!/\d/.test(ch)) break;
+      // les cases des chiffres sont régulièrement espacées (environ 0,6 hauteur de chiffre, bord droit à bord droit) :
+      // un écart plus grand veut dire qu'un chiffre trop pâle n'a pas été vu (1207,74 serait lu 120,74)
+      if (xPrec != null) { const pas = (xPrec - cs[i].X1) / Hm; if (pas > 0.85 || pas < 0.4) return null; }
+      if (tache) return null;                                  // tache au milieu ou à droite des chiffres : reste d'un chiffre pâle
+      xPrec = cs[i].X1;
       chiffres = ch + chiffres;
     }
     if (!/^\d{3,7}$/.test(chiffres)) return null;
