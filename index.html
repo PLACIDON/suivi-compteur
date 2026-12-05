@@ -466,6 +466,12 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   </div>
   <div class="card"><h2>Tarifs par tranche</h2>
     <p class="mut">Vérifiez ces valeurs sur un reçu ou auprès de l'agence. Le cumul repart de zéro chaque 1er du mois.</p>
+    <label>Barème officiel (ARSEL)</label>
+    <select id="g-usage">
+      <option value="dom">Usage domestique ou résidentiel : 50 / 79 / 94 / 99 F</option>
+      <option value="pro">Autres usages (non résidentiel) : 84 / 92 / 99 F</option>
+    </select>
+    <p class="mut" id="g-source">Source : décision ARSEL n° 0096 du 28 mai 2012, tarifs hors taxes en vigueur depuis le 1er juin 2012. Domestique : 50 F jusqu'à 110 kWh par mois, 79 F de 111 à 400, 94 F de 401 à 800, 99 F de 801 à 2 000. Non résidentiel : 84 F jusqu'à 110, 92 F de 111 à 400, 99 F de 401 à 1 000. TVA (19,25 %) non appliquée jusqu'à 110 kWh par mois.</p>
     <label>Mode de calcul</label>
     <select id="g-mode">
       <option value="global">Tranche atteinte : toute la recharge au prix de la tranche atteinte</option>
@@ -500,7 +506,13 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 <script src="pdf.js"></script>
 <script>
 const CLE = 'suivi-compteur-v2', CLE1 = 'suivi-compteur-v1';
-const DEF = () => ({tranches:[{max:110,prix:50},{max:400,prix:79},{max:800,prix:94},{max:null,prix:99}], tva:19.25, seuil:110, mode:'global'});
+/* Tarifs basse tension hors taxes : décision ARSEL n° 0096/ARSEL/DG/DCEC/SDCT du 28 mai 2012 (en vigueur depuis le 1er juin 2012).
+   TVA 19,25 %, non appliquée jusqu'à 110 kWh par mois (loi de finances 98/009, article 2 de la décision). */
+const BAREMES = {
+  dom: [{max:110,prix:50},{max:400,prix:79},{max:800,prix:94},{max:null,prix:99}],
+  pro: [{max:110,prix:84},{max:400,prix:92},{max:null,prix:99}],
+};
+const DEF = (usage = 'dom') => ({tranches:BAREMES[usage].map(t => ({...t})), tva:19.25, seuil:110, mode:'global', usage});
 const COUL = ['var(--t1)','var(--t2)','var(--t3)','var(--t4)'];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const nouveauCompteur = (num='', nom='Mon compteur', base={}) => ({id:uid(), num, nom, cfg:DEF(), recharges:[], releves:[], appareils:[], coupures:[], codes:[], lectures:[], mesures:[], mesure:null, jetons:[], quartier:'', zone:'', url:'', officiel:null, ...base});
@@ -581,7 +593,7 @@ const D = {
   "✓ Vérifiés sur un boîtier CIU Eneo de 2024 (décembre 2026) : 006, 801, 813, 814, 815, 816, 817, 819, 820 et 870. Les autres viennent des guides et peuvent varier selon le modèle.":"✓ Checked on a 2024 Eneo CIU keypad (December 2026): 006, 801, 813, 814, 819, 820 and 870. The others come from the guides and may vary with the model.", "Crédit épuisé : d'après le guide Eneo, 810 ↵ affiche le crédit de secours et 811 ↵ l'active (avance d'environ 10 kWh, reprise sur la recharge suivante). Ce n'est pas vérifié sur les boîtiers de la Socadel : tapez 810 ↵ une fois, à tête reposée, pour savoir si le vôtre le propose.":"Credit used up: according to the Eneo guide, 810 ↵ shows the emergency credit and 811 ↵ turns it on (an advance of about 10 kWh, taken back from the next top-up). This is not checked on Socadel keypads: type 810 ↵ once, calmly, to find out whether yours offers it.",
   "Acheter une recharge par téléphone":"Buy a top-up by phone", "MTN Mobile Money, puis le menu de paiement de factures":"MTN Mobile Money, then the bill payment menu", "Orange Money, puis le menu de paiement de factures":"Orange Money, then the bill payment menu", "Les menus des opérateurs changent : vérifiez le chemin exact auprès de votre opérateur.":"Operator menus change: check the exact path with your operator.", "Mes codes":"My codes", "Ajouter le code":"Add code",
   "Numéro du compteur (11 à 13 chiffres)":"Meter number (11 to 13 digits)", "Supprimer ce compteur":"Delete this meter", "Ajouter un compteur":"Add a meter", "Chaque compteur a ses propres recharges, relevés, appareils, coupures et tarifs. Changez de compteur avec la liste en haut de l'écran.":"Each meter has its own top-ups, readings, appliances, outages and tariffs. Switch meters with the list at the top of the screen.", "Ajouter le compteur":"Add meter",
-  "Tarifs par tranche":"Tiered tariffs", "Vérifiez ces valeurs sur un reçu ou auprès de l'agence. Le cumul repart de zéro chaque 1er du mois.":"Check these values against a receipt or with the agency. The running total resets on the 1st of each month.", "Mode de calcul":"Calculation mode", "Tranche atteinte : toute la recharge au prix de la tranche atteinte":"Tier reached: the whole top-up at the price of the tier reached", "Progressif : chaque kWh au prix de sa tranche":"Progressive: each kWh at the price of its own tier", "TVA (%)":"VAT (%)", "TVA à partir de (kWh/mois)":"VAT from (kWh/month)", "Valeurs par défaut":"Default values",
+  "Tarifs par tranche":"Tiered tariffs", "Vérifiez ces valeurs sur un reçu ou auprès de l'agence. Le cumul repart de zéro chaque 1er du mois.":"Check these values against a receipt or with the agency. The running total resets on the 1st of each month.", "Mode de calcul":"Calculation mode", "Tranche atteinte : toute la recharge au prix de la tranche atteinte":"Tier reached: the whole top-up at the price of the tier reached", "Progressif : chaque kWh au prix de sa tranche":"Progressive: each kWh at the price of its own tier", "TVA (%)":"VAT (%)", "TVA à partir de (kWh/mois)":"VAT from (kWh/month)", "Valeurs par défaut":"Default values", "Barème officiel (ARSEL)":"Official tariff (ARSEL)", "Usage domestique ou résidentiel : 50 / 79 / 94 / 99 F":"Domestic or residential use: 50 / 79 / 94 / 99 F", "Autres usages (non résidentiel) : 84 / 92 / 99 F":"Other uses (non-residential): 84 / 92 / 99 F", "Source : décision ARSEL n° 0096 du 28 mai 2012, tarifs hors taxes en vigueur depuis le 1er juin 2012. Domestique : 50 F jusqu'à 110 kWh par mois, 79 F de 111 à 400, 94 F de 401 à 800, 99 F de 801 à 2 000. Non résidentiel : 84 F jusqu'à 110, 92 F de 111 à 400, 99 F de 401 à 1 000. TVA (19,25 %) non appliquée jusqu'à 110 kWh par mois.":"Source: ARSEL decision no. 0096 of 28 May 2012, prices excluding tax in force since 1 June 2012. Domestic: 50 F up to 110 kWh a month, 79 F from 111 to 400, 94 F from 401 to 800, 99 F from 801 to 2,000. Non-residential: 84 F up to 110, 92 F from 111 to 400, 99 F from 401 to 1,000. VAT (19.25%) not charged up to 110 kWh a month.",
   "Sauvegarde":"Backup", "Les données restent uniquement sur cet appareil. Exportez-les régulièrement.":"Data stays on this device only. Export it regularly.", "Exporter":"Export", "Importer":"Import", "Vider ce compteur":"Clear this meter",
   "Accueil":"Home", "Recharges":"Top-ups", "Relevés":"Readings", "Plus":"More",
   "Estimé":"Estimated", "Aucune recharge enregistrée.":"No top-up recorded.", "Supprimer":"Delete", "kWh disponibles":"kWh available", "Aucun relevé enregistré.":"No reading recorded.", "Cumul déjà acheté":"Already bought", "kWh obtenus":"kWh obtained", "Prix (FCFA/kWh)":"Price (FCFA/kWh)", "au-delà":"beyond",
@@ -2739,8 +2751,8 @@ function simuler(){
   $('s-cout').innerHTML = f(une,0) + ' FCFA' + (une - frac > 1 ? `<div class="mut" style="font-weight:400">${B(`en une seule recharge. En fractionnant les recharges à chaque seuil de tranche : ${f(frac,0)} FCFA.`, `in a single top-up. Splitting top-ups at each tier threshold: ${f(frac,0)} FCFA.`)}</div>` : '');
 }
 function reglages(){
-  $('g-tr').innerHTML = S.cfg.tranches.map((t,i) => `<div class="tr"><div><label>${B(`Tranche ${i+1} — jusqu'à (kWh)`, `Tier ${i+1} — up to (kWh)`)}</label><input type="number" id="g-max${i}" value="${t.max ?? ''}" ${t.max == null ? 'placeholder="au-delà" disabled' : ''}></div><div><label>Prix (FCFA/kWh)</label><input type="number" id="g-prix${i}" step="0.01" value="${t.prix}"></div></div>`).join('');
-  $('g-tva').value = S.cfg.tva; $('g-seuil').value = S.cfg.seuil; $('g-mode').value = S.cfg.mode;
+  $('g-tr').innerHTML = S.cfg.tranches.map((t,i) => `<div class="tr"><div><label>${B(`Tranche ${i+1} — jusqu'à (kWh)`, `Tier ${i+1} — up to (kWh)`)}</label><input type="number" id="g-max${i}" value="${t.max ?? ''}" ${t.max == null ? `placeholder="${B('au-delà', 'beyond')}" disabled` : ''}></div><div><label>Prix (FCFA/kWh)</label><input type="number" id="g-prix${i}" step="0.01" value="${t.prix}"></div></div>`).join('');
+  $('g-tva').value = S.cfg.tva; $('g-seuil').value = S.cfg.seuil; $('g-mode').value = S.cfg.mode; $('g-usage').value = S.cfg.usage || 'dom';
 }
 
 /* ---------- Actions ---------- */
@@ -3059,10 +3071,11 @@ $('s-c').oninput = () => { $('s-c').dataset.auto = '0'; simuler(); };
 $('g-save').onclick = () => {
   const tr = S.cfg.tranches.map((t,i) => ({max: t.max == null ? null : +$('g-max'+i).value, prix: +$('g-prix'+i).value}));
   const ok = tr.every((t,i) => t.prix > 0 && (t.max == null || (t.max > 0 && (i === 0 || t.max > tr[i-1].max))));
-  if (!ok || !(+$('g-tva').value >= 0) || !(+$('g-seuil').value >= 0)) return alert('Valeurs invalides : les seuils doivent être croissants et les prix positifs.');
-  S.cfg = {tranches:tr, tva:+$('g-tva').value, seuil:+$('g-seuil').value, mode:$('g-mode').value}; sauver(); rendre(); alert('Tarifs enregistrés.');
+  if (!ok || !(+$('g-tva').value >= 0) || !(+$('g-seuil').value >= 0)) return alert(B('Valeurs invalides : les seuils doivent être croissants et les prix positifs.', 'Invalid values: thresholds must increase and prices must be positive.'));
+  S.cfg = {tranches:tr, tva:+$('g-tva').value, seuil:+$('g-seuil').value, mode:$('g-mode').value, usage:$('g-usage').value}; sauver(); rendre(); alert(B('Tarifs enregistrés.', 'Tariffs saved.'));
 };
-$('g-reset').onclick = () => { if (confirm('Rétablir les tarifs par défaut ?')) { S.cfg = DEF(); sauver(); reglages(); rendre(); } };
+$('g-reset').onclick = () => { if (confirm(B('Rétablir les tarifs officiels (ARSEL) ?', 'Restore the official (ARSEL) tariffs?'))) { S.cfg = {...DEF($('g-usage').value), mode:S.cfg.mode}; sauver(); reglages(); rendre(); } };
+$('g-usage').onchange = e => { S.cfg = {...S.cfg, tranches:BAREMES[e.target.value].map(t => ({...t})), usage:e.target.value}; sauver(); reglages(); rendre(); };
 $('g-exp').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(DB,null,1)], {type:'application/json'}));
@@ -3085,7 +3098,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '27 — ' + B('5 déc. 2026', '5 Dec 2026');
+const VERSION = '28 — ' + B('5 déc. 2026', '5 Dec 2026');
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
