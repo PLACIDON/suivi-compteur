@@ -1185,7 +1185,22 @@ function camRemplir(r){
   camEtat('');
   $('v-k').scrollIntoView({block:'center'});
   alert(B(`Lu sur le boîtier :\n• crédit restant : ${f(r.credit,2)} kWh` + (r.total != null ? `\n• total consommé : ${f(r.total,2)} kWh` : '') + '\n\nVérifiez les valeurs, corrigez si besoin, puis touchez « Enregistrer le relevé ».',
-          `Read on the keypad:\n• credit left: ${f(r.credit,2)} kWh` + (r.total != null ? `\n• total used: ${f(r.total,2)} kWh` : '') + '\n\nCheck the values, correct them if needed, then tap “Save reading”.'));
+          `Read on the keypad:\n• credit left: ${f(r.credit,2)} kWh` + (r.total != null ? `\n• total used: ${f(r.total,2)} kWh` : '') + '\n\nCheck the values, correct them if needed, then tap “Save reading”.') + camCoherence(r));
+}
+/* Contrôle : crédit attendu = crédit du dernier relevé + recharges depuis − consommation depuis (écart des totaux). */
+function camCoherence(r){
+  if (r.credit == null || r.total == null) return '';
+  const maint = maintenant();
+  const avant = S.releves.filter(v => v.total != null && v.dt <= maint).sort((a,b) => a.dt.localeCompare(b.dt)).pop();
+  if (!avant) return '';
+  if (r.total < avant.total - 0.01)
+    return B(`\n\n⚠ Le total consommé lu (${f(r.total,2)}) est plus petit que celui du relevé du ${avant.dt.replace('T',' ')} (${f(avant.total,2)}). C'est impossible : vérifiez sur l'écran du boîtier.`,
+             `\n\n⚠ The total used read (${f(r.total,2)}) is smaller than the one of the reading of ${avant.dt.replace('T',' ')} (${f(avant.total,2)}). That is impossible: check on the keypad screen.`);
+  const recharge = S.recharges.filter(x => x.dt > avant.dt && x.dt <= maint).reduce((s,x) => s + (+x.kwh || 0), 0);
+  const attendu = avant.kwh + recharge - (r.total - avant.total);
+  if (Math.abs(r.credit - attendu) <= Math.max(1, attendu * 0.03)) return '';
+  return B(`\n\n⚠ D'après le relevé du ${avant.dt.replace('T',' ')}` + (recharge ? ` et vos recharges (+${f(recharge,2)} kWh)` : '') + `, le crédit devrait être d'environ ${f(attendu,2)} kWh. Regardez bien l'écran du boîtier avant d'enregistrer` + (recharge ? '.' : ' (une recharge non saisie ?).'),
+           `\n\n⚠ From the reading of ${avant.dt.replace('T',' ')}` + (recharge ? ` and your top-ups (+${f(recharge,2)} kWh)` : '') + `, the credit should be about ${f(attendu,2)} kWh. Look closely at the keypad screen before saving` + (recharge ? '.' : ' (a top-up not entered?).'));
 }
 function camBoucle(){
   const v = $('cam-v');

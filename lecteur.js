@@ -47,7 +47,7 @@
     const I = new Float64Array((w + 1) * (h + 1));
     for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += gris[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; } }
     const r = Math.max(6, Math.round(h / 5)), noir = new Uint8Array(w * h);
-    const marge = Math.round(Math.min(w, h) * 0.04);
+    const marge = Math.round(Math.min(w, h) * 0.025);
     for (let y = marge; y < h - marge; y++) for (let x = marge; x < w - marge; x++) {
       const xa = Math.max(0, x - r), xb = Math.min(w, x + r + 1), ya = Math.max(0, y - r), yb = Math.min(h, y + r + 1);
       const moy = (I[yb * (w + 1) + xb] - I[ya * (w + 1) + xb] - I[yb * (w + 1) + xa] + I[ya * (w + 1) + xa]) / ((xb - xa) * (yb - ya));
@@ -157,14 +157,14 @@
       f: remplissage(c, 0, 0.3, 0.16, 0.42), b: remplissage(c, 0.7, 1, 0.16, 0.42), e: remplissage(c, 0, 0.3, 0.58, 0.84), c: remplissage(c, 0.7, 1, 0.58, 0.84)
     };
     const max = Math.max(...Object.values(z));
-    if (max < 0.15) return null;
+    if (max < 0.15) return '?';
     const bits = c.bits = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(s => z[s] > max * 0.45 ? '1' : '0').join('');
     let meilleur = null, dist = 9;
     for (const [ch, m] of [...Object.entries(MOTIFS), ...Object.entries(MOTIFS_7)]) {
       let n = 0; for (let i = 0; i < 7; i++) if (m[i] !== bits[i]) n++;
       if (n < dist) { dist = n; meilleur = ch; }
     }
-    return dist === 0 ? meilleur : null;
+    return dist === 0 ? meilleur : '?';                                // caractère de la taille d'un chiffre mais illisible
   }
 
   function lireBande(e, b) {
@@ -175,6 +175,8 @@
   function lire(img) {
     const z = trouverEcran(img);
     if (!z) return null;
+    // écran collé au bord de l'image : il dépasse sans doute du cadre
+    if (z.x0 <= 1 || z.y0 <= 1 || z.x1 >= img.width - 2 || z.y1 >= img.height - 2) return null;
     const e = encre(img, z), bs = bandes(e);
     if (!bs.length) return null;
     // les grands chiffres : la bande la plus haute
@@ -185,24 +187,33 @@
     const lus = lireBande(e, main);
     // les chiffres, lus de droite à gauche ; un caractère illisible fait rejeter l'image (la suivante sera meilleure).
     // L'écran affiche toujours deux décimales : la virgule est remise avant les deux derniers chiffres.
+    // Un chiffre coupé par le bord de l'image pourrait passer pour un autre (un 7 coupé ressemble à un 1) : image rejetée.
+    const bordD = e.w - Math.round(Math.min(e.w, e.h) * 0.025) - 3;
+    for (let y = main.y0; y <= main.y1; y++) for (let x = bordD; x < e.w; x++) if (e.noir[y * e.w + x]) return null;
+    let xFin = -1;
+    for (let y = main.y0; y <= main.y1; y++) for (let x = xFin + 1; x < e.w; x++) if (e.noir[y * e.w + x]) xFin = x;
+    // sur l'écran entier, les chiffres s'arrêtent loin du bord droit (environ 0,4 hauteur de chiffre) :
+    // s'ils le touchent presque, l'écran est en partie caché ou coupé et le dernier chiffre manque peut-être
+    if ((e.w - 1 - xFin) / Hm < 0.27) return null;
     let chiffres = '';
     for (let i = lus.length - 1; i >= 0; i--) {
       const ch = lus[i];
-      if (ch === '.') continue;
-      if (ch === null) { if (chiffres) return null; continue; }
+      if (ch === '.' || ch === null) continue;                 // virgule, ou petite tache sans importance
+      if (ch === '?') return null;                             // un chiffre illisible : on ne devine jamais
       if (!/\d/.test(ch)) break;
       chiffres = ch + chiffres;
     }
     if (!/^\d{3,7}$/.test(chiffres)) return null;
     const texte = String(+(chiffres.slice(0, -2)) ) + '.' + chiffres.slice(-2);
-    // l'étiquette : premier caractère de la bande juste au-dessus
+    // l'étiquette : la bande juste au-dessus des grands chiffres
     let code = '?';
     const dessus = bs.slice(0, iMain).filter(b => (b.y1 - b.y0 + 1) > Hm * 0.25).pop();
     if (dessus) {
-      const premier = lireBande(e, dessus).find(ch => ch && ch !== '.');
-      if (premier === 'C') code = 'credit';
-      else if (premier === '1') code = 'total';
-      else if (premier === '8') code = 'credit';            // « 801 » s'affiche juste après la saisie
+      // l'étiquette entière doit être lue : « C.50.0 » ou « 15.8.0 » (une étiquette coupée ne compte pas)
+      const lu = lireBande(e, dessus).filter(ch => ch && ch !== '.').join('');
+      // (la suite, « kWh » en petits caractères, n'est pas lisible en 7 segments et n'est pas regardée)
+      if (lu.startsWith('C500') || lu.startsWith('801')) code = 'credit';   // « 801 » s'affiche juste après la saisie
+      else if (lu.startsWith('1580')) code = 'total';
     }
     return { texte, valeur: +texte, code, ecran: z };
   }
@@ -220,19 +231,17 @@
         vus.set(cle, v);
       },
       resultat() {
-        const surs = [...vus.values()].filter(v => v.n >= seuil);
-        const codeDe = v => { const c = Object.entries(v.codes).filter(([k]) => k !== '?').sort((a, b) => b[1] - a[1])[0]; return c ? c[0] : '?'; };
+        // les deux valeurs les plus souvent lues (le boîtier n'en affiche que deux, en alternance)
+        const surs = [...vus.values()].filter(v => v.n >= seuil).sort((a, b) => b.n - a.n).slice(0, 2);
+        const score = v => (v.codes.credit || 0) - (v.codes.total || 0);   // > 0 : plutôt lu « C.50.0 »
         let credit = null, total = null;
-        for (const v of surs.sort((a, b) => b.n - a.n)) {
-          const c = codeDe(v);
-          if (c === 'credit' && !credit) credit = v;
-          else if (c === 'total' && !total) total = v;
-        }
-        // sans étiquette lisible : le total consommé est toujours le plus grand des deux
-        const restants = surs.filter(v => v !== credit && v !== total && codeDe(v) === '?');
-        for (const v of restants) {
-          if (!credit && (!total || v.valeur < total.valeur)) credit = v;
-          else if (!total && (!credit || v.valeur > credit.valeur)) total = v;
+        if (surs.length === 2) {
+          const [a, b] = surs;
+          // les étiquettes départagent ; à égalité, le total consommé est le plus grand des deux
+          const aCredit = score(a) !== score(b) ? score(a) > score(b) : a.valeur < b.valeur;
+          credit = aCredit ? a : b; total = aCredit ? b : a;
+        } else if (surs.length === 1) {
+          if (score(surs[0]) < 0) total = surs[0]; else credit = surs[0];
         }
         return { credit: credit && credit.valeur, total: total && total.valeur, lectures: [...vus.values()] };
       }
