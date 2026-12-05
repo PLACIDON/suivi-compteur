@@ -1184,8 +1184,8 @@ function camRemplir(r){
   if (r.total != null) $('v-t').value = r.total.toFixed(2);
   camEtat('');
   $('v-k').scrollIntoView({block:'center'});
-  alert(B(`Lu sur le boîtier :\n• crédit restant : ${f(r.credit,2)} kWh` + (r.total != null ? `\n• total consommé : ${f(r.total,2)} kWh` : '') + '\n\nVérifiez les valeurs, corrigez si besoin, puis touchez « Enregistrer le relevé ».',
-          `Read on the keypad:\n• credit left: ${f(r.credit,2)} kWh` + (r.total != null ? `\n• total used: ${f(r.total,2)} kWh` : '') + '\n\nCheck the values, correct them if needed, then tap “Save reading”.') + camCoherence(r));
+  alert(B(`Lu sur le boîtier :\n• crédit restant : ${f(r.credit,2)} kWh` + (r.total != null ? `\n• total consommé : ${f(r.total,2)} kWh` : `\n• total consommé : pas lu avec certitude (le dernier chiffre bougeait). Saisissez-le à la main, ou relancez la lecture en tenant le téléphone immobile quand « 15.8.0 » s'affiche.`) + '\n\nVérifiez les valeurs, corrigez si besoin, puis touchez « Enregistrer le relevé ».',
+          `Read on the keypad:\n• credit left: ${f(r.credit,2)} kWh` + (r.total != null ? `\n• total used: ${f(r.total,2)} kWh` : `\n• total used: not read with certainty (the last digit was changing). Type it, or read again holding the phone still while “15.8.0” is shown.`) + '\n\nCheck the values, correct them if needed, then tap “Save reading”.') + camCoherence(r));
 }
 /* Contrôle : crédit attendu = crédit du dernier relevé + recharges depuis − consommation depuis (écart des totaux). */
 function camCoherence(r){
