@@ -1,20 +1,27 @@
 /* Lecteur de l'écran du boîtier de recharge (CIU ENEO / SOCADEL).
    Tout se passe dans le téléphone : aucune image n'est envoyée.
    Entrée : une image (ImageData : width, height, data RGBA) où l'écran du boîtier est allumé (après 801 ↵).
-   Sortie : { texte:'54.46', valeur:54.46, code:'credit'|'total'|'?' } ou null si rien de lisible.
-   Le boîtier alterne deux affichages : C.50.0 (crédit restant, kWh) et 15.8.0 (total consommé, kWh). */
+   Sortie : { texte:'54.46', valeur:54.46, code:'credit'|'total'|'c813'|…|'?' } ou null si rien de lisible.
+   Le boîtier alterne deux affichages : C.50.0 (crédit restant, kWh) et 15.8.0 (total consommé, kWh).
+   Après un autre code (006, 813, 814, 819, 820 à 825, 870 à 872), l'étiquette en haut à gauche est ce code.
+   Tant que le compteur n'a pas répondu, le boîtier affiche « 0.00 » : ces valeurs d'attente sont ignorées. */
 (function (racine) {
   'use strict';
 
   /* 1. Trouver l'écran : la plus grande zone claire et bleutée (l'écran rétroéclairé). */
   function trouverEcran(img) {
+    // d'abord un bleu net ; sous un éclairage chaud (ampoule jaune), l'écran paraît gris-bleu : seuil plus souple
+    return chercherEcran(img, (r, g, b) => b > 135 && g > 115 && b - r > 12)
+        || chercherEcran(img, (r, g, b) => b > 85 && g > 80 && b - r > 6 && b >= g - 4, true);
+  }
+  function chercherEcran(img, bleu, rogner) {
     const W = img.width, H = img.height, d = img.data;
     const pas = Math.max(1, Math.round(Math.max(W, H) / 320));
     const w = Math.floor(W / pas), h = Math.floor(H / pas);
     const m = new Uint8Array(w * h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = ((y * pas) * W + x * pas) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
-      m[y * w + x] = (b > 135 && g > 115 && b - r > 12) ? 1 : 0;
+      m[y * w + x] = bleu(r, g, b) ? 1 : 0;
     }
     const vu = new Int32Array(w * h).fill(-1), pile = [];
     let meilleur = null;
@@ -30,9 +37,21 @@
       }
       const bw = x1 - x0 + 1, bh = y1 - y0 + 1, ratio = bw / bh;
       if (n < 150 || ratio < 1.3 || ratio > 4.5 || n / (bw * bh) < 0.45) continue;
-      if (!meilleur || n > meilleur.n) meilleur = { n, x0, y0, x1, y1 };
+      if (!meilleur || n > meilleur.n) meilleur = { n, x0, y0, x1, y1, s };
     }
     if (!meilleur) return null;
+    if (rogner) {
+      // seuil souple : la zone déborde sur le cadre gris de l'écran ; on retire les bords peu remplis
+      const M = meilleur, lig = y => { let n = 0; for (let x = M.x0; x <= M.x1; x++) n += vu[y * w + x] === M.s; return n / (M.x1 - M.x0 + 1); };
+      const col = x => { let n = 0; for (let y = M.y0; y <= M.y1; y++) n += vu[y * w + x] === M.s; return n / (M.y1 - M.y0 + 1); };
+      for (let i = 0; i < 4; i++) {
+        while (M.x1 - M.x0 > 10 && col(M.x0) < 0.35) M.x0++;
+        while (M.x1 - M.x0 > 10 && col(M.x1) < 0.35) M.x1--;
+        while (M.y1 - M.y0 > 6 && lig(M.y0) < 0.35) M.y0++;
+        while (M.y1 - M.y0 > 6 && lig(M.y1) < 0.35) M.y1--;
+      }
+      M.x0++; M.x1 -= 2; M.y0++; M.y1--;   // une case de plus vers l'intérieur : le bord exact est souvent flou
+    }
     return { x0: meilleur.x0 * pas, y0: meilleur.y0 * pas, x1: Math.min(W - 1, (meilleur.x1 + 1) * pas), y1: Math.min(H - 1, (meilleur.y1 + 1) * pas) };
   }
 
@@ -172,9 +191,32 @@
     return caracteres(e, b).map(c => lireCaractere(c, H));
   }
 
+  // codes lus en plus du crédit et du total ; 819 (nombre de coupures) s'affiche sans décimales
+  const AUTRES = ['006', '813', '814', '819', '820', '821', '822', '823', '824', '825', '869', '870', '871', '872'];
+  const ENTIERS = { c819: true };
+
+  /* Image tournée d'un quart de tour (vidéo filmée téléphone couché) : sens 1 = horaire, -1 = antihoraire. */
+  function tourner(img, sens) {
+    const W = img.width, H = img.height, s = img.data, d = new Uint8ClampedArray(s.length);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const nx = sens > 0 ? H - 1 - y : y, ny = sens > 0 ? x : W - 1 - x;
+      const i = (y * W + x) * 4, j = (ny * H + nx) * 4;
+      d[j] = s[i]; d[j + 1] = s[i + 1]; d[j + 2] = s[i + 2]; d[j + 3] = 255;
+    }
+    return { width: H, height: W, data: d };
+  }
+
   function lire(img) {
+    const r = lireDroit(img);
+    if (r !== false) return r;
+    // pas d'écran à l'endroit : l'image est peut-être couchée
+    for (const sens of [-1, 1]) { const t = lireDroit(tourner(img, sens)); if (t) return t; }
+    return null;
+  }
+
+  function lireDroit(img) {
     const z = trouverEcran(img);
-    if (!z) return null;
+    if (!z) return false;
     // écran collé au bord de l'image : il dépasse sans doute du cadre
     if (z.x0 <= 1 || z.y0 <= 1 || z.x1 >= img.width - 2 || z.y1 >= img.height - 2) return null;
     const e = encre(img, z), bs = bandes(e);
@@ -198,6 +240,18 @@
     // (le dernier chiffre du total change souvent, et pâlit pendant qu'il change)
     const margeD = (e.w - 1 - xFin) / Hm;
     if (margeD < 0.27 || margeD > 0.7) return null;
+    // l'étiquette : la bande juste au-dessus des grands chiffres
+    let code = '?';
+    const dessus = bs.slice(0, iMain).filter(b => (b.y1 - b.y0 + 1) > Hm * 0.25).pop();
+    if (dessus) {
+      // l'étiquette entière doit être lue : « C.50.0 », « 15.8.0 », « 813 »… (une étiquette coupée ne compte pas)
+      const lu = lireBande(e, dessus).filter(ch => ch && ch !== '.').join('');
+      // (la suite, « T1 » et « kWh » en petits caractères, n'est pas regardée)
+      if (lu.startsWith('C500') || lu.startsWith('801')) code = 'credit';   // « 801 » s'affiche juste après la saisie
+      else if (lu.startsWith('1580')) code = 'total';
+      else if (lu.startsWith('003')) return null;                          // saisie d'un code en cours (« 003 » puis le code tapé)
+      else { const a = AUTRES.find(c => lu.startsWith(c)); if (a) code = 'c' + a; }
+    }
     let chiffres = '', xPrec = null, tache = false;
     for (let i = lus.length - 1; i >= 0; i--) {
       const ch = lus[i];
@@ -212,17 +266,14 @@
       xPrec = cs[i].X1;
       chiffres = ch + chiffres;
     }
-    if (!/^\d{3,7}$/.test(chiffres)) return null;
-    const texte = String(+(chiffres.slice(0, -2)) ) + '.' + chiffres.slice(-2);
-    // l'étiquette : la bande juste au-dessus des grands chiffres
-    let code = '?';
-    const dessus = bs.slice(0, iMain).filter(b => (b.y1 - b.y0 + 1) > Hm * 0.25).pop();
-    if (dessus) {
-      // l'étiquette entière doit être lue : « C.50.0 » ou « 15.8.0 » (une étiquette coupée ne compte pas)
-      const lu = lireBande(e, dessus).filter(ch => ch && ch !== '.').join('');
-      // (la suite, « kWh » en petits caractères, n'est pas lisible en 7 segments et n'est pas regardée)
-      if (lu.startsWith('C500') || lu.startsWith('801')) code = 'credit';   // « 801 » s'affiche juste après la saisie
-      else if (lu.startsWith('1580')) code = 'total';
+    let texte;
+    if (ENTIERS[code]) { if (!/^\d{1,6}$/.test(chiffres)) return null; texte = String(+chiffres); }
+    else {
+      if (!/^\d{3,7}$/.test(chiffres)) return null;
+      // trois chiffres sans étiquette lue : c'est peut-être le code en train d'être tapé (« 006 », « 813 »…)
+      if (code === '?' && chiffres.length === 3) return null;
+      texte = String(+(chiffres.slice(0, -2))) + '.' + chiffres.slice(-2);
+      if (+texte === 0) return null;   // « 0.00 » : le boîtier attend la réponse du compteur
     }
     return { texte, valeur: +texte, code, ecran: z };
   }
@@ -230,10 +281,14 @@
   /* Accumulateur : une valeur n'est retenue que lue identique plusieurs fois. */
   function Accumulateur(seuil) {
     seuil = seuil || 3;
-    const vus = new Map();
+    const vus = new Map(), autres = new Map();
     return {
       ajouter(r) {
         if (!r) return;
+        if (/^c\d/.test(r.code)) {   // autre code (006, 813…) : retenu seulement avec son étiquette
+          const k = r.code + '|' + r.texte, v = autres.get(k) || { code: r.code.slice(1), texte: r.texte, valeur: r.valeur, n: 0 };
+          v.n++; autres.set(k, v); return;
+        }
         const cle = r.texte;
         const v = vus.get(cle) || { texte: r.texte, valeur: r.valeur, n: 0, codes: {} };
         v.n++; v.codes[r.code] = (v.codes[r.code] || 0) + 1;
@@ -241,7 +296,12 @@
       },
       resultat() {
         // les deux valeurs les plus souvent lues (le boîtier n'en affiche que deux, en alternance)
-        const surs = [...vus.values()].filter(v => v.n >= seuil).sort((a, b) => b.n - a.n).slice(0, 2);
+        // si des valeurs ont été lues avec l'étiquette C.50.0 ou 15.8.0, seules celles-là comptent
+        // (une valeur sans étiquette peut venir d'un autre code affiché entre-temps)
+        let cand = [...vus.values()].filter(v => v.n >= seuil);
+        const etiq = cand.filter(v => v.codes.credit || v.codes.total);
+        if (etiq.length) cand = etiq;
+        const surs = cand.sort((a, b) => b.n - a.n).slice(0, 2);
         const score = v => (v.codes.credit || 0) - (v.codes.total || 0);   // > 0 : plutôt lu « C.50.0 »
         let credit = null, total = null;
         if (surs.length === 2) {
@@ -252,11 +312,16 @@
         } else if (surs.length === 1) {
           if (score(surs[0]) < 0) total = surs[0]; else credit = surs[0];
         }
-        return { credit: credit && credit.valeur, total: total && total.valeur, lectures: [...vus.values()] };
+        // autres codes : pour chacun, la valeur la plus souvent lue
+        const best = {};
+        for (const v of autres.values()) if (v.n >= seuil && (!best[v.code] || v.n > best[v.code].n)) best[v.code] = v;
+        const codes = {};
+        Object.keys(best).forEach(c => { codes[c] = best[c].valeur; });
+        return { credit: credit && credit.valeur, total: total && total.valeur, codes, lectures: [...vus.values()] };
       }
     };
   }
 
-  const api = { lire, trouverEcran, Accumulateur };
+  const api = { lire, trouverEcran, Accumulateur, tourner };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else racine.LecteurCIU = api;
 })(typeof window !== 'undefined' ? window : globalThis);

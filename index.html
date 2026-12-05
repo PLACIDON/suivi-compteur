@@ -179,6 +179,10 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <div class="card"><h2>Contrôle du compteur</h2>
     <p class="mut">Entre deux relevés, le crédit doit baisser exactement de ce que le total consommé augmente (recharges comprises). Un écart veut dire que le compteur débite trop, ou qu'une recharge n'a pas été saisie.</p>
     <div id="ct-res"></div></div>
+  <div class="card" id="ck-carte"><h2>Autres codes du compteur</h2>
+    <div id="ck-zone"></div>
+    <p id="ck-etat" class="cam-etat"></p>
+    <div id="ck-res"></div></div>
 </section>
 
 <section id="p-alertes">
@@ -327,7 +331,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
       <tr><td><code>814</code></td><td class="l">Consommation du mois en cours</td></tr>
       <tr><td><code>815 / 816</code></td><td class="l">Date / heure de la dernière recharge</td></tr>
       <tr><td><code>817</code></td><td class="l">Montant de la dernière recharge</td></tr>
-      <tr><td><code>819</code></td><td class="l">Nombre de coupures enregistrées</td></tr>
+      <tr><td><code>819</code></td><td class="l">Nombre de coupures enregistrées par le compteur (un nombre, pas des heures)</td></tr>
       <tr><td><code>820 à 825</code></td><td class="l">Consommation des six mois précédents : 820 = mois dernier, 821 = il y a 2 mois, jusqu'à 825 = il y a 6 mois</td></tr>
       <tr><td><code>830 à 839</code></td><td class="l">Historique des codes de recharge, du plus récent (830) au dixième (839)</td></tr>
       <tr><td><code>869</code></td><td class="l">Limite de puissance du compteur</td></tr>
@@ -335,11 +339,13 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
       <tr><td><code>006</code></td><td class="l">Énergie totale rechargée depuis l'installation (code imprimé sur le boîtier)</td></tr>
       <tr><td><code>000</code></td><td class="l">Reconnexion manuelle (code imprimé sur le boîtier)</td></tr>
     </table></div>
+    <p class="tip">✓ Vérifiés sur un boîtier CIU Eneo de 2024 (décembre 2026) : 006, 801, 813, 814, 819, 820 et 870. Les autres viennent des guides et peuvent varier selon le modèle.</p>
     <p class="mut">Codes tirés des guides clients Eneo Cameroun et de l'étiquette du boîtier. Ils peuvent varier selon le modèle du compteur : si un code ne répond pas, vérifiez auprès de l'agence. Le guide est ambigu pour 837 (sixième ou huitième recharge).</p>
   </div>
   <div class="card"><h2>En cas de problème</h2>
     <div class="tip w">Le boîtier affiche FAILED : il ne communique pas avec le compteur. Branchez-le directement sur une prise murale, sans multiprise ni régulateur de tension, puis réessayez 801.</div>
     <div class="tip">Le boîtier bipe : tapez 812 puis ↵ pour arrêter l'alarme, puis 801 pour vérifier votre crédit.</div>
+    <div class="tip">Après un code, le boîtier affiche d'abord « 0.00 » ou des tirets pendant qu'il interroge le compteur : attendez quelques secondes que le symbole T1 et la vraie valeur apparaissent.</div>
     <div class="tip">Crédit épuisé : tapez 810 pour consulter le crédit de secours et 811 pour l'activer.</div>
   </div>
   <div class="card"><h2>Acheter une recharge par téléphone</h2>
@@ -409,7 +415,7 @@ const CLE = 'suivi-compteur-v2', CLE1 = 'suivi-compteur-v1';
 const DEF = () => ({tranches:[{max:110,prix:50},{max:400,prix:79},{max:800,prix:94},{max:null,prix:99}], tva:19.25, seuil:110, mode:'global'});
 const COUL = ['var(--t1)','var(--t2)','var(--t3)','var(--t4)'];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-const nouveauCompteur = (num='', nom='Mon compteur', base={}) => ({id:uid(), num, nom, cfg:DEF(), recharges:[], releves:[], appareils:[], coupures:[], codes:[], quartier:'', zone:'', url:'', officiel:null, ...base});
+const nouveauCompteur = (num='', nom='Mon compteur', base={}) => ({id:uid(), num, nom, cfg:DEF(), recharges:[], releves:[], appareils:[], coupures:[], codes:[], lectures:[], quartier:'', zone:'', url:'', officiel:null, ...base});
 /* Une fiche par compteur : chaque numéro a ses propres données. */
 let DB = {actif:null, compteurs:[]};
 try {
@@ -454,7 +460,7 @@ const D = {
   "Nouveau relevé":"New reading", "Sur le boîtier, tapez":"On the keypad, type", "puis la touche rouge ↵ : l'écran affiche l'énergie disponible.":"then the red ↵ key: the screen shows the available energy.", "Énergie disponible (kWh)":"Available energy (kWh)", "Enregistrer le relevé":"Save reading",
   "Deux relevés au minimum sont nécessaires pour calculer la consommation journalière.":"At least two readings are needed to compute daily consumption.",
   "Bilan par mois":"Monthly summary", "Recharges : d'après l'onglet Recharges. Consommé : d'après le total 15.8.0 de vos relevés (réparti entre les mois quand deux relevés les encadrent).":"Top-ups: from the Top-ups tab. Used: from the 15.8.0 total of your readings (split between months when two readings surround them).",
-  "Contrôle du compteur":"Meter check", "Entre deux relevés, le crédit doit baisser exactement de ce que le total consommé augmente (recharges comprises). Un écart veut dire que le compteur débite trop, ou qu'une recharge n'a pas été saisie.":"Between two readings, the credit must go down by exactly as much as the total used goes up (top-ups included). A gap means the meter charges too much, or a top-up was not entered.",
+  "Contrôle du compteur":"Meter check", "Autres codes du compteur":"Other meter codes", "Entre deux relevés, le crédit doit baisser exactement de ce que le total consommé augmente (recharges comprises). Un écart veut dire que le compteur débite trop, ou qu'une recharge n'a pas été saisie.":"Between two readings, the credit must go down by exactly as much as the total used goes up (top-ups included). A gap means the meter charges too much, or a top-up was not entered.",
   "Rappel de relevé":"Reading reminder",
   "Heure":"Time", "Jours":"Days", "Notifications":"Notifications", "🔔 Activer les notifications":"🔔 Turn on notifications", "Essai maintenant":"Test now", "Essai dans 1 minute":"Test in 1 minute", "Effacer le journal":"Clear log", "🔔 Notifications et rappels":"🔔 Notifications and reminders", "Notifications et rappels":"Notifications and reminders", "Activer, régler, journal":"Turn on, set up, log", "🔔 Rappels et alertes de crédit":"🔔 Reminders and credit alerts", "Régler le rappel de relevé et l'alerte, voir le journal des notifications":"Set the reading reminder and the alert, see the notification log",
   "Ici : activer les notifications, régler le rappel de relevé et l'alerte de crédit, et voir ce qui a été envoyé et reçu.":"Here: turn on notifications, set the reading reminder and the credit alert, and see what was sent and received.", "Journal des notifications":"Notification log", "Actualiser le journal":"Refresh log", "📤 = envoyée par le serveur et acceptée par Apple/Google. 📱 = reçue par ce téléphone. Si vous voyez 📤 sans 📱, vérifiez Réglages → Notifications → Coupure 237 sur le téléphone.":"📤 = sent by the server and accepted by Apple/Google. 📱 = received by this phone. If you see 📤 without 📱, check Settings → Notifications → Coupure 237 on the phone.", "Désactiver":"Turn off",
@@ -474,11 +480,13 @@ const D = {
   "Codes du boîtier":"Keypad codes", "Tapez le code puis la touche rouge ↵. La touche bleue ← efface le dernier chiffre.":"Type the code then the red ↵ key. The blue ← key deletes the last digit.", "Chercher un code ou un mot, ex. 804 ou recharge":"Search a code or a word, e.g. 804 or top-up", "Fonction":"Function", "20 chiffres":"20 digits",
   "Recharge : tapez le code reçu par SMS ou inscrit sur le ticket, sans espaces, puis ↵. Tapez ensuite 801 pour vérifier le nouveau solde.":"Top-up: type the code received by SMS or printed on the ticket, without spaces, then ↵. Then type 801 to check the new balance.",
   "Crédit restant en kWh":"Remaining credit in kWh", "Total des kWh consommés depuis le début du comptage":"Total kWh used since metering began", "Date / heure affichées par le compteur":"Date / time shown by the meter", "Numéro du compteur : notez les 8 premiers chiffres, puis les 3 suivants lorsqu'ils défilent":"Meter number: note the first 8 digits, then the next 3 as they scroll",
-  "Consultation du crédit de secours":"Check the emergency credit", "Activation du crédit de secours (avance de 10 kWh d'après le guide Eneo)":"Activate the emergency credit (10 kWh advance according to the Eneo guide)", "Arrêt de l'alarme sonore (bip)":"Stop the audible alarm (beep)", "Consommation d'hier":"Yesterday's consumption", "Consommation du mois en cours":"Current month's consumption", "Date / heure de la dernière recharge":"Date / time of the last top-up", "Montant de la dernière recharge":"Amount of the last top-up", "Nombre de coupures enregistrées":"Number of recorded power cuts",
+  "Consultation du crédit de secours":"Check the emergency credit", "Activation du crédit de secours (avance de 10 kWh d'après le guide Eneo)":"Activate the emergency credit (10 kWh advance according to the Eneo guide)", "Arrêt de l'alarme sonore (bip)":"Stop the audible alarm (beep)", "Consommation d'hier":"Yesterday's consumption", "Consommation du mois en cours":"Current month's consumption", "Date / heure de la dernière recharge":"Date / time of the last top-up", "Montant de la dernière recharge":"Amount of the last top-up", "Nombre de coupures enregistrées par le compteur (un nombre, pas des heures)":"Number of power cuts recorded by the meter (a count, not hours)",
   "820 à 825":"820 to 825", "830 à 839":"830 to 839", "Consommation des six mois précédents : 820 = mois dernier, 821 = il y a 2 mois, jusqu'à 825 = il y a 6 mois":"Consumption of the previous six months: 820 = last month, 821 = 2 months ago, up to 825 = 6 months ago", "Historique des codes de recharge, du plus récent (830) au dixième (839)":"Top-up code history, from the most recent (830) to the tenth (839)", "Limite de puissance du compteur":"Meter power limit", "Tension des phases A / B / C":"Voltage of phases A / B / C",
   "Énergie totale rechargée depuis l'installation (code imprimé sur le boîtier)":"Total energy topped up since installation (code printed on the keypad)", "Reconnexion manuelle (code imprimé sur le boîtier)":"Manual reconnection (code printed on the keypad)",
   "Codes tirés des guides clients Eneo Cameroun et de l'étiquette du boîtier. Ils peuvent varier selon le modèle du compteur : si un code ne répond pas, vérifiez auprès de l'agence. Le guide est ambigu pour 837 (sixième ou huitième recharge).":"Codes taken from Eneo Cameroon customer guides and from the keypad label. They may vary with the meter model: if a code does not respond, check with the agency. The guide is ambiguous about 837 (sixth or eighth top-up).",
-  "En cas de problème":"Troubleshooting", "Le boîtier affiche FAILED : il ne communique pas avec le compteur. Branchez-le directement sur une prise murale, sans multiprise ni régulateur de tension, puis réessayez 801.":"The keypad shows FAILED: it is not communicating with the meter. Plug it directly into a wall socket, without a power strip or voltage regulator, then try 801 again.", "Le boîtier bipe : tapez 812 puis ↵ pour arrêter l'alarme, puis 801 pour vérifier votre crédit.":"The keypad beeps: type 812 then ↵ to stop the alarm, then 801 to check your credit.", "Crédit épuisé : tapez 810 pour consulter le crédit de secours et 811 pour l'activer.":"Credit exhausted: type 810 to check the emergency credit and 811 to activate it.",
+  "En cas de problème":"Troubleshooting", "Le boîtier affiche FAILED : il ne communique pas avec le compteur. Branchez-le directement sur une prise murale, sans multiprise ni régulateur de tension, puis réessayez 801.":"The keypad shows FAILED: it is not communicating with the meter. Plug it directly into a wall socket, without a power strip or voltage regulator, then try 801 again.", "Le boîtier bipe : tapez 812 puis ↵ pour arrêter l'alarme, puis 801 pour vérifier votre crédit.":"The keypad beeps: type 812 then ↵ to stop the alarm, then 801 to check your credit.",
+  "Après un code, le boîtier affiche d'abord « 0.00 » ou des tirets pendant qu'il interroge le compteur : attendez quelques secondes que le symbole T1 et la vraie valeur apparaissent.":"After a code, the keypad first shows “0.00” or dashes while it asks the meter: wait a few seconds for the T1 symbol and the real value to appear.",
+  "✓ Vérifiés sur un boîtier CIU Eneo de 2024 (décembre 2026) : 006, 801, 813, 814, 819, 820 et 870. Les autres viennent des guides et peuvent varier selon le modèle.":"✓ Checked on a 2024 Eneo CIU keypad (December 2026): 006, 801, 813, 814, 819, 820 and 870. The others come from the guides and may vary with the model.", "Crédit épuisé : tapez 810 pour consulter le crédit de secours et 811 pour l'activer.":"Credit exhausted: type 810 to check the emergency credit and 811 to activate it.",
   "Acheter une recharge par téléphone":"Buy a top-up by phone", "MTN Mobile Money, puis le menu de paiement de factures":"MTN Mobile Money, then the bill payment menu", "Orange Money, puis le menu de paiement de factures":"Orange Money, then the bill payment menu", "Les menus des opérateurs changent : vérifiez le chemin exact auprès de votre opérateur.":"Operator menus change: check the exact path with your operator.", "Mes codes":"My codes", "Ajouter le code":"Add code",
   "Numéro du compteur (11 à 13 chiffres)":"Meter number (11 to 13 digits)", "Supprimer ce compteur":"Delete this meter", "Ajouter un compteur":"Add a meter", "Chaque compteur a ses propres recharges, relevés, appareils, coupures et tarifs. Changez de compteur avec la liste en haut de l'écran.":"Each meter has its own top-ups, readings, appliances, outages and tariffs. Switch meters with the list at the top of the screen.", "Ajouter le compteur":"Add meter",
   "Tarifs par tranche":"Tiered tariffs", "Vérifiez ces valeurs sur un reçu ou auprès de l'agence. Le cumul repart de zéro chaque 1er du mois.":"Check these values against a receipt or with the agency. The running total resets on the 1st of each month.", "Mode de calcul":"Calculation mode", "Tranche atteinte : toute la recharge au prix de la tranche atteinte":"Tier reached: the whole top-up at the price of the tier reached", "Progressif : chaque kWh au prix de sa tranche":"Progressive: each kWh at the price of its own tier", "TVA (%)":"VAT (%)", "TVA à partir de (kWh/mois)":"VAT from (kWh/month)", "Valeurs par défaut":"Default values",
@@ -1008,7 +1016,7 @@ function rendre(){
   $('d-proj').textContent = C.moy ? f(coutPour(C.moy*30,0),0) + ' F' : '–';
   $('d-alerte').innerHTML = alerteCredit(C);
   $('al-etat').innerHTML = alerteCredit(C, true);
-  rendreBilan(R); rendreControle(R); rendreRappel();
+  rendreBilan(R); rendreControle(R); rendreCodes(R); rendreRappel();
 
   const tips = [];
   if (!S.recharges.length) tips.push(['', 'Commencez par enregistrer vos recharges (onglet Recharges), avec les kWh indiqués sur le reçu.']);
@@ -1198,11 +1206,13 @@ function rendreBilan(R){
       L.conso += d * (fin - t) / (tb - ta); L.jConso += (fin - t) / JOUR; t = fin;
     }
   }
+  const CM = consoMoisCompteur();
+  CM.forEach((v, m) => ligne(m));
   const mois = [...M.keys()].sort().reverse().slice(0, 12);
   const nom = m => new Date(m + '-15').toLocaleDateString(LOC, {month:'long', year:'numeric'});
-  $('b-tab').innerHTML = `<tr><th class="l">${B('Mois','Month')}</th><th>${B('Recharges','Top-ups')}</th><th>FCFA</th><th>${B('kWh achetés','kWh bought')}</th><th>F/kWh</th><th>${B('Tranche','Tier')}</th><th>${B('kWh consommés','kWh used')}</th></tr>` +
+  $('b-tab').innerHTML = `<tr><th class="l">${B('Mois','Month')}</th><th>${B('Recharges','Top-ups')}</th><th>FCFA</th><th>${B('kWh achetés','kWh bought')}</th><th>F/kWh</th><th>${B('Tranche','Tier')}</th><th>${B('kWh consommés','kWh used')}</th>${CM.size ? `<th>${B('Compteur','Meter')}</th>` : ''}</tr>` +
     (mois.length ? mois.map(m => { const L = M.get(m);
-      return `<tr><td class="l">${nom(m)}</td><td>${L.n || '–'}</td><td>${L.n ? f(L.fcfa,0) : '–'}</td><td>${L.n ? f(L.kwh,1) : '–'}</td><td>${L.kwh ? f(L.fcfa/L.kwh,1) : '–'}</td><td>${L.n ? iTranche(L.kwh - 1e-6) + 1 : '–'}</td><td>${L.jConso ? f(L.conso,1) + `<div class="mut">${B(`sur ${f(L.jConso,1)} j`, `over ${f(L.jConso,1)} d`)}</div>` : '–'}</td></tr>`; }).join('')
+      return `<tr><td class="l">${nom(m)}</td><td>${L.n || '–'}</td><td>${L.n ? f(L.fcfa,0) : '–'}</td><td>${L.n ? f(L.kwh,1) : '–'}</td><td>${L.kwh ? f(L.fcfa/L.kwh,1) : '–'}</td><td>${L.n ? iTranche(L.kwh - 1e-6) + 1 : '–'}</td><td>${L.jConso ? f(L.conso,1) + `<div class="mut">${B(`sur ${f(L.jConso,1)} j`, `over ${f(L.jConso,1)} d`)}</div>` : '–'}</td>${CM.size ? `<td>${CM.has(m) ? f(CM.get(m).v,1) + (CM.get(m).au ? `<div class="mut">${B('au', 'to')} ${CM.get(m).au}</div>` : '') : '–'}</td>` : ''}</tr>`; }).join('')
     : `<tr><td colspan="7" class="mut">${B('Aucune recharge ni relevé pour le moment.', 'No top-up or reading yet.')}</td></tr>`);
 }
 /* Contrôle : pour chaque paire de relevés avec total, crédit débité = crédit avant + recharges − crédit après ; il doit égaler la hausse du total. */
@@ -1227,6 +1237,118 @@ function rendreControle(R){
     : estime ? `<div class="tip">${B('Saisissez les kWh indiqués sur le reçu de recharge pour un contrôle exact.', 'Enter the kWh shown on the top-up receipt for an exact check.')}</div>`
     : `<div class="tip"><span class="ok">✓</span> ${B(`Votre compteur débite exactement ce que vous consommez (${f(sC,2)} kWh consommés, ${f(sD,2)} kWh débités).`, `Your meter charges exactly what you use (${f(sC,2)} kWh used, ${f(sD,2)} kWh charged).`)}</div>`;
   $('ct-res').innerHTML = bilan + `<div class="scroll"><table><tr><th class="l">${B('Période','Period')}</th><th>${B('Consommé','Used')}</th><th>${B('Débité','Charged')}</th><th></th></tr>${lignes}</table></div>`;
+}
+/* ---------- Autres codes du boîtier (006, 813, 814, 819, 820 à 825, 870 à 872) ---------- */
+const MOIS_PASSE = n => B(n === 1 ? 'mois dernier' : `il y a ${n} mois`, n === 1 ? 'last month' : `${n} months ago`);
+const CODES_INFO = {
+  '006': {u:'kWh', d:() => B('Énergie totale rechargée depuis la pose', 'Total energy topped up since installation')},
+  '813': {u:'kWh', d:() => B("Consommation d'hier", "Yesterday's consumption")},
+  '814': {u:'kWh', d:() => B('Consommation du mois en cours', 'Consumption this month')},
+  '819': {u:'',    d:() => B('Nombre de coupures enregistrées', 'Number of power cuts recorded')},
+  ...Object.fromEntries([1,2,3,4,5,6].map(n => [String(819 + n), {u:'kWh', d:() => B(`Consommation du ${MOIS_PASSE(n)}`, `Consumption ${MOIS_PASSE(n)}`)}])),
+  '870': {u:'V', d:() => B('Tension (phase A)', 'Voltage (phase A)')},
+  '871': {u:'V', d:() => B('Tension (phase B)', 'Voltage (phase B)')},
+  '872': {u:'V', d:() => B('Tension (phase C)', 'Voltage (phase C)')}
+};
+const codeVal = (c, v) => (c === '819' ? f(v, 0) : f(v, 2)) + (CODES_INFO[c] && CODES_INFO[c].u ? ' ' + CODES_INFO[c].u : '');
+function codeEnregistrer(code, v, dt){
+  if (!CODES_INFO[code] || !isFinite(v)) return false;
+  dt = dt || maintenant();
+  // la même valeur déjà notée il y a moins de 30 minutes : rien de neuf
+  const deja = S.lectures.some(x => x.code === code && Math.abs(x.v - v) < 0.005 && Math.abs(new Date(dt) - new Date(x.dt)) < 30 * 60000);
+  if (deja) return false;
+  S.lectures.push({id:uid(), dt, code, v:+v}); sauver(); return true;
+}
+const derniere = (c, avant) => S.lectures.filter(x => x.code === c && (!avant || x.dt < avant)).sort((a,b) => a.dt.localeCompare(b.dt)).pop();
+/* Consommation par mois d'après le compteur : 820 à 825 (mois passés) et 814 (mois en cours, jusqu'à la date lue). */
+function consoMoisCompteur(){
+  const M = new Map();
+  [...S.lectures].sort((a,b) => a.dt.localeCompare(b.dt)).forEach(x => {
+    const n = +x.code - 819, d = new Date(x.dt);
+    if (x.code === '814') M.set(x.dt.slice(0,7), {v:x.v, au:new Date(x.dt).toLocaleDateString(LOC, {day:'numeric', month:'short'})});
+    else if (n >= 1 && n <= 6) { const m = new Date(d.getFullYear(), d.getMonth() - n, 15); M.set(`${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}`, {v:x.v}); }
+  });
+  return M;
+}
+function rendreCodes(R){
+  const el = $('ck-res'), L = S.lectures, morceaux = [];
+  if (!L.length) { el.innerHTML = `<p class="mut">${B('Aucun code lu pour le moment.', 'No code read yet.')}</p>`; return; }
+  const RR = R || rechargesCalc(), entre = (a, b) => RR.filter(r => r.dt > a && r.dt <= b).reduce((s,r) => s + r.kwhEff, 0);
+  // 006 : rechargé − consommé = crédit, à tout moment (la consommation s'annule) ; on compare au relevé le plus proche
+  const r6 = derniere('006');
+  if (r6) {
+    const T = S.releves.filter(v => v.total != null && v.kwh != null);
+    const proche = T.sort((a,b) => Math.abs(new Date(a.dt) - new Date(r6.dt)) - Math.abs(new Date(b.dt) - new Date(r6.dt)))[0];
+    let txt = `<b>${B('Rechargé depuis la pose', 'Topped up since installation')}</b> : ${codeVal('006', r6.v)}`;
+    if (proche) {
+      const rech = proche.dt < r6.dt ? entre(proche.dt, r6.dt) : -entre(r6.dt, proche.dt);
+      const attendu = proche.total + proche.kwh + rech, ecart = r6.v - attendu;
+      txt += Math.abs(ecart) <= 0.1
+        ? `<br><span class="ok">✓</span> ${B(`Compteur juste : rechargé (${f(r6.v,2)}) − consommé (${f(proche.total,2)}) = crédit (${f(proche.kwh,2)} kWh), au relevé du ${dateFr(proche.dt)}.`, `Meter correct: topped up (${f(r6.v,2)}) − used (${f(proche.total,2)}) = credit (${f(proche.kwh,2)} kWh), at the reading of ${dateFr(proche.dt)}.`)}`
+        : `<br><span class="ko">⚠</span> ${B(`Écart de ${f(ecart,2)} kWh entre le rechargé (${f(r6.v,2)}) et consommé + crédit (${f(attendu,2)}, relevé du ${dateFr(proche.dt)}${rech ? ' et recharges saisies' : ''}). ${ecart > 0 ? 'Une recharge non saisie dans l\'onglet Recharges, ou un relevé faux ?' : 'Le compteur a crédité moins que prévu : vérifiez le relevé ; si l\'écart se confirme, gardez ces chiffres pour ENEO.'}`, `Gap of ${f(ecart,2)} kWh between topped up (${f(r6.v,2)}) and used + credit (${f(attendu,2)}, reading of ${dateFr(proche.dt)}${rech ? ' and entered top-ups' : ''}). ${ecart > 0 ? 'A top-up not entered in the Top-ups tab, or a wrong reading?' : 'The meter credited less than expected: check the reading; if the gap is confirmed, keep these figures for ENEO.'}`)}`;
+    } else txt += `<br><span class="mut">${B('Faites aussi un relevé 801 (crédit et total) : l\'application vérifiera que rechargé − consommé = crédit.', 'Also take an 801 reading (credit and total): the app will check that topped up − used = credit.')}</span>`;
+    // entre deux lectures de 006 : kWh reçus par le compteur contre kWh saisis dans Recharges
+    const a6 = derniere('006', r6.dt);
+    if (a6) {
+      const recu = r6.v - a6.v, saisi = entre(a6.dt, r6.dt);
+      if (recu > 0.05 || saisi > 0.05) txt += Math.abs(recu - saisi) <= 0.5
+        ? `<br><span class="ok">✓</span> ${B(`Recharges depuis le ${dateFr(a6.dt)} : ${f(recu,2)} kWh reçus par le compteur, comme saisi.`, `Top-ups since ${dateFr(a6.dt)}: ${f(recu,2)} kWh received by the meter, as entered.`)}`
+        : `<br><span class="ko">⚠</span> ${B(`Depuis le ${dateFr(a6.dt)}, le compteur a reçu ${f(recu,2)} kWh ; vous avez saisi ${f(saisi,2)} kWh dans Recharges.`, `Since ${dateFr(a6.dt)}, the meter received ${f(recu,2)} kWh; you entered ${f(saisi,2)} kWh in Top-ups.`)}`;
+    }
+    morceaux.push(txt);
+  }
+  // 813 et 814
+  const r13 = derniere('813');
+  if (r13) morceaux.push(`<b>${B('Hier', 'Yesterday')}</b> : ${codeVal('813', r13.v)} <span class="mut">(${B('lu le', 'read on')} ${dateFr(r13.dt)})</span>`);
+  const r14 = derniere('814');
+  if (r14) {
+    const d = new Date(r14.dt), debut = new Date(d.getFullYear(), d.getMonth(), 1), jours = (d - debut) / JOUR, nj = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    let txt = `<b>${B('Ce mois-ci', 'This month')}</b> : ${codeVal('814', r14.v)} <span class="mut">(${B('au', 'to')} ${dateFr(r14.dt)})</span>`;
+    if (jours >= 1 && r14.dt.slice(0,7) === maintenant().slice(0,7)) {
+      const proj = r14.v / jours * nj;
+      txt += `<br>${B(`À ce rythme (${f(r14.v / jours,1)} kWh par jour) : environ <b>${f(proj,0)} kWh</b> sur le mois, tranche ${iTranche(proj) + 1}.`, `At this pace (${f(r14.v / jours,1)} kWh per day): about <b>${f(proj,0)} kWh</b> for the month, tier ${iTranche(proj) + 1}.`)}`;
+    }
+    morceaux.push(txt);
+  }
+  // 820 à 825
+  const passes = ['820','821','822','823','824','825'].map(c => derniere(c)).filter(Boolean);
+  if (passes.length) {
+    const nom = x => { const d = new Date(x.dt), m = new Date(d.getFullYear(), d.getMonth() - (+x.code - 819), 15); return m.toLocaleDateString(LOC, {month:'long', year:'numeric'}); };
+    morceaux.push(`<b>${B('Mois passés (compteur)', 'Past months (meter)')}</b> : ` + passes.map(x => `${nom(x)} ${codeVal(x.code, x.v)}`).join(' · ') +
+      `<br><span class="mut">${B('Ajoutés au bilan par mois, colonne « Compteur ». Tapez 821 à 825 pour remonter jusqu\'à 6 mois.', 'Added to the monthly summary, “Meter” column. Type 821 to 825 to go back up to 6 months.')}</span>`);
+  }
+  // 819 : nombre de coupures, et combien depuis la lecture précédente
+  const r19 = derniere('819');
+  if (r19) {
+    const a19 = derniere('819', r19.dt);
+    morceaux.push(`<b>${B('Coupures enregistrées par le compteur', 'Power cuts recorded by the meter')}</b> : ${f(r19.v,0)}` +
+      (a19 ? ` — ${B(`<b>${f(r19.v - a19.v,0)}</b> depuis le ${dateFr(a19.dt)}`, `<b>${f(r19.v - a19.v,0)}</b> since ${dateFr(a19.dt)}`)}` : `<br><span class="mut">${B('Relisez le 819 plus tard : l\'application comptera les coupures survenues entre-temps.', 'Read 819 again later: the app will count the cuts in between.')}</span>`));
+  }
+  // 870 à 872 : tension (réseau 220 V, tolérance ±10 % : 198 à 242 V)
+  ['870','871','872'].map(c => derniere(c)).filter(Boolean).forEach(x => {
+    const v = x.v, etat = v < 198 ? `<span class="ko">⚠ ${B('basse : moteurs (frigo, climatiseur, pompe) en danger ; un régulateur ou un stabilisateur protège ces appareils', 'low: motors (fridge, air conditioner, pump) at risk; a voltage regulator protects them')}</span>`
+      : v > 242 ? `<span class="ko">⚠ ${B('haute : risque pour l\'électronique ; utilisez un parafoudre ou un stabilisateur', 'high: risk for electronics; use a surge protector or stabiliser')}</span>`
+      : `<span class="ok">✓</span> ${B('normale (198 à 242 V)', 'normal (198 to 242 V)')}`;
+    const H = S.lectures.filter(y => y.code === x.code).map(y => y.v);
+    morceaux.push(`<b>${CODES_INFO[x.code].d()}</b> : ${codeVal(x.code, v)} — ${etat}` + (H.length > 1 ? ` <span class="mut">(${B('de', 'from')} ${f(Math.min(...H),0)} ${B('à', 'to')} ${f(Math.max(...H),0)} V ${B('sur', 'over')} ${H.length} ${B('lectures', 'readings')})</span>` : ''));
+  });
+  const hist = [...L].sort((a,b) => b.dt.localeCompare(a.dt)).slice(0, 40).map(x => `<tr><td class="l">${dateFr(x.dt)}</td><td><code>${x.code}</code></td><td class="l">${CODES_INFO[x.code] ? CODES_INFO[x.code].d() : ''}</td><td>${codeVal(x.code, x.v)}</td><td><button class="del" data-del="lectures" data-id="${x.id}" title="${B('Supprimer', 'Delete')}">×</button></td></tr>`).join('');
+  el.innerHTML = morceaux.map(t => `<div class="tip">${t}</div>`).join('') +
+    `<details class="mut"><summary>${B('Historique des codes lus', 'History of codes read')} (${L.length})</summary><div class="scroll"><table>${hist}</table></div></details>`;
+}
+function ckInit(){
+  const opts = Object.keys(CODES_INFO).map(c => `<option value="${c}">${c} — ${esc(CODES_INFO[c].d())}</option>`).join('');
+  $('ck-zone').innerHTML = `<p class="mut">${B('Le boîtier connaît d\'autres chiffres utiles : énergie rechargée (006), consommation d\'hier (813), du mois (814), des mois passés (820 à 825), nombre de coupures (819), tension (870). Tapez le code puis ↵ sur le boîtier, attendez que la valeur s\'affiche (avec le symbole T1), puis lisez-la.', 'The keypad knows other useful figures: energy topped up (006), yesterday\'s use (813), this month (814), past months (820 to 825), number of power cuts (819), voltage (870). Type the code then ↵ on the keypad, wait for the value to show (with the T1 symbol), then read it.')}</p>
+    <button id="ck-cam" type="button">📷 ${B('Lire des codes avec la caméra', 'Read codes with the camera')}</button>
+    <p class="mut">${B('Pendant la lecture, tapez les codes l\'un après l\'autre : chaque valeur lue est enregistrée.', 'While reading, type the codes one after the other: each value read is saved.')}</p>
+    <div class="tr"><div><label>${B('Code', 'Code')}</label><select id="ck-code">${opts}</select></div><div><label>${B('Valeur affichée', 'Value shown')}</label><input type="number" id="ck-v" inputmode="decimal" step="0.01" min="0"></div></div>
+    <button id="ck-add" type="button" class="sec">${B('Enregistrer la valeur', 'Save the value')}</button>`;
+  $('ck-add').onclick = () => {
+    const v = parseFloat(String($('ck-v').value).replace(',', '.'));
+    if (!isFinite(v) || v < 0) return alert(B('Saisissez la valeur affichée par le boîtier.', 'Enter the value shown by the keypad.'));
+    codeEnregistrer($('ck-code').value, v); $('ck-v').value = ''; rendre();
+  };
+  $('ck-cam').onclick = () => camDemarrer('codes');
 }
 function extras(C){
   const A = S.appareils.map(a => ({...a, kwh: a.w * a.f * a.n * a.h * 30 / 1000})).sort((a,b) => b.kwh - a.kwh);
@@ -1459,14 +1581,14 @@ $('v-add').onclick = () => {
 };
 
 /* ---------- Lecture du boîtier par la caméra (lecteur.js) ---------- */
-const CAM = {flux:null, minuterie:null, acc:null, fin:0};
+const CAM = {flux:null, minuterie:null, acc:null, fin:0, mode:'releve', vus:{}};
 function camEtat(t){ $('cam-etat').textContent = t; }
 function camArreter(){
   clearTimeout(CAM.minuterie); CAM.minuterie = null;
   if (CAM.flux) CAM.flux.getTracks().forEach(t => t.stop());
   CAM.flux = null; $('cam-v').srcObject = null;
 }
-function camFermer(){ camArreter(); $('cam').hidden = true; $('cam-go').hidden = false; }
+function camFermer(){ camArreter(); $('cam').hidden = true; $('cam-go').hidden = false; $('ck-cam').hidden = false; }
 function camImage(source, w, h){
   const k = 960 / Math.max(w, h), W = Math.round(w * k), H = Math.round(h * k);
   const c = camImage.c || (camImage.c = document.createElement('canvas'));
@@ -1477,6 +1599,21 @@ function camImage(source, w, h){
 }
 function camBilan(fini){
   const r = CAM.acc.resultat();
+  if (CAM.mode === 'codes') {
+    let neuf = false;
+    for (const [c, v] of Object.entries(r.codes || {})) if (CAM.vus[c] !== v) { CAM.vus[c] = v; if (codeEnregistrer(c, v)) neuf = true; }
+    if (neuf) rendre();
+    const lus = Object.entries(CAM.vus).map(([c, v]) => `${c} = ${codeVal(c, v)} ✓`);
+    if (fini) {
+      camFermer();
+      $('ck-etat').textContent = lus.length ? B('Enregistré : ', 'Saved: ') + lus.join(' · ')
+        : B("Aucun code lu. Tapez le code puis ↵, attendez la valeur (pas « 0.00 »), évitez les reflets, puis réessayez. Vous pouvez aussi saisir la valeur ci-dessous.", 'No code read. Type the code then ↵, wait for the value (not “0.00”), avoid glare, then try again. You can also type the value below.');
+      return true;
+    }
+    camEtat(lus.length ? B('Lu et enregistré : ', 'Read and saved: ') + lus.join(' · ') + B(' — tapez un autre code puis ↵, ou touchez « Arrêter ».', ' — type another code then ↵, or tap “Stop”.')
+                       : B("Tapez un code puis ↵ sur le boîtier (006, 813, 814, 819, 820, 870…) et visez l'écran…", 'Type a code then ↵ on the keypad (006, 813, 814, 819, 820, 870…) and aim at the screen…'));
+    return false;
+  }
   const morceaux = [];
   if (r.credit != null) morceaux.push(B(`crédit ${f(r.credit,2)} kWh ✓`, `credit ${f(r.credit,2)} kWh ✓`));
   if (r.total != null) morceaux.push(B(`total consommé ${f(r.total,2)} kWh ✓`, `total used ${f(r.total,2)} kWh ✓`));
@@ -1492,6 +1629,7 @@ function camBilan(fini){
 }
 function camRemplir(r){
   camFermer();
+  Object.entries(r.codes || {}).forEach(([c, v]) => codeEnregistrer(c, v));
   $('v-dt').value = maintenant();
   if (r.credit != null) $('v-k').value = r.credit.toFixed(2);
   if (r.total != null) $('v-t').value = r.total.toFixed(2);
@@ -1523,10 +1661,13 @@ function camBoucle(){
   if (Date.now() > CAM.fin) { camArreter(); return; }
   CAM.minuterie = setTimeout(camBoucle, 220);
 }
-$('cam-go').onclick = async () => {
+async function camDemarrer(mode){
   if (!window.LecteurCIU) return alert(B('Le lecteur n\'est pas chargé : rechargez la page avec une connexion.', 'The reader is not loaded: reload the page while online.'));
-  $('cam').hidden = false; $('cam-go').hidden = true;
-  CAM.acc = window.LecteurCIU.Accumulateur(3); CAM.fin = Date.now() + 30000;
+  camArreter();
+  CAM.mode = mode; CAM.vus = {}; $('ck-etat').textContent = '';
+  (mode === 'codes' ? $('ck-cam') : $('cam-go')).after($('cam'));   // la vue caméra se place sous le bouton touché
+  $('cam').hidden = false; $('cam-go').hidden = mode === 'releve'; $('ck-cam').hidden = mode === 'codes';
+  CAM.acc = window.LecteurCIU.Accumulateur(3); CAM.fin = Date.now() + (mode === 'codes' ? 120000 : 30000);
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camEtat(B('Caméra indisponible ici : choisissez plutôt une vidéo ou une photo du boîtier.', 'Camera unavailable here: choose a video or photo of the keypad instead.')); return; }
   try {
     CAM.flux = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
@@ -1537,7 +1678,8 @@ $('cam-go').onclick = async () => {
     camArreter();
     camEtat(B('La caméra est refusée ou occupée. Autorisez-la dans le navigateur, ou choisissez une vidéo ou une photo du boîtier.', 'The camera is blocked or busy. Allow it in the browser, or choose a video or photo of the keypad.'));
   }
-};
+}
+$('cam-go').onclick = () => camDemarrer('releve');
 $('cam-stop').onclick = camFermer;
 $('cam-f').onchange = async e => {
   const fichier = e.target.files[0]; e.target.value = '';
@@ -1554,12 +1696,12 @@ $('cam-f').onchange = async e => {
       CAM.acc = window.LecteurCIU.Accumulateur(3);
       const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = url;
       await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = ko; });
-      const duree = Math.min(v.duration || 0, 60);
+      const duree = Math.min(v.duration || 0, CAM.mode === 'codes' ? 240 : 60);
       for (let t = 0; t < duree; t += 0.25) {
         await new Promise(ok => { v.onseeked = ok; v.currentTime = t; });
         CAM.acc.ajouter(camImage(v, v.videoWidth, v.videoHeight));
         camEtat(B(`Analyse de la vidéo… ${Math.round(100 * t / duree)} %`, `Reading the video… ${Math.round(100 * t / duree)} %`));
-        if (CAM.acc.resultat().credit != null && CAM.acc.resultat().total != null) break;
+        if (CAM.mode === 'releve' && CAM.acc.resultat().credit != null && CAM.acc.resultat().total != null) break;
       }
       camBilan(true);
     }
@@ -1605,9 +1747,9 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '13 — 5 déc. 2026';
+const VERSION = '14 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
-tout(); autoOfficiel(); chargerSig(); pushSync();
+ckInit(); tout(); autoOfficiel(); chargerSig(); pushSync();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').then(reg => {
     // l'iPhone ne cherche pas de nouvelle version quand on revient dans l'application : on le lui demande
