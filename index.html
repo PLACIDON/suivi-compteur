@@ -261,7 +261,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <button id="al-go" type="button" class="sec">📅 Mettre l'alerte dans l'agenda</button>
   </div>
   <div class="card"><h2>Alerte de tension</h2>
-    <p class="mut">Le boîtier mesure la tension de votre courant quand vous tapez 870 puis ↵. Le réseau Eneo est en 220 V : trop basse, elle fait chauffer les moteurs (frigo, congélateur, climatiseur, pompe) ; trop haute, elle abîme l'électronique (télévision, chargeurs, box).</p>
+    <p class="mut">Le boîtier mesure la tension de votre courant quand vous tapez 870 puis ↵. Le réseau électrique est en 220 V : trop basse, elle fait chauffer les moteurs (frigo, congélateur, climatiseur, pompe) ; trop haute, elle abîme l'électronique (télévision, chargeurs, box).</p>
     <div class="tr"><div><label>Alerte si la tension descend sous (V)</label><input type="number" id="te-min" inputmode="numeric" min="150" max="230" step="1"></div>
     <div><label>Alerte si elle dépasse (V)</label><input type="number" id="te-max" inputmode="numeric" min="225" max="280" step="1"></div></div>
     <label class="jours" style="margin:6px 0"><input type="checkbox" id="te-rap"> Le rappel de relevé me demande aussi la tension (870)</label>
@@ -412,6 +412,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <div class="card"><h2>En cas de problème</h2>
     <div class="tip w">Le boîtier affiche FAILED : il ne communique pas avec le compteur. Branchez-le directement sur une prise murale, sans multiprise ni régulateur de tension, puis réessayez 801.</div>
     <div class="tip">Le boîtier bipe : tapez 812 puis ↵ pour arrêter l'alarme, puis 801 pour vérifier votre crédit.</div>
+    <div class="tip">Service client de la Socadel (ex-Eneo) : appelez le 8010, ou écrivez par le chat de my.eneocameroon.cm ou à prepaid.customer@eneo.cm (coordonnées héritées d'Eneo, susceptibles de changer). Réclamation restée sans réponse : saisissez l'ARSEL, le régulateur.</div>
     <div class="tip">Après un code, le boîtier affiche d'abord « 0.00 » ou des tirets pendant qu'il interroge le compteur : attendez quelques secondes que le symbole T1 et la vraie valeur apparaissent.</div>
     <div class="tip">Crédit épuisé : tapez 810 pour consulter le crédit de secours et 811 pour l'activer.</div>
   </div>
@@ -539,7 +540,7 @@ const D = {
   "Choisissez l'heure et les jours où le téléphone doit vous rappeler de relever le compteur.":"Choose the time and the days the phone should remind you to read the meter.", "Rappel activé":"Reminder on", "Enregistrer le rappel":"Save reminder", "📅 Ou le mettre dans l'agenda":"📅 Or put it in the calendar",
   "Avec les notifications activées, l'alerte se met à jour toute seule après chaque relevé. Sans notifications, vous pouvez la mettre dans l'agenda (à refaire après chaque relevé).":"With notifications on, the alert updates itself after each reading. Without notifications, you can put it in the calendar (redo after each reading).", "📅 Mettre l'alerte dans l'agenda":"📅 Put the alert in the calendar",
   "Alerte crédit bientôt épuisé":"Low credit alert", "Alerte de tension":"Voltage alert",
-  "Le boîtier mesure la tension de votre courant quand vous tapez 870 puis ↵. Le réseau Eneo est en 220 V : trop basse, elle fait chauffer les moteurs (frigo, congélateur, climatiseur, pompe) ; trop haute, elle abîme l'électronique (télévision, chargeurs, box).":"The keypad measures your supply voltage when you type 870 then ↵. The Eneo grid is 220 V: too low, it overheats motors (fridge, freezer, air conditioner, pump); too high, it damages electronics (TV, chargers, router).",
+  "Le boîtier mesure la tension de votre courant quand vous tapez 870 puis ↵. Le réseau électrique est en 220 V : trop basse, elle fait chauffer les moteurs (frigo, congélateur, climatiseur, pompe) ; trop haute, elle abîme l'électronique (télévision, chargeurs, box).":"The keypad measures your supply voltage when you type 870 then ↵. The grid is 220 V: too low, it overheats motors (fridge, freezer, air conditioner, pump); too high, it damages electronics (TV, chargers, router).",
   "Alerte si la tension descend sous (V)":"Alert if the voltage drops below (V)", "Alerte si elle dépasse (V)":"Alert if it goes above (V)",
   "Le rappel de relevé me demande aussi la tension (870)":"The reading reminder also asks for the voltage (870)", "L'application prévoit la date de coupure d'après votre consommation réelle, et vous prévient avant.":"The app predicts the cut-off date from your actual consumption, and warns you before.",
   "Me prévenir (jours avant la coupure)":"Warn me (days before cut-off)", "À quelle heure":"At what time", "Enregistrer le réglage":"Save setting",
@@ -559,6 +560,7 @@ const D = {
   "Énergie totale rechargée depuis l'installation (code imprimé sur le boîtier)":"Total energy topped up since installation (code printed on the keypad)", "Reconnexion manuelle (code imprimé sur le boîtier)":"Manual reconnection (code printed on the keypad)",
   "Codes tirés des guides clients Eneo Cameroun et de l'étiquette du boîtier. Ils peuvent varier selon le modèle du compteur : si un code ne répond pas, vérifiez auprès de l'agence. Le guide est ambigu pour 837 (sixième ou huitième recharge).":"Codes taken from Eneo Cameroon customer guides and from the keypad label. They may vary with the meter model: if a code does not respond, check with the agency. The guide is ambiguous about 837 (sixth or eighth top-up).",
   "En cas de problème":"Troubleshooting", "Le boîtier affiche FAILED : il ne communique pas avec le compteur. Branchez-le directement sur une prise murale, sans multiprise ni régulateur de tension, puis réessayez 801.":"The keypad shows FAILED: it is not communicating with the meter. Plug it directly into a wall socket, without a power strip or voltage regulator, then try 801 again.", "Le boîtier bipe : tapez 812 puis ↵ pour arrêter l'alarme, puis 801 pour vérifier votre crédit.":"The keypad beeps: type 812 then ↵ to stop the alarm, then 801 to check your credit.",
+  "Service client de la Socadel (ex-Eneo) : appelez le 8010, ou écrivez par le chat de my.eneocameroon.cm ou à prepaid.customer@eneo.cm (coordonnées héritées d'Eneo, susceptibles de changer). Réclamation restée sans réponse : saisissez l'ARSEL, le régulateur.":"Socadel (formerly Eneo) customer service: call 8010, or write via the chat on my.eneocameroon.cm or to prepaid.customer@eneo.cm (details inherited from Eneo, may change). Claim left unanswered: refer it to ARSEL, the regulator.",
   "Après un code, le boîtier affiche d'abord « 0.00 » ou des tirets pendant qu'il interroge le compteur : attendez quelques secondes que le symbole T1 et la vraie valeur apparaissent.":"After a code, the keypad first shows “0.00” or dashes while it asks the meter: wait a few seconds for the T1 symbol and the real value to appear.",
   "✓ Vérifiés sur un boîtier CIU Eneo de 2024 (décembre 2026) : 006, 801, 813, 814, 815, 816, 817, 819, 820 et 870. Les autres viennent des guides et peuvent varier selon le modèle.":"✓ Checked on a 2024 Eneo CIU keypad (December 2026): 006, 801, 813, 814, 819, 820 and 870. The others come from the guides and may vary with the model.", "Crédit épuisé : tapez 810 pour consulter le crédit de secours et 811 pour l'activer.":"Credit exhausted: type 810 to check the emergency credit and 811 to activate it.",
   "Acheter une recharge par téléphone":"Buy a top-up by phone", "MTN Mobile Money, puis le menu de paiement de factures":"MTN Mobile Money, then the bill payment menu", "Orange Money, puis le menu de paiement de factures":"Orange Money, then the bill payment menu", "Les menus des opérateurs changent : vérifiez le chemin exact auprès de votre opérateur.":"Operator menus change: check the exact path with your operator.", "Mes codes":"My codes", "Ajouter le code":"Add code",
@@ -1312,7 +1314,7 @@ function rendreControle(R){
     lignes = `<tr><td class="l">${dateFr(a.dt)} → ${dateFr(b.dt)}${rech ? `<div class="mut">${B('recharge','top-up')} +${f(rech,2)} kWh${est ? ' ≈' : ''}</div>` : ''}</td><td>${f(conso,2)}</td><td>${f(debite,2)}</td><td>${etat}</td></tr>` + lignes;
   }
   GRAVE.controle = alerte;
-  const bilan = alerte ? `<div class="tip w">${B(`<b>⚠ À surveiller</b> : ${alerte} période(s) où le compteur a débité plus que ce que vous avez consommé. Refaites un relevé pour confirmer ; si l'écart se répète, gardez ces relevés : ils servent de preuve auprès d'ENEO.`, `<b>⚠ Watch out</b>: ${alerte} period(s) where the meter charged more than you used. Take another reading to confirm; if the gap repeats, keep these readings: they are proof for ENEO.`)}</div>`
+  const bilan = alerte ? `<div class="tip w">${B(`<b>⚠ À surveiller</b> : ${alerte} période(s) où le compteur a débité plus que ce que vous avez consommé. Refaites un relevé pour confirmer ; si l'écart se répète, gardez ces relevés : ils servent de preuve auprès de la Socadel.`, `<b>⚠ Watch out</b>: ${alerte} period(s) where the meter charged more than you used. Take another reading to confirm; if the gap repeats, keep these readings: they are proof for Socadel.`)}</div>`
     : oubli ? `<div class="tip w">${B(`Le crédit a augmenté plus que prévu sur ${oubli} période(s) : une recharge n'a sans doute pas été saisie dans l'onglet Recharges.`, `The credit went up more than expected over ${oubli} period(s): a top-up was probably not entered in the Top-ups tab.`)}</div>`
     : estime ? `<div class="tip">${B('Saisissez les kWh indiqués sur le reçu de recharge pour un contrôle exact.', 'Enter the kWh shown on the top-up receipt for an exact check.')}</div>`
     : `<div class="tip"><span class="ok">✓</span> ${B(`Votre compteur débite exactement ce que vous consommez (${f(sC,2)} kWh consommés, ${f(sD,2)} kWh débités).`, `Your meter charges exactly what you use (${f(sC,2)} kWh used, ${f(sD,2)} kWh charged).`)}</div>`;
@@ -1331,6 +1333,7 @@ const CODES_INFO = {
   '817': {u:'kWh', d:() => B('Dernière recharge reçue', 'Last top-up received')},
   '819': {u:'',    d:() => B('Nombre de coupures enregistrées', 'Number of power cuts recorded')},
   ...Object.fromEntries([1,2,3,4,5,6].map(n => [String(819 + n), {u:'kWh', d:() => B(`Consommation du ${MOIS_PASSE(n)}`, `Consumption ${MOIS_PASSE(n)}`)}])),
+  '869': {u:'kW', d:() => B('Limite de puissance', 'Power limit')},
   '870': {u:'V', d:() => B('Tension (phase A)', 'Voltage (phase A)')},
   '871': {u:'V', d:() => B('Tension (phase B)', 'Voltage (phase B)')},
   '872': {u:'V', d:() => B('Tension (phase C)', 'Voltage (phase C)')}
@@ -1365,8 +1368,8 @@ const TENSION_DEF = {min:198, max:242, rappel:false};
 const tensionReglage = () => ({...TENSION_DEF, ...(S.tension || {})});
 function tensionEtat(v){
   const T = tensionReglage();
-  if (v < T.min) return {ko:true, court:B('basse', 'low'), conseil:B("Débranchez ou protégez les moteurs (frigo, congélateur, climatiseur, pompe) : une tension basse les fait chauffer. Un régulateur ou un stabilisateur de tension les protège. Si cela se répète, signalez-le à Eneo.", 'Unplug or protect motors (fridge, freezer, air conditioner, pump): low voltage overheats them. A voltage regulator or stabiliser protects them. If it keeps happening, report it to Eneo.')};
-  if (v > T.max) return {ko:true, court:B('haute', 'high'), conseil:B("Débranchez l'électronique sensible (télévision, ordinateur, box) ou branchez-la sur un parafoudre ou un stabilisateur. Si cela se répète, signalez-le à Eneo.", 'Unplug sensitive electronics (TV, computer, router) or use a surge protector or stabiliser. If it keeps happening, report it to Eneo.')};
+  if (v < T.min) return {ko:true, court:B('basse', 'low'), conseil:B("Débranchez ou protégez les moteurs (frigo, congélateur, climatiseur, pompe) : une tension basse les fait chauffer. Un régulateur ou un stabilisateur de tension les protège. Si cela se répète, signalez-le à la Socadel.", 'Unplug or protect motors (fridge, freezer, air conditioner, pump): low voltage overheats them. A voltage regulator or stabiliser protects them. If it keeps happening, report it to Socadel.')};
+  if (v > T.max) return {ko:true, court:B('haute', 'high'), conseil:B("Débranchez l'électronique sensible (télévision, ordinateur, box) ou branchez-la sur un parafoudre ou un stabilisateur. Si cela se répète, signalez-le à la Socadel.", 'Unplug sensitive electronics (TV, computer, router) or use a surge protector or stabiliser. If it keeps happening, report it to Socadel.')};
   return {ko:false, court:B('normale', 'normal'), conseil:''};
 }
 function tensionAlerte(code, v){
@@ -1411,7 +1414,7 @@ function rechargeVerif(){
   if (sansKwh) return {ok:false, html:`${tete}<br>⚠ ${B(`La recharge saisie le ${dateFr(sansKwh.dt)} (${f(sansKwh.montant,0)} FCFA) n'a pas ses kWh : l'application les estimait à ${f(sansKwh.est,2)} kWh.`, `The top-up entered on ${dateFr(sansKwh.dt)} (${f(sansKwh.montant,0)} FCFA) has no kWh: the app estimated ${f(sansKwh.est,2)} kWh.`)}
     <br><button type="button" class="sec" data-ck-fix="${sansKwh.id}" data-ck-kwh="${x.v}">${B(`Mettre ${f(x.v,2)} kWh sur cette recharge`, `Set ${f(x.v,2)} kWh on this top-up`)}</button>`};
   const autre = proches.find(r => r.kwh != null);
-  if (autre && quand) return {ok:false, grave:true, html:`${tete}<br><span class="ko">⚠</span> ${B(`Le reçu de la recharge du ${dateFr(autre.dt)} indique ${f(autre.kwh,2)} kWh, mais le compteur a reçu ${f(x.v,2)} kWh. Vérifiez le reçu ; si l'écart se confirme, gardez le reçu et cette lecture pour Eneo.`, `The receipt of the top-up of ${dateFr(autre.dt)} says ${f(autre.kwh,2)} kWh, but the meter received ${f(x.v,2)} kWh. Check the receipt; if the gap is confirmed, keep the receipt and this reading for Eneo.`)}`};
+  if (autre && quand) return {ok:false, grave:true, html:`${tete}<br><span class="ko">⚠</span> ${B(`Le reçu de la recharge du ${dateFr(autre.dt)} indique ${f(autre.kwh,2)} kWh, mais le compteur a reçu ${f(x.v,2)} kWh. Vérifiez le reçu ; si l'écart se confirme, gardez le reçu et cette lecture pour la Socadel.`, `The receipt of the top-up of ${dateFr(autre.dt)} says ${f(autre.kwh,2)} kWh, but the meter received ${f(x.v,2)} kWh. Check the receipt; if the gap is confirmed, keep the receipt and this reading for Socadel.`)}`};
   return {ok:false, html:`${tete}<br><span class="ko">⚠</span> ${B("Cette recharge n'est pas dans l'onglet Recharges : sans elle, les prévisions et le contrôle du compteur sont faussés.", 'This top-up is not in the Top-ups tab: without it, forecasts and the meter check are wrong.')}
     <br><button type="button" class="sec" data-ck-ajout="${x.id}">${B('Ajouter cette recharge', 'Add this top-up')}</button>`};
 }
@@ -1420,7 +1423,7 @@ function alertesGraves(C){
   const L = [], ac = alerteCredit(C), tb = tensionBandeau(), RV = rechargeVerif(), sy = siphonDernier();
   if (ac) L.push({k:'credit', p:'accueil', h:ac});
   if (tb) L.push({k:'tension', p:'alertes', h:tb});
-  if (GRAVE.controle) L.push({k:'controle', p:'releves', h:B(`<b>⚠ Contrôle du compteur</b> : ${GRAVE.controle} période(s) où le compteur a débité plus que ce que vous avez consommé. Gardez ces relevés : ils servent de preuve auprès d'Eneo.`, `<b>⚠ Meter check</b>: ${GRAVE.controle} period(s) where the meter charged more than you used. Keep these readings: they are proof for Eneo.`)});
+  if (GRAVE.controle) L.push({k:'controle', p:'releves', h:B(`<b>⚠ Contrôle du compteur</b> : ${GRAVE.controle} période(s) où le compteur a débité plus que ce que vous avez consommé. Gardez ces relevés : ils servent de preuve auprès de la Socadel.`, `<b>⚠ Meter check</b>: ${GRAVE.controle} period(s) where the meter charged more than you used. Keep these readings: they are proof for Socadel.`)});
   if (GRAVE.c006) L.push({k:'c006', p:'releves', h:`<b>⚠ ${B('Énergie rechargée (006)', 'Energy topped up (006)')}</b> : ${GRAVE.c006}`});
   if (RV && RV.grave) L.push({k:'recharge', p:'releves', h:RV.html});
   const JA = jetonsAbsents();
@@ -1428,7 +1431,7 @@ function alertesGraves(C){
   const HE = horlogeEtat();
   if (HE && Math.abs(HE.min) > 60) L.push({k:'horloge', p:'releves', h:`<b>⚠ ${B('Horloge du compteur', 'Meter clock')}</b> : ${HE.txt}`});
   if (S.num804 && !num804Ok()) L.push({k:'numero', p:'releves', h:B(`<b>⚠ Numéro du compteur</b> : le boîtier affiche ${esc(S.num804.v)} (804), différent du n° enregistré ${esc(S.num)}.`, `<b>⚠ Meter number</b>: the keypad shows ${esc(S.num804.v)} (804), different from the saved no. ${esc(S.num)}.`)});
-  if (sy && sy.kwh >= 0.02) L.push({k:'siphon', p:'appareils', h:B(`<b>⚠ Test disjoncteur coupé</b> : le ${dateFr(sy.dt)}, le compteur a compté ${f(sy.kwh,2)} kWh alors que votre disjoncteur général était coupé. De l'énergie passe par votre compteur sans aller chez vous : branchement d'un voisin, fuite ou défaut. Refaites le test pour confirmer, puis signalez-le à Eneo avec ces chiffres.`, `<b>⚠ Breaker-off test</b>: on ${dateFr(sy.dt)}, the meter counted ${f(sy.kwh,2)} kWh while your main breaker was off. Energy goes through your meter without reaching your home: a neighbour's connection, a leak or a fault. Repeat the test to confirm, then report it to Eneo with these figures.`)});
+  if (sy && sy.kwh >= 0.02) L.push({k:'siphon', p:'appareils', h:B(`<b>⚠ Test disjoncteur coupé</b> : le ${dateFr(sy.dt)}, le compteur a compté ${f(sy.kwh,2)} kWh alors que votre disjoncteur général était coupé. De l'énergie passe par votre compteur sans aller chez vous : branchement d'un voisin, fuite ou défaut. Refaites le test pour confirmer, puis signalez-le à la Socadel avec ces chiffres.`, `<b>⚠ Breaker-off test</b>: on ${dateFr(sy.dt)}, the meter counted ${f(sy.kwh,2)} kWh while your main breaker was off. Energy goes through your meter without reaching your home: a neighbour's connection, a leak or a fault. Repeat the test to confirm, then report it to Socadel with these figures.`)});
   return L;
 }
 const GIRO = {liste:[], vus:null, ctx:null, sons:null};
@@ -1511,7 +1514,7 @@ function rendreMesure(){
       <div><label>${B('Valeur affichée maintenant (kWh)', 'Value shown now (kWh)')}</label><input type="number" id="me-v0" inputmode="decimal" step="0.01" min="0"></div></div>
       <button id="me-go" type="button">▶ ${B('Démarrer la mesure', 'Start the measurement')}</button>
       <details class="mut" style="margin-top:8px"><summary>${B('Le test anti-siphonnage, à quoi sert-il ?', 'What is the anti-tapping test for?')}</summary>
-      <p>${B("Coupez le disjoncteur général de la maison (celui qui est <b>après</b> le compteur) : chez vous, plus rien n'est alimenté. Notez le crédit, attendez 1 à 2 heures, puis relisez-le. S'il a baissé, de l'énergie passe par votre compteur sans aller chez vous : un voisin branché sur votre ligne, un câble abîmé qui fuit, ou un compteur défaillant. Gardez les chiffres et signalez-le à Eneo.", "Switch off the main breaker of the house (the one <b>after</b> the meter): nothing is powered in your home. Note the credit, wait 1 to 2 hours, then read it again. If it went down, energy goes through your meter without reaching your home: a neighbour connected to your line, a damaged leaking cable, or a faulty meter. Keep the figures and report it to Eneo.")}</p></details>`;
+      <p>${B("Coupez le disjoncteur général de la maison (celui qui est <b>après</b> le compteur) : chez vous, plus rien n'est alimenté. Notez le crédit, attendez 1 à 2 heures, puis relisez-le. S'il a baissé, de l'énergie passe par votre compteur sans aller chez vous : un voisin branché sur votre ligne, un câble abîmé qui fuit, ou un compteur défaillant. Gardez les chiffres et signalez-le à la Socadel.", "Switch off the main breaker of the house (the one <b>after</b> the meter): nothing is powered in your home. Note the credit, wait 1 to 2 hours, then read it again. If it went down, energy goes through your meter without reaching your home: a neighbour connected to your line, a damaged leaking cable, or a faulty meter. Keep the figures and report it to Socadel.")}</p></details>`;
     $('me-app').onchange = () => { $('me-nom-z').hidden = $('me-app').value !== 'autre'; };
     $('me-go').onclick = () => {
       const v0 = parseFloat(String($('me-v0').value).replace(',', '.')), id = $('me-app').value;
@@ -1542,7 +1545,7 @@ function rendreMesure(){
   tous.filter(m => m.type === 'app').sort((a,b) => a.dt.localeCompare(b.dt)).forEach(m => parNom.set(m.appId || m.nom, m));
   const A = [...parNom.values()].sort((a,b) => b.w - a.w), prix = prixMoyen();
   let h = '';
-  if (sy) h += sy.kwh >= 0.02 ? `<div class="tip w">${B(`<b>⚠ Test disjoncteur coupé du ${dateFr(sy.dt)}</b> : ${f(sy.kwh,2)} kWh comptés en ${dureeTxt(sy.h * 3600e3)} alors que tout était coupé chez vous (≈ ${f(sy.brut,0)} W). Refaites le test ; si cela se confirme, signalez-le à Eneo.`, `<b>⚠ Breaker-off test of ${dateFr(sy.dt)}</b>: ${f(sy.kwh,2)} kWh counted in ${dureeTxt(sy.h * 3600e3)} while everything was off in your home (≈ ${f(sy.brut,0)} W). Repeat the test; if confirmed, report it to Eneo.`)}</div>`
+  if (sy) h += sy.kwh >= 0.02 ? `<div class="tip w">${B(`<b>⚠ Test disjoncteur coupé du ${dateFr(sy.dt)}</b> : ${f(sy.kwh,2)} kWh comptés en ${dureeTxt(sy.h * 3600e3)} alors que tout était coupé chez vous (≈ ${f(sy.brut,0)} W). Refaites le test ; si cela se confirme, signalez-le à la Socadel.`, `<b>⚠ Breaker-off test of ${dateFr(sy.dt)}</b>: ${f(sy.kwh,2)} kWh counted in ${dureeTxt(sy.h * 3600e3)} while everything was off in your home (≈ ${f(sy.brut,0)} W). Repeat the test; if confirmed, report it to Socadel.`)}</div>`
                          : `<div class="tip"><span class="ok">✓</span> ${B(`Test disjoncteur coupé du ${dateFr(sy.dt)} : rien n'a été compté en ${dureeTxt(sy.h * 3600e3)}. Pas de signe de siphonnage.`, `Breaker-off test of ${dateFr(sy.dt)}: nothing was counted in ${dureeTxt(sy.h * 3600e3)}. No sign of tapping.`)}</div>`;
   if (base) h += `<div class="tip${base.brut > 40 ? ' w' : ''}"><b>${B('Consommation de base', 'Base load')}</b> (${dateFr(base.dt)}) : ≈ ${f(base.brut,0)} W, ${B(`soit ${f(base.brut * 24 / 1000,2)} kWh par jour et ${f(base.brut * 24 * 30 / 1000 * prix,0)} FCFA par mois`, `i.e. ${f(base.brut * 24 / 1000,2)} kWh per day and ${f(base.brut * 24 * 30 / 1000 * prix,0)} FCFA per month`)}.` +
     (base.brut > 40 ? ' ' + B("C'est beaucoup pour une maison où tout est éteint : cherchez les appareils en veille (décodeur, box, chargeurs), puis faites le test disjoncteur coupé.", 'That is a lot for a home with everything off: look for appliances on standby (decoder, router, chargers), then do the breaker-off test.') : '') +
@@ -1573,7 +1576,7 @@ function mesureTerminer(){
   const m = {id:uid(), dt:maintenant(), type:M.type, appId:M.appId, nom:M.nom, ref:M.ref, kwh:Math.max(0, kwh), h, brut, w, base:base ? base.brut : null};
   mesures().push(m); S.mesure = null; sauver();
   let msg = M.type === MES_SIPHON
-    ? (kwh >= 0.02 ? B(`⚠ ${f(kwh,2)} kWh comptés en ${dureeTxt(ms)} alors que votre disjoncteur était coupé. De l'énergie passe par votre compteur sans aller chez vous. Refaites le test pour confirmer, puis signalez-le à Eneo avec ces chiffres.`, `⚠ ${f(kwh,2)} kWh counted in ${dureeTxt(ms)} while your breaker was off. Energy goes through your meter without reaching your home. Repeat the test to confirm, then report it to Eneo with these figures.`)
+    ? (kwh >= 0.02 ? B(`⚠ ${f(kwh,2)} kWh comptés en ${dureeTxt(ms)} alors que votre disjoncteur était coupé. De l'énergie passe par votre compteur sans aller chez vous. Refaites le test pour confirmer, puis signalez-le à la Socadel avec ces chiffres.`, `⚠ ${f(kwh,2)} kWh counted in ${dureeTxt(ms)} while your breaker was off. Energy goes through your meter without reaching your home. Repeat the test to confirm, then report it to Socadel with these figures.`)
                    : B(`✓ ${f(kwh,2)} kWh en ${dureeTxt(ms)} : rien de compté, pas de signe de siphonnage.`, `✓ ${f(kwh,2)} kWh in ${dureeTxt(ms)}: nothing counted, no sign of tapping.`))
     : B(`${M.nom} : ${f(kwh,2)} kWh en ${dureeTxt(ms)}, soit une puissance moyenne d'environ ${f(w,0)} W (± ${f(marge,0)} W)${base ? `, consommation de base (${f(base.brut,0)} W) déduite` : ''}.`, `${M.nom}: ${f(kwh,2)} kWh in ${dureeTxt(ms)}, i.e. an average power of about ${f(w,0)} W (± ${f(marge,0)} W)${base ? `, base load (${f(base.brut,0)} W) deducted` : ''}.`);
   if (M.type !== MES_SIPHON && kwh < 0.05) msg += '\n\n' + B('Mesure peu précise (moins de 0,05 kWh) : refaites-la plus longtemps.', 'Not very accurate (less than 0.05 kWh): do it again for longer.');
@@ -1626,7 +1629,7 @@ function rpPeriode(){
 }
 function rpInit(){
   $('rp-form').innerHTML = `<h2>${B('Rapport imprimable', 'Printable report')}</h2>
-    <p class="mut">${B("Un rapport complet de votre compteur sur la période choisie : recharges, relevés, consommation, contrôle du compteur, codes lus, tension, coupures, appareils. Imprimez-le ou enregistrez-le en PDF pour le garder, le montrer à Eneo ou à une association de consommateurs.", 'A full report of your meter over the chosen period: top-ups, readings, consumption, meter check, codes read, voltage, outages, appliances. Print it or save it as PDF to keep it, show it to Eneo or to a consumer association.')}</p>
+    <p class="mut">${B("Un rapport complet de votre compteur sur la période choisie : recharges, relevés, consommation, contrôle du compteur, codes lus, tension, coupures, appareils. Imprimez-le ou enregistrez-le en PDF pour le garder, le montrer à la Socadel ou à une association de consommateurs.", 'A full report of your meter over the chosen period: top-ups, readings, consumption, meter check, codes read, voltage, outages, appliances. Print it or save it as PDF to keep it, show it to Socadel or to a consumer association.')}</p>
     <label>${B('Document', 'Document')}</label><select id="rp-quoi"><option value="rapport">${B('Rapport de suivi du compteur', 'Meter report')}</option><option value="lettre">${B('Lettre de réclamation (Socadel ou ARSEL)', 'Claim letter (Socadel or ARSEL)')}</option></select>
     <label>${B('Type de rapport', 'Report type')}</label><select id="rp-type">${RP_TYPES.map(t => `<option value="${t[0]}"${t[0] === 'mois' ? ' selected' : ''}>${LANG === 'en' ? t[4] : t[3]}</option>`).join('')}</select>
     <div class="tr"><div id="rp-deb-z" hidden><label>${B('Du', 'From')}</label><input type="date" id="rp-deb"></div><div><label id="rp-fin-l"></label><input type="date" id="rp-fin" value="${isoJour(new Date())}"></div></div>
@@ -1805,7 +1808,7 @@ function rapportHtml(P, photos){
   <h3>${B('Alertes au jour du rapport', 'Alerts on the report date')}</h3>
   ${graves.length ? graves.map(g => `<p>${g.h.replace(/<button[\s\S]*?<\/button>/g, '')}</p>`).join('') : `<p><span class="ok">✓</span> ${B('Aucune alerte importante.', 'No important alert.')}</p>`}
   ${photos && photos.length ? `<h3>${B('Photos de preuve', 'Evidence photos')}</h3><div class="rp-photos">${photos.map(x => `<figure><img src="${x.url}" alt=""><figcaption>${esc(pvNom(x.legende))} — ${dateFr(x.dt)}${x.note ? ' — ' + esc(x.note) : ''}</figcaption></figure>`).join('')}</div>` : ''}
-  <div class="rp-pied">${B("Valeurs saisies par l'utilisateur ou lues sur le boîtier du compteur avec l'application Alerte Coupure 237. Ce document peut accompagner une réclamation auprès d'Eneo ou d'une association de consommateurs ; joignez-y les reçus de recharge.", 'Values entered by the user or read on the meter keypad with the Alerte Coupure 237 app. This document can support a claim to Eneo or a consumer association; attach the top-up receipts.')}
+  <div class="rp-pied">${B("Valeurs saisies par l'utilisateur ou lues sur le boîtier du compteur avec l'application Alerte Coupure 237. Ce document peut accompagner une réclamation auprès de la Socadel ou d'une association de consommateurs ; joignez-y les reçus de recharge.", 'Values entered by the user or read on the meter keypad with the Alerte Coupure 237 app. This document can support a claim to Socadel or a consumer association; attach the top-up receipts.')}
     <div class="rp-sign"><div>${B('Nom et signature', 'Name and signature')}</div><div>${B('Date', 'Date')}</div></div>
     <p>Alerte Coupure 237 · alerte-coupure-237.netlify.app</p></div>`;
 }
@@ -1886,13 +1889,16 @@ function rendreJetons(){
   const garder = $('jt-carte').contains(document.activeElement);
   if (!garder) $('jt-carte').innerHTML = `<h2>${B('Codes acceptés par le compteur (830 à 839)', 'Codes accepted by the meter (830 to 839)')}</h2>
     <p class="mut">${B("Le boîtier garde les 10 derniers codes de recharge qu'il a acceptés : 830 ↵ montre le dernier, 831 ↵ l'avant-dernier… jusqu'à 839. Notez-les ici : l'application vérifie que chaque code payé (saisi avec la recharge) a bien été accepté. Un code payé mais absent prouve une recharge non créditée.", 'The keypad keeps the last 10 top-up codes it accepted: 830 ↵ shows the last one, 831 ↵ the one before… up to 839. Note them here: the app checks that each code paid for (entered with the top-up) was accepted. A code paid for but missing proves a top-up was not credited.')}</p>
-    <div class="tr"><div><label>${B('Code tapé', 'Code typed')}</label><select id="jt-rang">${opts}</select></div><div><label>${B('20 chiffres affichés', '20 digits shown')}</label><input id="jt-code" inputmode="numeric"></div></div>
+    <label>${B('Code tapé', 'Code typed')}</label><select id="jt-rang">${opts}</select>
+    <label>${B("Les 20 chiffres défilent en 3 blocs : 8, puis 8, puis 4 chiffres", 'The 20 digits scroll in 3 blocks: 8, then 8, then 4 digits')}</label>
+    <div style="display:grid;grid-template-columns:8fr 8fr 5fr;gap:6px"><input id="jt-b1" class="jt-code" inputmode="numeric" maxlength="8" placeholder="${B('bloc 1', 'block 1')}"><input id="jt-b2" class="jt-code" inputmode="numeric" maxlength="8" placeholder="${B('bloc 2', 'block 2')}"><input id="jt-b3" class="jt-code" inputmode="numeric" maxlength="4" placeholder="${B('bloc 3', 'block 3')}"></div>
     <button type="button" class="sec" id="jt-add">${B('Enregistrer ce code', 'Save this code')}</button><div id="jt-res"></div>`;
+  if (!garder) [['jt-b1','jt-b2',8],['jt-b2','jt-b3',8]].forEach(([a, b, n]) => { $(a).oninput = () => { $(a).value = jetonNorm($(a).value); if ($(a).value.length >= n) $(b).focus(); }; });
   if (!garder) $('jt-add').onclick = () => {
-    const c = jetonNorm($('jt-code').value), rang = +$('jt-rang').value;
+    const c = jetonNorm($('jt-b1').value) + jetonNorm($('jt-b2').value) + jetonNorm($('jt-b3').value), rang = +$('jt-rang').value;
     if (c.length !== 20) return alert(B(`Il faut les 20 chiffres (ici ${c.length}).`, `All 20 digits are needed (here ${c.length}).`));
     jetons().push({id:uid(), dt:maintenant(), rang, code:c}); sauver();
-    $('jt-code').value = ''; $('jt-rang').value = Math.min(9, rang + 1); rendre();
+    $('jt-b1').value = $('jt-b2').value = $('jt-b3').value = ''; $('jt-rang').value = Math.min(9, rang + 1); rendre();
     const r = S.recharges.find(y => y.token === c);
     alert(r ? B(`✓ C'est le code de la recharge du ${dateFr(r.dt)} (${f(r.montant,0)} FCFA) : elle a bien été acceptée.`, `✓ It is the code of the top-up of ${dateFr(r.dt)} (${f(r.montant,0)} FCFA): it was accepted.`)
             : B("Code enregistré. Il ne correspond à aucune recharge saisie avec son code : ajoutez le code à la recharge concernée (ou la recharge si elle manque).", 'Code saved. It matches no top-up entered with its code: add the code to the top-up concerned (or the top-up if missing).'));
@@ -1978,6 +1984,22 @@ async function pvRendre(){
     return `<figure><img src="${u}" data-pv="${x.id}" alt=""><button class="del" data-pv-del="${x.id}" title="${B('Supprimer', 'Delete')}">×</button><figcaption>${esc(pvNom(x.legende))} · ${dateFr(x.dt)}${x.note ? '<br>' + esc(x.note) : ''}</figcaption></figure>`; }).join('') + '</div>'
     : `<p class="mut">${B('Aucune photo pour ce compteur.', 'No photo for this meter.')}</p>`;
 }
+/* Limite de puissance (869) : au-delà, le compteur coupe ; le boîtier l'affiche en kW (en W si la valeur dépasse 100). */
+function limiteKw(){ const x = derniere('869'); return x ? (x.v > 100 ? x.v / 1000 : x.v) : null; }
+function limiteTxt(){
+  const L = limiteKw();
+  if (!L) return '';
+  const A = S.appareils.map(a => ({nom:a.nom, w:a.w * a.n})).filter(a => a.w > 0).sort((a,b) => b.w - a.w), tot = A.reduce((s,a) => s + a.w, 0) / 1000;
+  let t = B(`<b>Limite de puissance du compteur (869)</b> : ${f(L,2)} kW. Si les appareils allumés en même temps dépassent cette puissance, le compteur coupe le courant ; débranchez un gros appareil puis tapez 000 ↵ (reconnexion) si le courant ne revient pas tout seul.`, `<b>Meter power limit (869)</b>: ${f(L,2)} kW. If the appliances on at the same time exceed it, the meter cuts the power; unplug a big appliance then type 000 ↵ (reconnection) if the power does not come back by itself.`);
+  if (A.length) {
+    const gros = A.slice(0, 3), g = gros.reduce((s,a) => s + a.w, 0) / 1000;
+    t += '<br>' + B(`Vos appareils totalisent ${f(tot,2)} kW s'ils sont tous allumés.`, `Your appliances add up to ${f(tot,2)} kW if all are on.`) + ' ' +
+      (g > L ? `<span class="ko">⚠ ${B(`À eux trois, ${gros.map(a => esc(a.nom)).join(', ')} font déjà ${f(g,2)} kW : ne les allumez pas en même temps.`, `Together, ${gros.map(a => esc(a.nom)).join(', ')} already make ${f(g,2)} kW: do not switch them on at the same time.`)}</span>`
+       : tot > L ? B(`C'est plus que la limite : évitez d'allumer tous les gros appareils à la fois (${gros.map(a => esc(a.nom)).join(', ')}).`, `That is more than the limit: avoid switching on all the big appliances at once (${gros.map(a => esc(a.nom)).join(', ')}).`)
+       : `<span class="ok">✓</span> ${B('Tout peut fonctionner en même temps.', 'Everything can run at the same time.')}`);
+  }
+  return t;
+}
 const derniere = (c, avant) => S.lectures.filter(x => x.code === c && (!avant || x.dt < avant)).sort((a,b) => a.dt.localeCompare(b.dt)).pop();
 /* Consommation par mois d'après le compteur : 820 à 825 (mois passés) et 814 (mois en cours, jusqu'à la date lue). */
 function consoMoisCompteur(){
@@ -2006,7 +2028,7 @@ function rendreCodes(R){
       if (ecart < -0.1) GRAVE.c006 = B(`Le compteur a crédité ${f(-ecart,2)} kWh de moins que prévu (code 006 comparé au relevé du ${dateFr(proche.dt)}).`, `The meter credited ${f(-ecart,2)} kWh less than expected (code 006 compared with the reading of ${dateFr(proche.dt)}).`);
       txt += Math.abs(ecart) <= 0.1
         ? `<br><span class="ok">✓</span> ${B(`Compteur juste : rechargé (${f(r6.v,2)}) − consommé (${f(proche.total,2)}) = crédit (${f(proche.kwh,2)} kWh), au relevé du ${dateFr(proche.dt)}.`, `Meter correct: topped up (${f(r6.v,2)}) − used (${f(proche.total,2)}) = credit (${f(proche.kwh,2)} kWh), at the reading of ${dateFr(proche.dt)}.`)}`
-        : `<br><span class="ko">⚠</span> ${B(`Écart de ${f(ecart,2)} kWh entre le rechargé (${f(r6.v,2)}) et consommé + crédit (${f(attendu,2)}, relevé du ${dateFr(proche.dt)}${rech ? ' et recharges saisies' : ''}). ${ecart > 0 ? 'Une recharge non saisie dans l\'onglet Recharges, ou un relevé faux ?' : 'Le compteur a crédité moins que prévu : vérifiez le relevé ; si l\'écart se confirme, gardez ces chiffres pour ENEO.'}`, `Gap of ${f(ecart,2)} kWh between topped up (${f(r6.v,2)}) and used + credit (${f(attendu,2)}, reading of ${dateFr(proche.dt)}${rech ? ' and entered top-ups' : ''}). ${ecart > 0 ? 'A top-up not entered in the Top-ups tab, or a wrong reading?' : 'The meter credited less than expected: check the reading; if the gap is confirmed, keep these figures for ENEO.'}`)}`;
+        : `<br><span class="ko">⚠</span> ${B(`Écart de ${f(ecart,2)} kWh entre le rechargé (${f(r6.v,2)}) et consommé + crédit (${f(attendu,2)}, relevé du ${dateFr(proche.dt)}${rech ? ' et recharges saisies' : ''}). ${ecart > 0 ? 'Une recharge non saisie dans l\'onglet Recharges, ou un relevé faux ?' : 'Le compteur a crédité moins que prévu : vérifiez le relevé ; si l\'écart se confirme, gardez ces chiffres pour la Socadel.'}`, `Gap of ${f(ecart,2)} kWh between topped up (${f(r6.v,2)}) and used + credit (${f(attendu,2)}, reading of ${dateFr(proche.dt)}${rech ? ' and entered top-ups' : ''}). ${ecart > 0 ? 'A top-up not entered in the Top-ups tab, or a wrong reading?' : 'The meter credited less than expected: check the reading; if the gap is confirmed, keep these figures for Socadel.'}`)}`;
     } else txt += `<br><span class="mut">${B('Faites aussi un relevé 801 (crédit et total) : l\'application vérifiera que rechargé − consommé = crédit.', 'Also take an 801 reading (credit and total): the app will check that topped up − used = credit.')}</span>`;
     // entre deux lectures de 006 : kWh reçus par le compteur contre kWh saisis dans Recharges
     const a6 = derniere('006', r6.dt);
@@ -2044,6 +2066,7 @@ function rendreCodes(R){
     morceaux.push(`<b>${B('Mois passés (compteur)', 'Past months (meter)')}</b> : ` + passes.map(x => `${nom(x)} ${codeVal(x.code, x.v)}`).join(' · ') +
       `<br><span class="mut">${B('Ajoutés au bilan par mois, colonne « Compteur ». Tapez 821 à 825 pour remonter jusqu\'à 6 mois.', 'Added to the monthly summary, “Meter” column. Type 821 to 825 to go back up to 6 months.')}</span>`);
   }
+  { const LT = limiteTxt(); if (LT) morceaux.push(LT); }
   // 819 : nombre de coupures, et combien depuis la lecture précédente
   const r19 = derniere('819');
   if (r19) {
@@ -2141,7 +2164,7 @@ function extras(C){
   $('a-tab').innerHTML = '<tr><th>Appareil</th><th>W</th><th>h/jour</th><th>kWh/mois</th><th>FCFA/mois</th><th></th></tr>' +
     (A.length ? A.map(a => `<tr><td>${esc(a.nom)}${a.n > 1 ? ' ×' + a.n : ''}</td><td>${f(a.w,0)}</td><td>${f(a.h)}</td><td>${f(a.kwh)}</td><td>${f(cout * a.kwh / tot,0)}</td><td><button class="del" data-del="appareils" data-id="${a.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="6" class="mut">Aucun appareil enregistré.</td></tr>');
   const coherent = C.moy && Math.abs(C.moy*30 - tot) / (C.moy*30) < 0.2;
-  $('a-tot').innerHTML = tot ? B(`Total estimé : <b>${f(tot,0)} kWh par mois</b>, soit environ <b>${f(cout,0)} FCFA</b>.`, `Estimated total: <b>${f(tot,0)} kWh per month</b>, i.e. about <b>${f(cout,0)} FCFA</b>.`) + (C.moy ? B(` Vos relevés indiquent ${f(C.moy*30,0)} kWh par mois : ${coherent ? 'la liste est cohérente.' : 'ajustez les heures ou complétez la liste.'}`, ` Your readings show ${f(C.moy*30,0)} kWh per month: ${coherent ? 'the list is consistent.' : 'adjust the hours or complete the list.'}`) : '') : '';
+  $('a-tot').innerHTML = (limiteKw() ? `<div class="tip">${limiteTxt()}</div>` : `<p class="mut">${B('Tapez 869 ↵ sur le boîtier et notez la limite de puissance (Relevés → Autres codes) : l\'application vous dira quels appareils ne pas allumer ensemble.', 'Type 869 ↵ on the keypad and note the power limit (Readings → Other codes): the app will tell you which appliances not to switch on together.')}</p>`) + (tot ? B(`Total estimé : <b>${f(tot,0)} kWh par mois</b>, soit environ <b>${f(cout,0)} FCFA</b>.`, `Estimated total: <b>${f(tot,0)} kWh per month</b>, i.e. about <b>${f(cout,0)} FCFA</b>.`) + (C.moy ? B(` Vos relevés indiquent ${f(C.moy*30,0)} kWh par mois : ${coherent ? 'la liste est cohérente.' : 'ajustez les heures ou complétez la liste.'}`, ` Your readings show ${f(C.moy*30,0)} kWh per month: ${coherent ? 'the list is consistent.' : 'adjust the hours or complete the list.'}`) : '') : '');
 
   $('q-nom').value = S.quartier; $('q-url').value = S.url; $('q-zone').value = S.zone;
   $('q-lien').hidden = false; $('q-lien').href = /^https?:\/\//i.test(S.url) ? S.url : SITE;
@@ -2541,7 +2564,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '18 — 5 déc. 2026';
+const VERSION = '19 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); pvInit(); tout(); autoOfficiel(); chargerSig(); pushSync();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
