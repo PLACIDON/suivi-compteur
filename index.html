@@ -140,6 +140,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <p class="mut" id="r-cpt-aide" style="margin:0"></p>
     <button class="sec" id="r-cpt-go" style="margin-top:10px">Ajouter ou modifier un compteur</button>
   </div>
+  <div id="r-verif"></div>
   <div class="card"><h2>Nouvelle recharge</h2>
     <label>Date et heure</label><input type="datetime-local" id="r-dt">
     <label>Montant payé (FCFA)</label><input type="number" id="r-m" inputmode="numeric" min="0" placeholder="ex. 10000">
@@ -1028,6 +1029,7 @@ function rendre(){
   $('d-alerte').innerHTML = alerteCredit(C) + tensionBandeau();
   $('al-etat').innerHTML = alerteCredit(C, true);
   rendreBilan(R); rendreControle(R); rendreCodes(R); rendreRappel(); rendreTension();
+  { const RV = rechargeVerif(); $('r-verif').innerHTML = RV && !RV.ok ? `<div class="tip w">${RV.html}</div>` : ''; }
 
   const tips = [];
   if (!S.recharges.length) tips.push(['', 'Commencez par enregistrer vos recharges (onglet Recharges), avec les kWh indiqués sur le reçu.']);
@@ -1256,6 +1258,7 @@ const CODES_INFO = {
   '006': {u:'kWh', d:() => B('Énergie totale rechargée depuis la pose', 'Total energy topped up since installation')},
   '813': {u:'kWh', d:() => B("Consommation d'hier", "Yesterday's consumption")},
   '814': {u:'kWh', d:() => B('Consommation du mois en cours', 'Consumption this month')},
+  '817': {u:'kWh', d:() => B('Dernière recharge reçue', 'Last top-up received')},
   '819': {u:'',    d:() => B('Nombre de coupures enregistrées', 'Number of power cuts recorded')},
   ...Object.fromEntries([1,2,3,4,5,6].map(n => [String(819 + n), {u:'kWh', d:() => B(`Consommation du ${MOIS_PASSE(n)}`, `Consumption ${MOIS_PASSE(n)}`)}])),
   '870': {u:'V', d:() => B('Tension (phase A)', 'Voltage (phase A)')},
@@ -1307,6 +1310,26 @@ function rendreTension(){
     : `<p class="mut">${B('Aucune tension lue pour le moment : tapez 870 ↵ sur le boîtier, puis lisez la valeur (onglet Relevés → Autres codes du compteur).', 'No voltage read yet: type 870 ↵ on the keypad, then read the value (Readings tab → Other meter codes).')}</p>`;
   $('te-etat').insertAdjacentHTML('beforeend', `<p class="mut">${B("Le boîtier ne mesure la tension qu'au moment où vous tapez 870 : l'alerte se déclenche dès qu'une tension hors des seuils est lue. Pour une surveillance régulière, cochez la case ci-dessus : le rappel de relevé vous demandera aussi la tension.", 'The keypad only measures the voltage when you type 870: the alert goes off as soon as a voltage outside the limits is read. For regular monitoring, tick the box above: the reading reminder will also ask for the voltage.')}</p>`);
 }
+/* Dernière recharge d'après le boîtier (815 date, 816 heure, 817 kWh), comparée aux recharges saisies. */
+function rechargeVerif(){
+  const x = derniere('817');
+  if (!x) return null;
+  const R = rechargesCalc(), quand = x.quand || null, ref = quand ? new Date(quand).getTime() : new Date(x.dt).getTime();
+  // la recharge saisie la plus proche : même jour (à 36 h près) si la date est connue, sinon la plus récente avant la lecture
+  const proches = R.filter(r => quand ? Math.abs(new Date(r.dt).getTime() - ref) <= 36 * 3600e3 : r.dt <= x.dt)
+                   .sort((a,b) => Math.abs(new Date(a.dt) - ref) - Math.abs(new Date(b.dt) - ref));
+  const meme = proches.find(r => r.kwh != null && Math.abs(r.kwh - x.v) <= 0.6);
+  const sansKwh = proches.find(r => r.kwh == null);
+  const quandTxt = quand ? (x.heure ? dateFr(quand) : new Date(quand).toLocaleDateString(LOC)) : B('date non lue', 'date not read');
+  const tete = `<b>${B('Dernière recharge reçue par le compteur', 'Last top-up received by the meter')}</b> : ${f(x.v,2)} kWh (${quandTxt})`;
+  if (meme) return {ok:true, html:`${tete}<br><span class="ok">✓</span> ${B(`C'est bien la recharge saisie le ${dateFr(meme.dt)} (${f(meme.montant,0)} FCFA, ${f(meme.kwh,2)} kWh).`, `It is the top-up entered on ${dateFr(meme.dt)} (${f(meme.montant,0)} FCFA, ${f(meme.kwh,2)} kWh).`)}`};
+  if (sansKwh) return {ok:false, html:`${tete}<br>⚠ ${B(`La recharge saisie le ${dateFr(sansKwh.dt)} (${f(sansKwh.montant,0)} FCFA) n'a pas ses kWh : l'application les estimait à ${f(sansKwh.est,2)} kWh.`, `The top-up entered on ${dateFr(sansKwh.dt)} (${f(sansKwh.montant,0)} FCFA) has no kWh: the app estimated ${f(sansKwh.est,2)} kWh.`)}
+    <br><button type="button" class="sec" data-ck-fix="${sansKwh.id}" data-ck-kwh="${x.v}">${B(`Mettre ${f(x.v,2)} kWh sur cette recharge`, `Set ${f(x.v,2)} kWh on this top-up`)}</button>`};
+  const autre = proches.find(r => r.kwh != null);
+  if (autre && quand) return {ok:false, html:`${tete}<br><span class="ko">⚠</span> ${B(`Le reçu de la recharge du ${dateFr(autre.dt)} indique ${f(autre.kwh,2)} kWh, mais le compteur a reçu ${f(x.v,2)} kWh. Vérifiez le reçu ; si l'écart se confirme, gardez le reçu et cette lecture pour Eneo.`, `The receipt of the top-up of ${dateFr(autre.dt)} says ${f(autre.kwh,2)} kWh, but the meter received ${f(x.v,2)} kWh. Check the receipt; if the gap is confirmed, keep the receipt and this reading for Eneo.`)}`};
+  return {ok:false, html:`${tete}<br><span class="ko">⚠</span> ${B("Cette recharge n'est pas dans l'onglet Recharges : sans elle, les prévisions et le contrôle du compteur sont faussés.", 'This top-up is not in the Top-ups tab: without it, forecasts and the meter check are wrong.')}
+    <br><button type="button" class="sec" data-ck-ajout="${x.id}">${B('Ajouter cette recharge', 'Add this top-up')}</button>`};
+}
 const derniere = (c, avant) => S.lectures.filter(x => x.code === c && (!avant || x.dt < avant)).sort((a,b) => a.dt.localeCompare(b.dt)).pop();
 /* Consommation par mois d'après le compteur : 820 à 825 (mois passés) et 814 (mois en cours, jusqu'à la date lue). */
 function consoMoisCompteur(){
@@ -1345,6 +1368,9 @@ function rendreCodes(R){
     }
     morceaux.push(txt);
   }
+  const RV = rechargeVerif();
+  if (RV) morceaux.push(RV.html);
+  else morceaux.push(`<span class="mut">${B('Dernière recharge : tapez 815 ↵ (date), 816 ↵ (heure) et 817 ↵ (kWh) sur le boîtier, puis remplissez « Dernière recharge d\'après le boîtier » ci-dessus.', 'Last top-up: type 815 ↵ (date), 816 ↵ (time) and 817 ↵ (kWh) on the keypad, then fill in “Last top-up according to the keypad” above.')}</span>`);
   // 813 et 814
   const r13 = derniere('813');
   if (r13) morceaux.push(`<b>${B('Hier', 'Yesterday')}</b> : ${codeVal('813', r13.v)} <span class="mut">(${B('lu le', 'read on')} ${dateFr(r13.dt)})</span>`);
@@ -1384,19 +1410,54 @@ function rendreCodes(R){
     `<details class="mut"><summary>${B('Historique des codes lus', 'History of codes read')} (${L.length})</summary><div class="scroll"><table>${hist}</table></div></details>`;
 }
 function ckInit(){
-  const opts = Object.keys(CODES_INFO).map(c => `<option value="${c}">${c} — ${esc(CODES_INFO[c].d())}</option>`).join('');
+  const opts = Object.keys(CODES_INFO).filter(c => c !== '817').map(c => `<option value="${c}">${c} — ${esc(CODES_INFO[c].d())}</option>`).join('');
   $('ck-zone').innerHTML = `<p class="mut">${B('Le boîtier connaît d\'autres chiffres utiles : énergie rechargée (006), consommation d\'hier (813), du mois (814), des mois passés (820 à 825), nombre de coupures (819), tension (870). Tapez le code puis ↵ sur le boîtier, attendez que la valeur s\'affiche (avec le symbole T1), puis lisez-la.', 'The keypad knows other useful figures: energy topped up (006), yesterday\'s use (813), this month (814), past months (820 to 825), number of power cuts (819), voltage (870). Type the code then ↵ on the keypad, wait for the value to show (with the T1 symbol), then read it.')}</p>
     <button id="ck-cam" type="button">📷 ${B('Lire des codes avec la caméra', 'Read codes with the camera')}</button>
     <p class="mut">${B('Pendant la lecture, tapez les codes l\'un après l\'autre : chaque valeur lue est enregistrée.', 'While reading, type the codes one after the other: each value read is saved.')}</p>
     <div class="tr"><div><label>${B('Code', 'Code')}</label><select id="ck-code">${opts}</select></div><div><label>${B('Valeur affichée', 'Value shown')}</label><input type="number" id="ck-v" inputmode="decimal" step="0.01" min="0"></div></div>
-    <button id="ck-add" type="button" class="sec">${B('Enregistrer la valeur', 'Save the value')}</button>`;
+    <button id="ck-add" type="button" class="sec">${B('Enregistrer la valeur', 'Save the value')}</button>
+    <div class="tip" style="margin-top:12px"><b>${B("Dernière recharge d'après le boîtier", 'Last top-up according to the keypad')}</b><br><span class="mut">${B('Tapez 815 ↵ (date), 816 ↵ (heure) et 817 ↵ (kWh reçus) : l\'application vérifie que cette recharge est bien saisie, avec les bons kWh.', 'Type 815 ↵ (date), 816 ↵ (time) and 817 ↵ (kWh received): the app checks that this top-up is entered, with the right kWh.')}</span>
+      <div class="tr"><div><label>${B('Date (815)', 'Date (815)')}</label><input type="date" id="ck-rd"></div><div><label>${B('Heure (816)', 'Time (816)')}</label><input type="time" id="ck-rh"></div></div>
+      <label>${B('kWh reçus (817)', 'kWh received (817)')}</label><input type="number" id="ck-rk" inputmode="decimal" step="0.01" min="0">
+      <button id="ck-radd" type="button" class="sec">${B('Vérifier cette recharge', 'Check this top-up')}</button></div>`;
   $('ck-add').onclick = () => {
     const v = parseFloat(String($('ck-v').value).replace(',', '.'));
     if (!isFinite(v) || v < 0) return alert(B('Saisissez la valeur affichée par le boîtier.', 'Enter the value shown by the keypad.'));
     codeEnregistrer($('ck-code').value, v); $('ck-v').value = ''; rendre();
   };
   $('ck-cam').onclick = () => camDemarrer('codes');
+  $('ck-radd').onclick = () => {
+    const k = parseFloat(String($('ck-rk').value).replace(',', '.')), d = $('ck-rd').value, h = $('ck-rh').value;
+    if (!(k > 0)) return alert(B('Saisissez les kWh affichés par le code 817.', 'Enter the kWh shown by code 817.'));
+    const quand = d ? d + 'T' + (h || '12:00') : null;
+    // une lecture 817 récente de la même valeur (par la caméra) : on la complète au lieu d'en créer une autre
+    let x = S.lectures.filter(y => y.code === '817' && Math.abs(y.v - k) < 0.005 && Date.now() - new Date(y.dt).getTime() < 3 * 3600e3).pop();
+    if (!x) { codeEnregistrer('817', k); x = derniere('817'); }
+    if (x) { x.quand = quand; x.heure = !!h; sauver(); }
+    $('ck-rk').value = $('ck-rd').value = $('ck-rh').value = ''; rendre();
+    const RV = rechargeVerif();
+    if (RV) { $('ck-res').scrollIntoView({block:'start'}); if (!RV.ok) alert(B('⚠ Cette recharge ne correspond pas à vos recharges saisies : voyez le détail dans la carte.', '⚠ This top-up does not match your entered top-ups: see the details in the card.')); }
+  };
 }
+/* Boutons de la vérification de recharge : compléter les kWh, ou ajouter la recharge manquante. */
+document.addEventListener('click', e => {
+  const fx = e.target.closest('[data-ck-fix]');
+  if (fx) {
+    const r = S.recharges.find(y => y.id === fx.dataset.ckFix);
+    if (r && confirm(B(`Mettre ${f(+fx.dataset.ckKwh,2)} kWh sur la recharge du ${dateFr(r.dt)} ?`, `Set ${f(+fx.dataset.ckKwh,2)} kWh on the top-up of ${dateFr(r.dt)}?`))) { r.kwh = +fx.dataset.ckKwh; sauver(); rendre(); pushSync(); }
+    return;
+  }
+  const aj = e.target.closest('[data-ck-ajout]');
+  if (aj) {
+    const x = S.lectures.find(y => y.id === aj.dataset.ckAjout);
+    if (!x) return;
+    aller('recharges');
+    $('r-dt').value = x.quand || x.dt; $('r-k').value = x.v.toFixed(2); $('r-m').value = '';
+    $('r-m').focus();
+    alert(B('Date et kWh remplis d\'après le boîtier. Indiquez le montant payé (FCFA), puis touchez « Enregistrer la recharge ».', 'Date and kWh filled in from the keypad. Enter the amount paid (FCFA), then tap “Save top-up”.'));
+  }
+});
+
 function extras(C){
   const A = S.appareils.map(a => ({...a, kwh: a.w * a.f * a.n * a.h * 30 / 1000})).sort((a,b) => b.kwh - a.kwh);
   const tot = A.reduce((s,a) => s + a.kwh, 0), cout = coutPour(tot,0);
@@ -1800,7 +1861,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '15 — 5 déc. 2026';
+const VERSION = '16 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); tout(); autoOfficiel(); chargerSig(); pushSync();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

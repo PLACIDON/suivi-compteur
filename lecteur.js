@@ -192,7 +192,7 @@
   }
 
   // codes lus en plus du crédit et du total ; 819 (nombre de coupures) s'affiche sans décimales
-  const AUTRES = ['006', '813', '814', '819', '820', '821', '822', '823', '824', '825', '869', '870', '871', '872'];
+  const AUTRES = ['006', '813', '814', '817', '819', '820', '821', '822', '823', '824', '825', '869', '870', '871', '872'];
   const ENTIERS = { c819: true };
 
   /* Image tournée d'un quart de tour (vidéo filmée téléphone couché) : sens 1 = horaire, -1 = antihoraire. */
