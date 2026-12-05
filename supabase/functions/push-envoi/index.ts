@@ -1,6 +1,6 @@
 // Envoi des notifications d'Alerte Coupure 237 (rappel de relevé, alerte crédit, essai).
 // Copie du code déployé sur Supabase (fonction « push-envoi », verify_jwt désactivé).
-// Appelée toutes les 5 minutes par pg_cron, et par l'application juste après une demande d'essai.
+// Appelée chaque minute par pg_cron, et par l'application juste après une demande d'essai.
 // Sans risque si quelqu'un l'appelle : elle n'envoie que ce qui est dû, aux abonnés enregistrés.
 // La paire de clés VAPID est créée ici au premier appel et reste dans la base (table push_cles, illisible côté public).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -41,7 +41,10 @@ Deno.serve(async (req) => {
     const msgs: { titre: string; corps: string; tag: string }[] = [];
     const maj: Record<string, unknown> = {};
     // essai
-    if (a.essai_demande && now.getTime() - new Date(a.essai_demande).getTime() < 15 * 60e3) { msgs.push({ ...ESSAI[L], tag: 'essai' }); maj.essai_demande = null; }
+    if (a.essai_demande) {
+      const d = now.getTime() - new Date(a.essai_demande).getTime();   // < 0 : essai programmé plus tard
+      if (d >= 0) { if (d < 15 * 60e3) msgs.push({ ...ESSAI[L], tag: 'essai' }); maj.essai_demande = null; }
+    }
     // alerte crédit
     if (a.alerte_quand && !a.alerte_envoyee && new Date(a.alerte_quand) <= now) {
       if (now.getTime() - new Date(a.alerte_quand).getTime() < 24 * 3600e3) msgs.push({ titre: a.alerte_titre || '⚠', corps: a.alerte_corps || '', tag: 'credit' });

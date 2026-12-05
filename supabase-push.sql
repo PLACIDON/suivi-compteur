@@ -104,3 +104,21 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.push_journal(text) from public;
 grant execute on function public.push_journal(text) to anon, authenticated;
+
+-- Essai immédiat ou différé (p_delai en secondes, 10 min au plus), effacement du journal, envoi chaque minute
+-- (migration notifications_push_essai_differe ; remplace push_essai(text) et la planification toutes les 5 minutes ci-dessus).
+drop function if exists public.push_essai(text);
+create or replace function public.push_essai(p_endpoint text, p_delai int default 0) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  update push_abonnes set essai_demande = now() + make_interval(secs => greatest(0, least(600, coalesce(p_delai, 0))))
+   where endpoint = p_endpoint and (essai_demande is null or essai_demande < now() - interval '30 seconds' or essai_demande > now());
+  return found;
+end $$;
+create or replace function public.push_journal_effacer(p_endpoint text) returns boolean
+language sql security definer set search_path = public as $$
+  update push_abonnes set journal = '[]'::jsonb where endpoint = p_endpoint returning true
+$$;
+revoke all on function public.push_essai(text, int), public.push_journal_effacer(text) from public;
+grant execute on function public.push_essai(text, int), public.push_journal_effacer(text) to anon, authenticated;
+select cron.alter_job((select jobid from cron.job where jobname = 'push-envoi'), schedule := '* * * * *');

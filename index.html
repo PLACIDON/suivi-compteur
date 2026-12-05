@@ -68,7 +68,7 @@ code{background:var(--acc2);padding:1px 6px;border-radius:5px;font-weight:700}
 .passe{opacity:.5}
 button.chip{margin:0 6px 6px 0;padding:6px 11px;border-radius:16px;background:var(--acc2);color:var(--txt);font-size:14px;font-weight:600;border:1px solid var(--line)}
 button.chip small{font-weight:400;color:var(--mut)}
-#b-lang,#b-theme{float:right;margin:0 0 0 6px;padding:5px 10px;font-size:13px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5)}
+#b-lang,#b-theme,#b-notif{float:right;margin:0 0 0 6px;padding:5px 10px;font-size:13px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5)}
 #k-carte svg{display:block;width:100%;max-width:330px;height:auto;margin:0 auto}
 .pays{fill:var(--acc2);stroke:var(--acc);stroke-width:1.2;stroke-linejoin:round}
 .amp{cursor:pointer;outline:none}
@@ -101,12 +101,13 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 </script>
 </head>
 <body>
-<header><button id="b-lang" aria-label="Langue / Language">EN</button><button id="b-theme" aria-label="Thème clair ou sombre">☾</button><h1><img src="icon.svg" alt="" width="26" height="26" style="vertical-align:-5px;margin-right:6px">Alerte Coupure 237</h1><p>Coupures par quartier et suivi du compteur prépayé</p>
+<header><button id="b-lang" aria-label="Langue / Language">EN</button><button id="b-notif" data-p="alertes" aria-label="Notifications et rappels">🔔</button><button id="b-theme" aria-label="Thème clair ou sombre">☾</button><h1><img src="icon.svg" alt="" width="26" height="26" style="vertical-align:-5px;margin-right:6px">Alerte Coupure 237</h1><p>Coupures par quartier et suivi du compteur prépayé</p>
 <select id="c-sel" aria-label="Compteur actif"></select></header>
 <main>
 
 <section id="p-accueil">
   <div id="d-alerte"></div>
+  <div id="d-notif"></div>
   <div class="card"><h2>Ce mois-ci</h2>
     <div class="grid">
       <div class="stat"><b id="d-cumul">0</b><span>kWh achetés ce mois</span></div>
@@ -174,16 +175,14 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <div class="card"><h2>Contrôle du compteur</h2>
     <p class="mut">Entre deux relevés, le crédit doit baisser exactement de ce que le total consommé augmente (recharges comprises). Un écart veut dire que le compteur débite trop, ou qu'une recharge n'a pas été saisie.</p>
     <div id="ct-res"></div></div>
+</section>
+
+<section id="p-alertes">
+  <div class="card"><h2>🔔 Notifications et rappels</h2><p class="mut" style="margin:0">Ici : activer les notifications, régler le rappel de relevé et l'alerte de crédit, et voir ce qui a été envoyé et reçu.</p></div>
   <div class="card"><h2>Notifications</h2>
     <p class="mut">Le téléphone vous prévient même application fermée : rappel de relevé et crédit bientôt épuisé. Seuls l'adresse de notification du téléphone, vos heures de rappel et le texte de l'alerte sont envoyés au serveur ; ni le numéro du compteur ni votre nom.</p>
     <div id="pu-etat"></div>
-    <div class="row"><button id="pu-on" type="button">🔔 Activer les notifications</button><button id="pu-test" type="button" class="sec" hidden>Envoyer un essai</button><button id="pu-off" type="button" class="sec" hidden>Désactiver</button></div>
-  </div>
-  <div class="card"><h2>Journal des notifications</h2>
-    <p class="mut">📤 = envoyée par le serveur et acceptée par Apple/Google. 📱 = reçue par ce téléphone. Si vous voyez 📤 sans 📱, vérifiez Réglages → Notifications → Coupure 237 sur le téléphone.</p>
-    <div id="pu-journal"></div>
-    <button id="pu-jmaj" type="button" class="sec">Actualiser le journal</button>
-    <p class="mut" id="version"></p>
+    <div class="row"><button id="pu-on" type="button">🔔 Activer les notifications</button><button id="pu-test" type="button" class="sec" hidden>Essai maintenant</button><button id="pu-test1" type="button" class="sec" hidden>Essai dans 1 minute</button><button id="pu-off" type="button" class="sec" hidden>Désactiver</button></div>
   </div>
   <div class="card"><h2>Rappel de relevé</h2>
     <p class="mut">Choisissez l'heure et les jours où le téléphone doit vous rappeler de relever le compteur.</p>
@@ -202,6 +201,12 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <p class="mut">Avec les notifications activées, l'alerte se met à jour toute seule après chaque relevé. Sans notifications, vous pouvez la mettre dans l'agenda (à refaire après chaque relevé).</p>
     <button id="al-go" type="button" class="sec">📅 Mettre l'alerte dans l'agenda</button>
   </div>
+  <div class="card"><h2>Journal des notifications</h2>
+    <p class="mut">📤 = envoyée par le serveur et acceptée par Apple/Google. 📱 = reçue par ce téléphone. Si vous voyez 📤 sans 📱, vérifiez Réglages → Notifications → Coupure 237 sur le téléphone.</p>
+    <div id="pu-journal"></div>
+    <div class="row"><button id="pu-jmaj" type="button" class="sec">Actualiser le journal</button><button id="pu-jeff" type="button" class="sec">Effacer le journal</button></div>
+    <p class="mut" id="version"></p>
+  </div>
 </section>
 
 <section id="p-simu">
@@ -219,6 +224,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 
 <section id="p-plus">
   <div class="menu">
+    <button data-p="alertes">🔔 Notifications et rappels<small>Activer, régler, journal</small></button>
     <button data-p="appareils">🔌 Appareils<small>Estimer la consommation de chaque appareil</small></button>
     <button data-p="simu">🧮 Simulateur<small>Combien de kWh pour une somme donnée</small></button>
     <button data-p="codes">🔢 Codes du compteur<small>Recharge, crédit disponible, totaux</small></button>
@@ -446,7 +452,8 @@ const D = {
   "Bilan par mois":"Monthly summary", "Recharges : d'après l'onglet Recharges. Consommé : d'après le total 15.8.0 de vos relevés (réparti entre les mois quand deux relevés les encadrent).":"Top-ups: from the Top-ups tab. Used: from the 15.8.0 total of your readings (split between months when two readings surround them).",
   "Contrôle du compteur":"Meter check", "Entre deux relevés, le crédit doit baisser exactement de ce que le total consommé augmente (recharges comprises). Un écart veut dire que le compteur débite trop, ou qu'une recharge n'a pas été saisie.":"Between two readings, the credit must go down by exactly as much as the total used goes up (top-ups included). A gap means the meter charges too much, or a top-up was not entered.",
   "Rappel de relevé":"Reading reminder",
-  "Heure":"Time", "Jours":"Days", "Notifications":"Notifications", "🔔 Activer les notifications":"🔔 Turn on notifications", "Envoyer un essai":"Send a test", "Journal des notifications":"Notification log", "Actualiser le journal":"Refresh log", "📤 = envoyée par le serveur et acceptée par Apple/Google. 📱 = reçue par ce téléphone. Si vous voyez 📤 sans 📱, vérifiez Réglages → Notifications → Coupure 237 sur le téléphone.":"📤 = sent by the server and accepted by Apple/Google. 📱 = received by this phone. If you see 📤 without 📱, check Settings → Notifications → Coupure 237 on the phone.", "Désactiver":"Turn off",
+  "Heure":"Time", "Jours":"Days", "Notifications":"Notifications", "🔔 Activer les notifications":"🔔 Turn on notifications", "Essai maintenant":"Test now", "Essai dans 1 minute":"Test in 1 minute", "Effacer le journal":"Clear log", "🔔 Notifications et rappels":"🔔 Notifications and reminders", "Notifications et rappels":"Notifications and reminders", "Activer, régler, journal":"Turn on, set up, log",
+  "Ici : activer les notifications, régler le rappel de relevé et l'alerte de crédit, et voir ce qui a été envoyé et reçu.":"Here: turn on notifications, set the reading reminder and the credit alert, and see what was sent and received.", "Journal des notifications":"Notification log", "Actualiser le journal":"Refresh log", "📤 = envoyée par le serveur et acceptée par Apple/Google. 📱 = reçue par ce téléphone. Si vous voyez 📤 sans 📱, vérifiez Réglages → Notifications → Coupure 237 sur le téléphone.":"📤 = sent by the server and accepted by Apple/Google. 📱 = received by this phone. If you see 📤 without 📱, check Settings → Notifications → Coupure 237 on the phone.", "Désactiver":"Turn off",
   "Le téléphone vous prévient même application fermée : rappel de relevé et crédit bientôt épuisé. Seuls l'adresse de notification du téléphone, vos heures de rappel et le texte de l'alerte sont envoyés au serveur ; ni le numéro du compteur ni votre nom.":"The phone warns you even with the app closed: reading reminder and low credit. Only the phone's notification address, your reminder times and the alert text are sent to the server; neither the meter number nor your name.",
   "Choisissez l'heure et les jours où le téléphone doit vous rappeler de relever le compteur.":"Choose the time and the days the phone should remind you to read the meter.", "Rappel activé":"Reminder on", "Enregistrer le rappel":"Save reminder", "📅 Ou le mettre dans l'agenda":"📅 Or put it in the calendar",
   "Avec les notifications activées, l'alerte se met à jour toute seule après chaque relevé. Sans notifications, vous pouvez la mettre dans l'agenda (à refaire après chaque relevé).":"With notifications on, the alert updates itself after each reading. Without notifications, you can put it in the calendar (redo after each reading).", "📅 Mettre l'alerte dans l'agenda":"📅 Put the alert in the calendar",
@@ -1062,7 +1069,7 @@ function alerteCredit(C, detail){
   return detail ? `<div class="tip">${B(`Il reste environ <b>${f(C.dispo,1)} kWh</b> (${f(P.jours,1)} jours). Coupure prévue vers <b>${dateHeure(P.coupure)}</b>. L'alerte se déclenchera le <b>${dateHeure(avant).replace(/\s\d{1,2}:\d{2}$/, '')} à ${A.heure}</b> environ.`, `About <b>${f(C.dispo,1)} kWh</b> left (${f(P.jours,1)} days). Expected cut-off around <b>${dateHeure(P.coupure)}</b>. The alert will go off on <b>${dateHeure(avant).replace(/\s\d{1,2}:\d{2}$/, '')} at ${A.heure}</b> or so.`)}</div>` : '';
 }
 /* Agenda : l'événement est fabriqué par la fonction Netlify « agenda » (aucune donnée personnelle envoyée). */
-const AGENDA = (/netlify\.app$/.test(location.hostname) ? '' : 'https://alerte-coupure-237.netlify.app') + '/.netlify/functions/agenda';
+const AGENDA = SIG.url.replace(/\/$/, '') + '/functions/v1/agenda';   // hors de l'application : l'iPhone l'ouvre dans Safari, qui propose « Ajouter au calendrier »
 const ymd = d => `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
 const hm = d => `${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
 function ouvrirAgenda(params){
@@ -1107,7 +1114,9 @@ function rendrePush(){
   else if (Notification.permission === 'denied') t = B('Les notifications sont bloquées pour cette application : autorisez-les dans les Réglages du téléphone (Notifications), puis revenez ici.', 'Notifications are blocked for this app: allow them in the phone Settings (Notifications), then come back here.');
   else t = DB.push ? B('✓ Notifications activées sur ce téléphone.', '✓ Notifications are on for this phone.') : B('Notifications désactivées.', 'Notifications are off.');
   $('pu-etat').innerHTML = `<div class="tip${DB.push ? '' : ' w'}">${t}${pushMsg ? '<br>' + pushMsg : ''}</div>`;
-  $('pu-on').hidden = !PUSH_OK || !!DB.push; $('pu-off').hidden = $('pu-test').hidden = !DB.push;
+  $('pu-on').hidden = !PUSH_OK || !!DB.push; $('pu-off').hidden = $('pu-test').hidden = $('pu-test1').hidden = !DB.push;
+  $('b-notif').textContent = DB.push ? '🔔' : '🔕';
+  $('d-notif').innerHTML = DB.push ? '' : `<div class="tip"><b>${B('🔔 Soyez prévenu même application fermée', '🔔 Get warned even with the app closed')}</b> : ${B('rappel de relevé et alerte avant la fin du crédit.', 'reading reminder and alert before your credit runs out.')} <button type="button" class="sec" data-p="alertes" style="margin-top:8px">${B('Activer les notifications', 'Turn on notifications')}</button></div>`;
 }
 /* Moment de l'alerte : la veille de la coupure (selon le réglage), à l'heure choisie. */
 function alerteQuand(C){
@@ -1255,7 +1264,7 @@ const numOk = (num, sauf) => {
 };
 function aller(p){
   if (p !== 'releves' && typeof camFermer === 'function' && CAM.flux) camFermer();
-  if (p === 'releves') pushJournal();
+  if (p === 'alertes') { rendreRappel(); pushJournal(); }
   document.querySelectorAll('nav button, section').forEach(x => x.classList.remove('on'));
   $('p-' + p).classList.add('on');
   (document.querySelector(`nav button[data-p="${p}"]`) || document.querySelector('nav button[data-p="plus"]')).classList.add('on');
@@ -1379,15 +1388,35 @@ $('rp-save').onclick = async () => {
 $('pu-on').onclick = pushActiver;
 $('pu-jmaj').onclick = pushJournal;
 $('pu-off').onclick = pushDesactiver;
-$('pu-test').onclick = async () => {
+async function pushEssai(delai){
   try {
     const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
     if (!sub) return pushDesactiver();
-    await pushSync(); await rpc('push_essai', {p_endpoint:sub.endpoint});
-    await fetch(ENVOI, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
-    alert(B('Essai envoyé : la notification arrive dans quelques secondes.', 'Test sent: the notification will arrive in a few seconds.'));
+    await pushSync(); await rpc('push_essai', {p_endpoint:sub.endpoint, p_delai:delai});
+    if (!delai) await fetch(ENVOI, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+    alert(delai ? B("Essai programmé dans 1 minute environ. Fermez l'application et verrouillez le téléphone : la notification doit apparaître sur l'écran verrouillé.", 'Test scheduled in about 1 minute. Close the app and lock the phone: the notification should appear on the lock screen.')
+                : B("Essai envoyé. Si l'application est ouverte, l'iPhone n'affiche pas toujours de bannière : un message apparaîtra ici, et la notification reste dans le centre de notifications.", 'Test sent. If the app is open, the iPhone does not always show a banner: a message will appear here, and the notification stays in the notification centre.'));
   } catch(e) { alert(B('Essai impossible pour le moment (connexion ?).', 'Test not possible right now (connection?).')); }
+}
+$('pu-test').onclick = () => pushEssai(0);
+$('pu-test1').onclick = () => pushEssai(60);
+$('pu-jeff').onclick = async () => {
+  if (!confirm(B('Effacer le journal des notifications ? (Les notifications elles-mêmes restent dans le centre de notifications du téléphone.)', 'Clear the notification log? (The notifications themselves stay in the phone notification centre.)'))) return;
+  try { await caches.delete('notifs'); } catch(e) {}
+  try { const sub = DB.push && PUSH_OK ? await (await navigator.serviceWorker.ready).pushManager.getSubscription() : null; if (sub) await rpc('push_journal_effacer', {p_endpoint:sub.endpoint}); } catch(e) {}
+  pushJournal();
 };
+/* Notification reçue pendant que l'application est ouverte : message dans l'application, journal mis à jour. */
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+  const d = e.data || {};
+  if (d.type !== 'notif') return;
+  const el = document.createElement('div');
+  el.className = 'tip'; el.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:99;box-shadow:0 4px 18px rgba(0,0,0,.25)';
+  el.innerHTML = `<b>${esc(d.titre || '')}</b><br>${esc(d.corps || '')}`;
+  el.onclick = () => el.remove();
+  document.body.appendChild(el); setTimeout(() => el.remove(), 9000);
+  pushJournal();
+});
 $('rp-go').onclick = () => {
   const L = rappelLire();
   if (!L) return;
@@ -1569,7 +1598,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '10 — 5 déc. 2026';
+const VERSION = '11 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 tout(); autoOfficiel(); chargerSig(); pushSync();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
