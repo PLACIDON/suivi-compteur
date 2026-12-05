@@ -105,6 +105,17 @@ button.chip.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 #giro-dlg{border:0;border-radius:14px;width:min(92vw,520px);padding:16px;background:var(--card);color:var(--txt)}
 #giro-dlg::backdrop{background:rgba(0,0,0,.6)}
 #giro-dlg h2{margin:0 0 8px;color:#dc2626;font-size:18px}
+textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--txt);font-size:15px;font-family:inherit}
+.pv-grille{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.pv-grille figure{margin:0;position:relative}.pv-grille img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;cursor:pointer;display:block}
+.pv-grille figcaption{font-size:11px;color:var(--mut);line-height:1.2;margin-top:2px}
+.pv-grille .del{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:24px;height:24px;padding:0;margin:0}
+#pv-grand{width:100%;border-radius:8px;margin-top:8px}
+.jt-code{font-family:ui-monospace,Consolas,monospace;font-size:13px;white-space:nowrap}
+.rp-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:relative}
+.rp-photos figure{margin:0;break-inside:avoid}.rp-photos img{width:100%;max-height:220px;object-fit:contain;border:1px solid #ccc;border-radius:4px}
+.rp-photos figcaption{font-size:10.5px;color:#333}
+.rl-lettre{white-space:pre-wrap;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.5;color:#111;position:relative}
 /* Rapports imprimables */
 #rp-doc{background:#fff;color:#111;border-radius:12px;padding:18px;position:relative;overflow:hidden;font-size:13px}
 #rp-doc h3{font-size:14px;margin:16px 0 6px;color:#0b6e4f;border-bottom:2px solid #0b6e4f;padding-bottom:3px;text-transform:uppercase;letter-spacing:.03em}
@@ -183,10 +194,12 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <label>Montant payé (FCFA)</label><input type="number" id="r-m" inputmode="numeric" min="0" placeholder="ex. 10000">
     <label>kWh reçus (sur le reçu — facultatif mais recommandé)</label><input type="number" id="r-k" inputmode="decimal" min="0" step="0.1" placeholder="ex. 166.9">
     <div class="mut" id="r-est"></div>
+    <div id="r-plus"></div>
     <button id="r-add">Enregistrer la recharge</button>
   </div>
   <div class="card"><h2>Historique</h2><div class="scroll"><table id="r-tab"></table></div>
     <p class="mut">« Estimé » = kWh calculés par l'application avec les tarifs des Réglages. Un écart important avec les kWh reçus signifie que les tarifs sont à ajuster.</p></div>
+  <div class="card" id="jt-carte"></div>
 </section>
 
 <section id="p-releves">
@@ -288,6 +301,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 </section>
 
 <section id="p-rapports">
+  <div class="card" id="pv-carte"></div>
   <div class="card" id="rp-form"></div>
   <div id="rp-doc" hidden></div>
 </section>
@@ -383,7 +397,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
       <tr><td><code>813</code></td><td class="l">Consommation d'hier</td></tr>
       <tr><td><code>814</code></td><td class="l">Consommation du mois en cours</td></tr>
       <tr><td><code>815 / 816</code></td><td class="l">Date / heure de la dernière recharge</td></tr>
-      <tr><td><code>817</code></td><td class="l">Montant de la dernière recharge</td></tr>
+      <tr><td><code>817</code></td><td class="l">kWh reçus lors de la dernière recharge</td></tr>
       <tr><td><code>819</code></td><td class="l">Nombre de coupures enregistrées par le compteur (un nombre, pas des heures)</td></tr>
       <tr><td><code>820 à 825</code></td><td class="l">Consommation des six mois précédents : 820 = mois dernier, 821 = il y a 2 mois, jusqu'à 825 = il y a 6 mois</td></tr>
       <tr><td><code>830 à 839</code></td><td class="l">Historique des codes de recharge, du plus récent (830) au dixième (839)</td></tr>
@@ -392,7 +406,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
       <tr><td><code>006</code></td><td class="l">Énergie totale rechargée depuis l'installation (code imprimé sur le boîtier)</td></tr>
       <tr><td><code>000</code></td><td class="l">Reconnexion manuelle (code imprimé sur le boîtier)</td></tr>
     </table></div>
-    <p class="tip">✓ Vérifiés sur un boîtier CIU Eneo de 2024 (décembre 2026) : 006, 801, 813, 814, 819, 820 et 870. Les autres viennent des guides et peuvent varier selon le modèle.</p>
+    <p class="tip">✓ Vérifiés sur un boîtier CIU Eneo de 2024 (décembre 2026) : 006, 801, 813, 814, 815, 816, 817, 819, 820 et 870. Les autres viennent des guides et peuvent varier selon le modèle.</p>
     <p class="mut">Codes tirés des guides clients Eneo Cameroun et de l'étiquette du boîtier. Ils peuvent varier selon le modèle du compteur : si un code ne répond pas, vérifiez auprès de l'agence. Le guide est ambigu pour 837 (sixième ou huitième recharge).</p>
   </div>
   <div class="card"><h2>En cas de problème</h2>
@@ -472,7 +486,7 @@ const CLE = 'suivi-compteur-v2', CLE1 = 'suivi-compteur-v1';
 const DEF = () => ({tranches:[{max:110,prix:50},{max:400,prix:79},{max:800,prix:94},{max:null,prix:99}], tva:19.25, seuil:110, mode:'global'});
 const COUL = ['var(--t1)','var(--t2)','var(--t3)','var(--t4)'];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-const nouveauCompteur = (num='', nom='Mon compteur', base={}) => ({id:uid(), num, nom, cfg:DEF(), recharges:[], releves:[], appareils:[], coupures:[], codes:[], lectures:[], mesures:[], mesure:null, quartier:'', zone:'', url:'', officiel:null, ...base});
+const nouveauCompteur = (num='', nom='Mon compteur', base={}) => ({id:uid(), num, nom, cfg:DEF(), recharges:[], releves:[], appareils:[], coupures:[], codes:[], lectures:[], mesures:[], mesure:null, jetons:[], quartier:'', zone:'', url:'', officiel:null, ...base});
 /* Une fiche par compteur : chaque numéro a ses propres données. */
 let DB = {actif:null, compteurs:[]};
 try {
@@ -540,13 +554,13 @@ const D = {
   "Codes du boîtier":"Keypad codes", "Tapez le code puis la touche rouge ↵. La touche bleue ← efface le dernier chiffre.":"Type the code then the red ↵ key. The blue ← key deletes the last digit.", "Chercher un code ou un mot, ex. 804 ou recharge":"Search a code or a word, e.g. 804 or top-up", "Fonction":"Function", "20 chiffres":"20 digits",
   "Recharge : tapez le code reçu par SMS ou inscrit sur le ticket, sans espaces, puis ↵. Tapez ensuite 801 pour vérifier le nouveau solde.":"Top-up: type the code received by SMS or printed on the ticket, without spaces, then ↵. Then type 801 to check the new balance.",
   "Crédit restant en kWh":"Remaining credit in kWh", "Total des kWh consommés depuis le début du comptage":"Total kWh used since metering began", "Date / heure affichées par le compteur":"Date / time shown by the meter", "Numéro du compteur : notez les 8 premiers chiffres, puis les 3 suivants lorsqu'ils défilent":"Meter number: note the first 8 digits, then the next 3 as they scroll",
-  "Consultation du crédit de secours":"Check the emergency credit", "Activation du crédit de secours (avance de 10 kWh d'après le guide Eneo)":"Activate the emergency credit (10 kWh advance according to the Eneo guide)", "Arrêt de l'alarme sonore (bip)":"Stop the audible alarm (beep)", "Consommation d'hier":"Yesterday's consumption", "Consommation du mois en cours":"Current month's consumption", "Date / heure de la dernière recharge":"Date / time of the last top-up", "Montant de la dernière recharge":"Amount of the last top-up", "Nombre de coupures enregistrées par le compteur (un nombre, pas des heures)":"Number of power cuts recorded by the meter (a count, not hours)",
+  "Consultation du crédit de secours":"Check the emergency credit", "Activation du crédit de secours (avance de 10 kWh d'après le guide Eneo)":"Activate the emergency credit (10 kWh advance according to the Eneo guide)", "Arrêt de l'alarme sonore (bip)":"Stop the audible alarm (beep)", "Consommation d'hier":"Yesterday's consumption", "Consommation du mois en cours":"Current month's consumption", "Date / heure de la dernière recharge":"Date / time of the last top-up", "kWh reçus lors de la dernière recharge":"Amount of the last top-up", "Nombre de coupures enregistrées par le compteur (un nombre, pas des heures)":"Number of power cuts recorded by the meter (a count, not hours)",
   "820 à 825":"820 to 825", "830 à 839":"830 to 839", "Consommation des six mois précédents : 820 = mois dernier, 821 = il y a 2 mois, jusqu'à 825 = il y a 6 mois":"Consumption of the previous six months: 820 = last month, 821 = 2 months ago, up to 825 = 6 months ago", "Historique des codes de recharge, du plus récent (830) au dixième (839)":"Top-up code history, from the most recent (830) to the tenth (839)", "Limite de puissance du compteur":"Meter power limit", "Tension des phases A / B / C":"Voltage of phases A / B / C",
   "Énergie totale rechargée depuis l'installation (code imprimé sur le boîtier)":"Total energy topped up since installation (code printed on the keypad)", "Reconnexion manuelle (code imprimé sur le boîtier)":"Manual reconnection (code printed on the keypad)",
   "Codes tirés des guides clients Eneo Cameroun et de l'étiquette du boîtier. Ils peuvent varier selon le modèle du compteur : si un code ne répond pas, vérifiez auprès de l'agence. Le guide est ambigu pour 837 (sixième ou huitième recharge).":"Codes taken from Eneo Cameroon customer guides and from the keypad label. They may vary with the meter model: if a code does not respond, check with the agency. The guide is ambiguous about 837 (sixth or eighth top-up).",
   "En cas de problème":"Troubleshooting", "Le boîtier affiche FAILED : il ne communique pas avec le compteur. Branchez-le directement sur une prise murale, sans multiprise ni régulateur de tension, puis réessayez 801.":"The keypad shows FAILED: it is not communicating with the meter. Plug it directly into a wall socket, without a power strip or voltage regulator, then try 801 again.", "Le boîtier bipe : tapez 812 puis ↵ pour arrêter l'alarme, puis 801 pour vérifier votre crédit.":"The keypad beeps: type 812 then ↵ to stop the alarm, then 801 to check your credit.",
   "Après un code, le boîtier affiche d'abord « 0.00 » ou des tirets pendant qu'il interroge le compteur : attendez quelques secondes que le symbole T1 et la vraie valeur apparaissent.":"After a code, the keypad first shows “0.00” or dashes while it asks the meter: wait a few seconds for the T1 symbol and the real value to appear.",
-  "✓ Vérifiés sur un boîtier CIU Eneo de 2024 (décembre 2026) : 006, 801, 813, 814, 819, 820 et 870. Les autres viennent des guides et peuvent varier selon le modèle.":"✓ Checked on a 2024 Eneo CIU keypad (December 2026): 006, 801, 813, 814, 819, 820 and 870. The others come from the guides and may vary with the model.", "Crédit épuisé : tapez 810 pour consulter le crédit de secours et 811 pour l'activer.":"Credit exhausted: type 810 to check the emergency credit and 811 to activate it.",
+  "✓ Vérifiés sur un boîtier CIU Eneo de 2024 (décembre 2026) : 006, 801, 813, 814, 815, 816, 817, 819, 820 et 870. Les autres viennent des guides et peuvent varier selon le modèle.":"✓ Checked on a 2024 Eneo CIU keypad (December 2026): 006, 801, 813, 814, 819, 820 and 870. The others come from the guides and may vary with the model.", "Crédit épuisé : tapez 810 pour consulter le crédit de secours et 811 pour l'activer.":"Credit exhausted: type 810 to check the emergency credit and 811 to activate it.",
   "Acheter une recharge par téléphone":"Buy a top-up by phone", "MTN Mobile Money, puis le menu de paiement de factures":"MTN Mobile Money, then the bill payment menu", "Orange Money, puis le menu de paiement de factures":"Orange Money, then the bill payment menu", "Les menus des opérateurs changent : vérifiez le chemin exact auprès de votre opérateur.":"Operator menus change: check the exact path with your operator.", "Mes codes":"My codes", "Ajouter le code":"Add code",
   "Numéro du compteur (11 à 13 chiffres)":"Meter number (11 to 13 digits)", "Supprimer ce compteur":"Delete this meter", "Ajouter un compteur":"Add a meter", "Chaque compteur a ses propres recharges, relevés, appareils, coupures et tarifs. Changez de compteur avec la liste en haut de l'écran.":"Each meter has its own top-ups, readings, appliances, outages and tariffs. Switch meters with the list at the top of the screen.", "Ajouter le compteur":"Add meter",
   "Tarifs par tranche":"Tiered tariffs", "Vérifiez ces valeurs sur un reçu ou auprès de l'agence. Le cumul repart de zéro chaque 1er du mois.":"Check these values against a receipt or with the agency. The running total resets on the 1st of each month.", "Mode de calcul":"Calculation mode", "Tranche atteinte : toute la recharge au prix de la tranche atteinte":"Tier reached: the whole top-up at the price of the tier reached", "Progressif : chaque kWh au prix de sa tranche":"Progressive: each kWh at the price of its own tier", "TVA (%)":"VAT (%)", "TVA à partir de (kWh/mois)":"VAT from (kWh/month)", "Valeurs par défaut":"Default values",
@@ -1078,7 +1092,7 @@ function rendre(){
   $('al-etat').innerHTML = alerteCredit(C, true);
   rendreBilan(R); rendreControle(R); rendreCodes(R); rendreRappel(); rendreTension();
   { const RV = rechargeVerif(); $('r-verif').innerHTML = RV && !RV.ok ? `<div class="tip w">${RV.html}</div>` : ''; }
-  majGiro(C); rendreMesure();
+  majGiro(C); rendreMesure(); rendreJetons();
 
   const tips = [];
   if (!S.recharges.length) tips.push(['', 'Commencez par enregistrer vos recharges (onglet Recharges), avec les kWh indiqués sur le reçu.']);
@@ -1116,7 +1130,7 @@ function rendre(){
   $('d-tips').innerHTML = tips.map(t => `<div class="tip ${t[0]}">${t[1]}</div>`).join('');
 
   $('r-tab').innerHTML = '<tr><th>Date</th><th>FCFA</th><th>kWh</th><th>Estimé</th><th>F/kWh</th><th></th></tr>' +
-    (R.length ? [...R].reverse().map(r => `<tr><td>${dateFr(r.dt)}</td><td>${f(r.montant,0)}</td><td>${r.kwh != null ? f(r.kwh) : '–'}</td><td>${f(r.est)}</td><td><span class="pill" style="background:${COUL[Math.min(r.tr,3)]}">${f(r.montant/r.kwhEff)}</span></td><td><button class="del" data-del="recharges" data-id="${r.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="6" class="mut">Aucune recharge enregistrée.</td></tr>');
+    (R.length ? [...R].reverse().map(r => `<tr><td>${dateFr(r.dt)}${jetonBadge(r)}</td><td>${f(r.montant,0)}</td><td>${r.kwh != null ? f(r.kwh) : '–'}</td><td>${f(r.est)}</td><td><span class="pill" style="background:${COUL[Math.min(r.tr,3)]}">${f(r.montant/r.kwhEff)}</span></td><td><button class="del" data-del="recharges" data-id="${r.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="6" class="mut">Aucune recharge enregistrée.</td></tr>');
   const V = [...S.releves].sort((a,b) => b.dt.localeCompare(a.dt));
   $('v-tab').innerHTML = `<tr><th>Date</th><th>${B('kWh disponibles','kWh available')}</th><th>${B('Total consommé','Total used')}</th><th></th></tr>` +
     (V.length ? V.map(v => `<tr><td>${dateFr(v.dt)}</td><td>${f(v.kwh,2)}</td><td>${v.total != null ? f(v.total,2) : '–'}</td><td><button class="del" data-del="releves" data-id="${v.id}" title="Supprimer">×</button></td></tr>`).join('') : `<tr><td colspan="4" class="mut">${B('Aucun relevé enregistré.','No reading saved.')}</td></tr>`);
@@ -1310,6 +1324,8 @@ const CODES_INFO = {
   '006': {u:'kWh', d:() => B('Énergie totale rechargée depuis la pose', 'Total energy topped up since installation')},
   '813': {u:'kWh', d:() => B("Consommation d'hier", "Yesterday's consumption")},
   '814': {u:'kWh', d:() => B('Consommation du mois en cours', 'Consumption this month')},
+  '802': {u:'',    d:() => B('Date du compteur', 'Meter date')},
+  '803': {u:'',    d:() => B('Heure du compteur', 'Meter time')},
   '815': {u:'',    d:() => B('Date de la dernière recharge', 'Date of the last top-up')},
   '816': {u:'',    d:() => B('Heure de la dernière recharge', 'Time of the last top-up')},
   '817': {u:'kWh', d:() => B('Dernière recharge reçue', 'Last top-up received')},
@@ -1320,8 +1336,8 @@ const CODES_INFO = {
   '872': {u:'V', d:() => B('Tension (phase C)', 'Voltage (phase C)')}
 };
 const codeVal = (c, v) => {
-  if (c === '815') { const t = String(Math.round(v)); return `${t.slice(6,8)}/${t.slice(4,6)}/${t.slice(0,4)}`; }   // AAAAMMJJ
-  if (c === '816') { const t = String(Math.round(v)).padStart(6, '0'); return `${t.slice(0,2)}:${t.slice(2,4)}:${t.slice(4,6)}`; }   // HHMMSS
+  if (c === '815' || c === '802') { const t = String(Math.round(v)); return `${t.slice(6,8)}/${t.slice(4,6)}/${t.slice(0,4)}`; }   // AAAAMMJJ
+  if (c === '816' || c === '803') { const t = String(Math.round(v)).padStart(6, '0'); return `${t.slice(0,2)}:${t.slice(2,4)}:${t.slice(4,6)}`; }   // HHMMSS
   return (c === '819' ? f(v, 0) : f(v, 2)) + (CODES_INFO[c] && CODES_INFO[c].u ? ' ' + CODES_INFO[c].u : '');
 };
 /* Date et heure de la dernière recharge lues sur le boîtier (815, 816) près d'une lecture de 817. */
@@ -1407,6 +1423,11 @@ function alertesGraves(C){
   if (GRAVE.controle) L.push({k:'controle', p:'releves', h:B(`<b>⚠ Contrôle du compteur</b> : ${GRAVE.controle} période(s) où le compteur a débité plus que ce que vous avez consommé. Gardez ces relevés : ils servent de preuve auprès d'Eneo.`, `<b>⚠ Meter check</b>: ${GRAVE.controle} period(s) where the meter charged more than you used. Keep these readings: they are proof for Eneo.`)});
   if (GRAVE.c006) L.push({k:'c006', p:'releves', h:`<b>⚠ ${B('Énergie rechargée (006)', 'Energy topped up (006)')}</b> : ${GRAVE.c006}`});
   if (RV && RV.grave) L.push({k:'recharge', p:'releves', h:RV.html});
+  const JA = jetonsAbsents();
+  if (JA.length) L.push({k:'jeton', p:'recharges', h:B(`<b>⚠ Recharge non créditée ?</b> Le code de ${JA.length > 1 ? JA.length + ' recharges' : 'la recharge du ' + dateFr(JA[0].dt) + ' (' + f(JA[0].montant,0) + ' FCFA)'} est absent des derniers codes acceptés par le compteur (830 à 839).`, `<b>⚠ Top-up not credited?</b> The code of ${JA.length > 1 ? JA.length + ' top-ups' : 'the top-up of ' + dateFr(JA[0].dt) + ' (' + f(JA[0].montant,0) + ' FCFA)'} is missing from the last codes accepted by the meter (830 to 839).`)});
+  const HE = horlogeEtat();
+  if (HE && Math.abs(HE.min) > 60) L.push({k:'horloge', p:'releves', h:`<b>⚠ ${B('Horloge du compteur', 'Meter clock')}</b> : ${HE.txt}`});
+  if (S.num804 && !num804Ok()) L.push({k:'numero', p:'releves', h:B(`<b>⚠ Numéro du compteur</b> : le boîtier affiche ${esc(S.num804.v)} (804), différent du n° enregistré ${esc(S.num)}.`, `<b>⚠ Meter number</b>: the keypad shows ${esc(S.num804.v)} (804), different from the saved no. ${esc(S.num)}.`)});
   if (sy && sy.kwh >= 0.02) L.push({k:'siphon', p:'appareils', h:B(`<b>⚠ Test disjoncteur coupé</b> : le ${dateFr(sy.dt)}, le compteur a compté ${f(sy.kwh,2)} kWh alors que votre disjoncteur général était coupé. De l'énergie passe par votre compteur sans aller chez vous : branchement d'un voisin, fuite ou défaut. Refaites le test pour confirmer, puis signalez-le à Eneo avec ces chiffres.`, `<b>⚠ Breaker-off test</b>: on ${dateFr(sy.dt)}, the meter counted ${f(sy.kwh,2)} kWh while your main breaker was off. Energy goes through your meter without reaching your home: a neighbour's connection, a leak or a fault. Repeat the test to confirm, then report it to Eneo with these figures.`)});
   return L;
 }
@@ -1606,10 +1627,19 @@ function rpPeriode(){
 function rpInit(){
   $('rp-form').innerHTML = `<h2>${B('Rapport imprimable', 'Printable report')}</h2>
     <p class="mut">${B("Un rapport complet de votre compteur sur la période choisie : recharges, relevés, consommation, contrôle du compteur, codes lus, tension, coupures, appareils. Imprimez-le ou enregistrez-le en PDF pour le garder, le montrer à Eneo ou à une association de consommateurs.", 'A full report of your meter over the chosen period: top-ups, readings, consumption, meter check, codes read, voltage, outages, appliances. Print it or save it as PDF to keep it, show it to Eneo or to a consumer association.')}</p>
+    <label>${B('Document', 'Document')}</label><select id="rp-quoi"><option value="rapport">${B('Rapport de suivi du compteur', 'Meter report')}</option><option value="lettre">${B('Lettre de réclamation (Socadel ou ARSEL)', 'Claim letter (Socadel or ARSEL)')}</option></select>
     <label>${B('Type de rapport', 'Report type')}</label><select id="rp-type">${RP_TYPES.map(t => `<option value="${t[0]}"${t[0] === 'mois' ? ' selected' : ''}>${LANG === 'en' ? t[4] : t[3]}</option>`).join('')}</select>
     <div class="tr"><div id="rp-deb-z" hidden><label>${B('Du', 'From')}</label><input type="date" id="rp-deb"></div><div><label id="rp-fin-l"></label><input type="date" id="rp-fin" value="${isoJour(new Date())}"></div></div>
     <label class="jours" id="rp-cal-z" style="margin:8px 0"><input type="checkbox" id="rp-cal" checked> <span id="rp-cal-t"></span></label>
     <p class="mut" id="rp-per"></p>
+    <label class="jours" id="rp-ph-z" style="margin:4px 0"><input type="checkbox" id="rp-ph" checked> ${B('Joindre les photos de preuve de la période', 'Attach the evidence photos of the period')}</label>
+    <div id="rl-zone" hidden>
+      <p class="mut">${B("La lettre reprend les anomalies relevées par l'application. Vos coordonnées restent dans ce téléphone.", 'The letter uses the anomalies found by the app. Your details stay on this phone.')}</p>
+      <div class="tr"><div><label>${B('Vos nom et prénom', 'Your full name')}</label><input id="rl-nom"></div><div><label>${B('Téléphone', 'Phone')}</label><input id="rl-tel" inputmode="tel"></div></div>
+      <div class="tr"><div><label>${B('Adresse (quartier, repère)', 'Address (area, landmark)')}</label><input id="rl-adr"></div><div><label>${B('Ville', 'Town')}</label><input id="rl-ville"></div></div>
+      <label>${B('Destinataire', 'Addressee')}</label><select id="rl-dest"><option value="agence">${B("Chef d'agence Socadel", 'Socadel branch manager')}</option><option value="dr">${B('Directeur régional Socadel', 'Socadel regional director')}</option><option value="arsel">${B('ARSEL (régulateur), si la Socadel ne répond pas', 'ARSEL (regulator), if Socadel does not answer')}</option></select>
+      <label>${B('Motifs (cochés d\'après vos alertes)', 'Grounds (ticked from your alerts)')}</label><div id="rl-motifs"></div>
+    </div>
     <button id="rp-go" type="button">📄 ${B('Préparer le rapport', 'Prepare the report')}</button>
     <button id="rp-print" type="button" class="sec" hidden>🖨️ ${B('Imprimer ou enregistrer en PDF', 'Print or save as PDF')}</button>
     <p class="mut">${B("Pour un PDF : touchez « Imprimer ou enregistrer en PDF », puis choisissez « Enregistrer au format PDF » (Android, ordinateur). Sur iPhone : dans la fenêtre d'impression, touchez Partager (ou écartez deux doigts sur l'aperçu), puis « Enregistrer dans Fichiers ».", 'For a PDF: tap “Print or save as PDF”, then choose “Save as PDF” (Android, computer). On iPhone: in the print window, tap Share (or spread two fingers on the preview), then “Save to Files”.')}</p>`;
@@ -1622,12 +1652,33 @@ function rpInit(){
     const P = rpPeriode();
     $('rp-per').textContent = P ? B(`Période couverte : du ${new Date(P.d0 + 'T12:00').toLocaleDateString(LOC)} au ${new Date(P.d1 + 'T12:00').toLocaleDateString(LOC)}.`, `Period covered: from ${new Date(P.d0 + 'T12:00').toLocaleDateString(LOC)} to ${new Date(P.d1 + 'T12:00').toLocaleDateString(LOC)}.`) : B('Choisissez une date de début et une date de fin.', 'Choose a start date and an end date.');
   };
-  ['rp-type','rp-deb','rp-fin','rp-cal'].forEach(i => $(i).onchange = maj);
-  maj();
-  $('rp-go').onclick = () => {
+  const majQuoi = () => {
+    const L = $('rp-quoi').value === 'lettre';
+    $('rl-zone').hidden = !L; $('rp-ph-z').hidden = L;
+    $('rp-go').textContent = '📄 ' + (L ? B('Préparer la lettre', 'Prepare the letter') : B('Préparer le rapport', 'Prepare the report'));
+    if (L) rlMotifs();
+  };
+  ['rp-type','rp-deb','rp-fin','rp-cal'].forEach(i => $(i).onchange = () => { maj(); if ($('rp-quoi').value === 'lettre') rlMotifs(); });
+  $('rp-quoi').onchange = majQuoi;
+  const Pf = DB.profil || {};
+  [['rl-nom','nom'],['rl-tel','tel'],['rl-adr','adr'],['rl-ville','ville']].forEach(([i, k]) => { $(i).value = Pf[k] || ''; $(i).oninput = () => { DB.profil = {...(DB.profil || {}), [k]:$(i).value}; sauver(); }; });
+  maj(); majQuoi();
+  $('rp-go').onclick = async () => {
     const P = rpPeriode();
     if (!P) return alert(B('Choisissez une période valable.', 'Choose a valid period.'));
-    $('rp-doc').innerHTML = rapportHtml(P); $('rp-doc').hidden = false; $('rp-print').hidden = false;
+    if ($('rp-quoi').value === 'lettre') {
+      $('rp-doc').innerHTML = `<label class="noprint">${B('Texte de la lettre (vous pouvez le modifier avant d\'imprimer)', 'Letter text (you can edit it before printing)')}</label><textarea id="rl-txt" class="noprint" rows="18"></textarea><div class="rl-lettre" id="rl-apercu"></div><div class="rp-pied noprint">${B("Aperçu ci-dessus tel qu'il sera imprimé.", 'Preview above as it will be printed.')}</div>`;
+      $('rl-txt').value = lettreTexte(P);
+      const ap = () => { $('rl-apercu').textContent = $('rl-txt').value; };
+      $('rl-txt').oninput = ap; ap();
+    } else {
+      let photos = [];
+      if ($('rp-ph').checked) try { photos = (await pvListe()).filter(x => x.dt >= P.d0 + 'T00:00' && x.dt <= P.d1 + 'T23:59').reverse(); } catch(e){}
+      (rpInit.urls || []).forEach(u => URL.revokeObjectURL(u));
+      rpInit.urls = photos.map(x => URL.createObjectURL(x.blob));
+      $('rp-doc').innerHTML = rapportHtml(P, photos.map((x, i) => ({...x, url:rpInit.urls[i]})));
+    }
+    $('rp-doc').hidden = false; $('rp-print').hidden = false;
     $('rp-doc').scrollIntoView({block:'start'});
   };
   $('rp-print').onclick = () => {
@@ -1638,7 +1689,44 @@ function rpInit(){
     setTimeout(() => { document.title = t; }, 60000);
   };
 }
-function rapportHtml(P){
+/* Motifs de réclamation : les alertes en cours, plus les coupures et tensions de la période. */
+function rlFaits(P){
+  const F = [], net = h => h.replace(/<button[\s\S]*?<\/button>/g, '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').replace(/^⚠\s*/, '').trim();
+  const faits = t => t.split(/(?<=[.!?])\s+/).filter(x => !/^(Gardez|Signalez|Refaites|Vérifiez|Pensez|Keep|Report|Repeat|Check|Remember)/.test(x)).join(' ');
+  alertesGraves(conso(rechargesCalc())).filter(a => a.k !== 'credit').forEach(a => {
+    if (a.k === 'controle') F.push({k:a.k, t:B(`Sur ${GRAVE.controle} période(s) entre deux relevés, mon compteur a débité plus de kWh que la hausse de sa consommation totale (15.8.0) : crédit avant + recharges − crédit après dépasse l'énergie consommée.`, `Over ${GRAVE.controle} period(s) between two readings, my meter charged more kWh than the rise of its total consumption (15.8.0): credit before + top-ups − credit after exceeds the energy used.`)});
+    else if (a.k === 'horloge') { const HE = horlogeEtat(); F.push({k:a.k, t:B(`L'horloge de mon compteur (codes 802 et 803) ${HE.min > 0 ? 'avance' : 'retarde'} de ${dureeTxt(Math.abs(HE.min) * 60000)} (constaté le ${dateFr(HE.h.dt)}), ce qui fausse les consommations journalières et mensuelles et les dates de recharge affichées.`, `My meter clock (codes 802 and 803) is ${dureeTxt(Math.abs(HE.min) * 60000)} ${HE.min > 0 ? 'fast' : 'slow'} (seen on ${dateFr(HE.h.dt)}), which distorts the daily and monthly consumption and the top-up dates shown.`)}); }
+    else F.push({k:a.k, t:faits(net(a.h))});
+  });
+  const K = S.coupures.filter(k => k.date >= P.d0 && k.date <= P.d1);
+  if (K.length) {
+    const min = K.reduce((s, k) => { if (!/^\d\d:\d\d/.test(k.deb || '') || !/^\d\d:\d\d/.test(k.fin || '')) return s; const [a,b] = k.deb.split(':').map(Number), [c,d] = k.fin.split(':').map(Number); let m = c * 60 + d - a * 60 - b; if (m < 0) m += 1440; return s + m; }, 0);
+    F.push({k:'coupures', t:B(`J'ai subi ${K.length} coupure(s) de courant entre le ${new Date(P.d0 + 'T12:00').toLocaleDateString(LOC)} et le ${new Date(P.d1 + 'T12:00').toLocaleDateString(LOC)}${min ? `, soit au moins ${dureeTxt(min * 60000)} sans électricité` : ''}.`, `I suffered ${K.length} power cut(s) between ${new Date(P.d0 + 'T12:00').toLocaleDateString(LOC)} and ${new Date(P.d1 + 'T12:00').toLocaleDateString(LOC)}${min ? `, i.e. at least ${dureeTxt(min * 60000)} without power` : ''}.`)});
+  }
+  const T = S.lectures.filter(x => ['870','871','872'].includes(x.code) && x.dt >= P.d0 && x.dt <= P.d1 + 'T23:59' && tensionEtat(x.v).ko);
+  if (T.length && !F.some(x => x.k === 'tension')) F.push({k:'tension', t:B(`La tension mesurée par le compteur (code 870) était anormale ${T.length} fois : ${T.map(x => f(x.v,0) + ' V le ' + dateFr(x.dt)).join(', ')} (réseau 220 V).`, `The voltage measured by the meter (code 870) was abnormal ${T.length} times: ${T.map(x => f(x.v,0) + ' V on ' + dateFr(x.dt)).join(', ')} (220 V grid).`)});
+  return F;
+}
+function rlMotifs(){
+  const P = rpPeriode();
+  const F = P ? rlFaits(P) : [];
+  $('rl-motifs').innerHTML = F.length ? F.map((x, i) => `<label class="jours" style="margin:4px 0;align-items:flex-start"><input type="checkbox" data-rl="${i}" checked> <span>${esc(x.t)}</span></label>`).join('')
+    : `<p class="mut">${B("Aucune anomalie relevée par l'application sur cette période : la lettre aura un motif à compléter vous-même.", 'No anomaly found by the app over this period: the letter will have a ground for you to fill in.')}</p>`;
+  rlMotifs.F = F;
+}
+function lettreTexte(P){
+  const Pf = DB.profil || {}, F = (rlMotifs.F || []).filter((x, i) => { const c = document.querySelector(`[data-rl="${i}"]`); return !c || c.checked; });
+  const dest = $('rl-dest').value, ville = Pf.ville || '……………', jour = new Date().toLocaleDateString(LOC, {day:'numeric', month:'long', year:'numeric'});
+  const per = B(`du ${new Date(P.d0 + 'T12:00').toLocaleDateString(LOC)} au ${new Date(P.d1 + 'T12:00').toLocaleDateString(LOC)}`, `from ${new Date(P.d0 + 'T12:00').toLocaleDateString(LOC)} to ${new Date(P.d1 + 'T12:00').toLocaleDateString(LOC)}`);
+  const num = S.num || '……………';
+  const A = {agence:B(`Monsieur le Chef d'agence\nSocadel (ex-Eneo)\nAgence de ${ville}`, `The Branch Manager\nSocadel (formerly Eneo)\n${ville} branch`),
+             dr:B(`Monsieur le Directeur régional\nSocadel (ex-Eneo)\n${ville}`, `The Regional Director\nSocadel (formerly Eneo)\n${ville}`),
+             arsel:B("Monsieur le Directeur général\nAgence de Régulation du Secteur de l'Électricité (ARSEL)\nYaoundé", 'The Director General\nElectricity Sector Regulatory Agency (ARSEL)\nYaoundé')}[dest];
+  const motifs = F.length ? F.map(x => '– ' + x.t).join('\n') : B('– ……………………………………………………………………', '– ……………………………………………………………………');
+  if (EN) return `${Pf.nom || '……………'}\n${Pf.adr || '……………'}${Pf.ville ? ', ' + Pf.ville : ''}\nPhone: ${Pf.tel || '……………'}\n\n\t\t\t\tTo ${A.replace(/\n/g, "\n\t\t\t\t")}\n\n${ville}, ${jour}\n\nSubject: Claim — prepaid meter no. ${num}\n\nSir,\n\nI hold prepaid meter no. ${num}${S.quartier ? ' (' + S.quartier + ')' : ''}. ${dest === 'arsel' ? 'My claim to Socadel dated …………… has not received a satisfactory answer. ' : ''}From the readings of my meter keypad, I have found the following anomalies:\n\n${motifs}\n\nI therefore ask you to check my meter and my top-ups, to credit the missing kWh or refund the corresponding amounts, and to keep me informed of the action taken.\n\nAttached: meter report ${per}; copies of top-up receipts and SMS; photos of the keypad screen.\n\nYours faithfully,\n\n\n${Pf.nom || ''}\n(signature)`;
+  return `${Pf.nom || '……………'}\n${Pf.adr || '……………'}${Pf.ville ? ', ' + Pf.ville : ''}\nTél. : ${Pf.tel || '……………'}\n\n\t\t\t\tÀ ${A.replace(/\n/g, "\n\t\t\t\t")}\n\n\t\t\t\t${ville}, le ${jour}\n\nObjet : Réclamation — compteur prépayé n° ${num}\n\nMonsieur,\n\nJe suis titulaire du compteur prépayé n° ${num}${S.quartier ? ' (' + S.quartier + ')' : ''}. ${dest === 'arsel' ? 'Ma réclamation adressée à la Socadel le …………… n\'a pas reçu de réponse satisfaisante. ' : ''}À partir des relevés faits sur le boîtier de mon compteur, j'ai constaté les anomalies suivantes :\n\n${motifs}\n\nJe vous prie de bien vouloir faire vérifier mon compteur et mes recharges, de créditer les kWh manquants ou de me rembourser les montants correspondants, et de me tenir informé de la suite donnée.\n\nPièces jointes : rapport de suivi du compteur ${per} ; copies des reçus et SMS de recharge ; photos de l'écran du boîtier.\n\nDans l'attente de votre réponse, je vous prie d'agréer, Monsieur, l'expression de mes salutations distinguées.\n\n\n${Pf.nom || ''}\n(signature)`;
+}
+function rapportHtml(P, photos){
   const a0 = P.d0 + 'T00:00', a1 = P.d1 + 'T23:59', dans = dt => dt >= a0 && dt <= a1;
   const jours = Math.round((new Date(P.d1 + 'T12:00') - new Date(P.d0 + 'T12:00')) / JOUR) + 1;
   const jfr = d => new Date(d + 'T12:00').toLocaleDateString(LOC, {day:'numeric', month:'long', year:'numeric'});
@@ -1699,6 +1787,16 @@ function rapportHtml(P){
   <h3>${B('Codes lus sur le boîtier', 'Codes read on the keypad')}</h3>
   ${tab(`<th class="l">${B('Date', 'Date')}</th><th class="l">Code</th><th class="l">${B('Signification', 'Meaning')}</th><th>${B('Valeur', 'Value')}</th>`, Lc.map(x => `<tr><td class="l">${dateFr(x.dt)}</td><td class="l">${x.code}</td><td class="l">${CODES_INFO[x.code] ? CODES_INFO[x.code].d() : ''}</td><td>${codeVal(x.code, x.v)}${['870','871','872'].includes(x.code) && tensionEtat(x.v).ko ? ` <span class="ko">⚠ ${tensionEtat(x.v).court}</span>` : ''}</td></tr>`).join(''), B('Aucun code lu dans la période.', 'No code read in the period.'))}
   ${tens.length ? `<p class="mut">${B(`Seuils de tension retenus : alerte sous ${TR.min} V et au-dessus de ${TR.max} V (réseau 220 V).`, `Voltage limits used: alert below ${TR.min} V and above ${TR.max} V (220 V grid).`)}</p>` : ''}
+  <h3>${B('Codes de recharge acceptés par le compteur', 'Top-up codes accepted by the meter')}</h3>
+  ${(() => { const RT = R.filter(r => r.token), Sr = jetonsSerie();
+    return (RT.length ? tab(`<th class="l">${B('Recharge', 'Top-up')}</th><th class="l">${B('Code', 'Code')}</th><th class="l">${B('Sur le compteur (830 à 839)', 'On the meter (830 to 839)')}</th>`, RT.map(r => { const E = jetonEtat(r);
+      return `<tr><td class="l">${dateFr(r.dt)} · ${f(r.montant,0)} F</td><td class="l">${jetonTxt(r.token)}</td><td class="l">${E.ok ? `<span class="ok">✓ ${830 + E.x.rang}, ${B('lu le', 'read on')} ${dateFr(E.x.dt)}</span>` : E.ok === false ? `<span class="ko">⚠ ${B('absent', 'missing')}</span>` : B('non vérifié', 'not checked')}</td></tr>`; }).join(''), '')
+      : `<p class="mut">${B('Aucune recharge de la période saisie avec son code à 20 chiffres.', 'No top-up of the period entered with its 20-digit code.')}</p>`) +
+      (Sr.length ? `<p class="mut">${B(`Dernière lecture des codes 830 à 839 : ${dateFr(Sr[Sr.length-1].dt)} (${Sr.length} code(s)).`, `Last reading of codes 830 to 839: ${dateFr(Sr[Sr.length-1].dt)} (${Sr.length} code(s)).`)}</p>` : ''); })()}
+  ${(() => { const HE = horlogeEtat(); const t = [];
+    if (HE) t.push(Math.abs(HE.min) <= 10 ? `${B('Horloge du compteur (802, 803)', 'Meter clock (802, 803)')} : <span class="ok">✓</span> ${B(`à l'heure, lue le ${dateFr(HE.h.dt)}`, `on time, read on ${dateFr(HE.h.dt)}`)}` : `<span class="ko">⚠</span> ${HE.txt}`);
+    if (S.num804) t.push(`${B('Numéro affiché par le boîtier (804)', 'Number shown by the keypad (804)')} : ${esc(S.num804.v)} ${num804Ok() ? '<span class="ok">✓</span>' : `<span class="ko">⚠ ${B('différent du numéro enregistré', 'different from the saved number')}</span>`}`);
+    return t.length ? `<p>${t.join('<br>')}</p>` : ''; })()}
   <h3>${B('Coupures notées', 'Outages noted')}</h3>
   ${tab(`<th class="l">${B('Date', 'Date')}</th><th class="l">${B('De', 'From')}</th><th class="l">${B('À', 'To')}</th><th class="l">${B('Note', 'Note')}</th>`, K.map(k => `<tr><td class="l">${new Date(k.date + 'T12:00').toLocaleDateString(LOC)}</td><td class="l">${esc(k.deb || '')}</td><td class="l">${esc(k.fin || '')}</td><td class="l">${esc(k.note || '')}</td></tr>`).join(''), B('Aucune coupure notée dans la période.', 'No outage noted in the period.'))}
   <h3>${B('Appareils', 'Appliances')}</h3>
@@ -1706,11 +1804,180 @@ function rapportHtml(P){
   ${tab(`<th class="l">${B('Appareil', 'Appliance')}</th><th>W</th><th>${B('h/jour', 'h/day')}</th><th>${B('kWh/mois', 'kWh/month')}</th><th>${B('FCFA/mois', 'FCFA/month')}</th>`, A.map(a => `<tr><td class="l">${esc(a.nom)}${a.n > 1 ? ' ×' + a.n : ''}${a.mesure ? ` <span class="mut">(${B('mesuré', 'measured')})</span>` : ''}</td><td>${f(a.w,0)}</td><td>${f(a.h)}</td><td>${f(a.kwh,1)}</td><td>${f(a.kwh * prix,0)}</td></tr>`).join(''), B('Aucun appareil enregistré.', 'No appliance recorded.'))}
   <h3>${B('Alertes au jour du rapport', 'Alerts on the report date')}</h3>
   ${graves.length ? graves.map(g => `<p>${g.h.replace(/<button[\s\S]*?<\/button>/g, '')}</p>`).join('') : `<p><span class="ok">✓</span> ${B('Aucune alerte importante.', 'No important alert.')}</p>`}
+  ${photos && photos.length ? `<h3>${B('Photos de preuve', 'Evidence photos')}</h3><div class="rp-photos">${photos.map(x => `<figure><img src="${x.url}" alt=""><figcaption>${esc(pvNom(x.legende))} — ${dateFr(x.dt)}${x.note ? ' — ' + esc(x.note) : ''}</figcaption></figure>`).join('')}</div>` : ''}
   <div class="rp-pied">${B("Valeurs saisies par l'utilisateur ou lues sur le boîtier du compteur avec l'application Alerte Coupure 237. Ce document peut accompagner une réclamation auprès d'Eneo ou d'une association de consommateurs ; joignez-y les reçus de recharge.", 'Values entered by the user or read on the meter keypad with the Alerte Coupure 237 app. This document can support a claim to Eneo or a consumer association; attach the top-up receipts.')}
     <div class="rp-sign"><div>${B('Nom et signature', 'Name and signature')}</div><div>${B('Date', 'Date')}</div></div>
     <p>Alerte Coupure 237 · alerte-coupure-237.netlify.app</p></div>`;
 }
 const conso_ = R => conso(R);
+/* ---------- Horloge (802, 803) et numéro (804) du compteur ---------- */
+const codeIso = v => { const t = String(Math.round(v)); return `${t.slice(0,4)}-${t.slice(4,6)}-${t.slice(6,8)}`; };
+function horlogeEtat(){
+  const h = derniere('803');
+  if (!h) return null;
+  const t = new Date(h.dt).getTime();
+  const d = S.lectures.filter(y => y.code === '802' && Math.abs(new Date(y.dt).getTime() - t) < 45 * 60000).pop();
+  const hh = String(Math.round(h.v)).padStart(6, '0');
+  const m = new Date(`${d ? codeIso(d.v) : h.dt.slice(0,10)}T${hh.slice(0,2)}:${hh.slice(2,4)}:${hh.slice(4,6)}`).getTime();
+  const min = (m - t) / 60000, ecart = dureeTxt(Math.abs(min) * 60000);
+  const txt = B(`L'horloge du compteur ${min > 0 ? 'avance' : 'retarde'} de ${Math.abs(min) >= 1440 ? f(Math.abs(min) / 1440, 1) + ' jour(s)' : ecart} (lue le ${dateFr(h.dt)}). La consommation d'« hier » (813), celle du mois (814) et la date de la dernière recharge (815, 816) sont décalées d'autant. Signalez-le à la Socadel.`,
+                `The meter clock is ${Math.abs(min) >= 1440 ? f(Math.abs(min) / 1440, 1) + ' day(s)' : ecart} ${min > 0 ? 'fast' : 'slow'} (read on ${dateFr(h.dt)}). “Yesterday” (813), this month (814) and the last top-up date (815, 816) are shifted by as much. Report it to Socadel.`);
+  return {min, txt, h, d};
+}
+const num804Ok = () => !S.num804 || !S.num.replace(/\D/g, '') || S.num.replace(/\D/g, '').includes(S.num804.v) || S.num804.v.includes(S.num.replace(/\D/g, ''));
+/* ---------- Codes de recharge acceptés par le compteur (830 = dernier … 839 = dixième) ---------- */
+const jetonNorm = t => String(t || '').replace(/\D/g, '');
+const jetonTxt = t => t.replace(/(\d{4})(?=\d)/g, '$1 ');
+const jetons = () => S.jetons || (S.jetons = []);
+/* Dernière série lue sur le boîtier : une valeur par rang, lues à moins de 3 h de la plus récente. */
+function jetonsSerie(){
+  const J = jetons();
+  if (!J.length) return [];
+  const t = Math.max(...J.map(x => new Date(x.dt).getTime())), M = new Map();
+  J.filter(x => t - new Date(x.dt).getTime() <= 3 * 3600e3).sort((a,b) => a.dt.localeCompare(b.dt)).forEach(x => M.set(x.rang, x));
+  return [...M.values()].sort((a,b) => a.rang - b.rang);
+}
+/* Le code d'une recharge a-t-il été accepté ? ok:true vu sur le boîtier ; ok:false absent alors qu'il devrait y être ; ok:null pas vérifiable. */
+function jetonEtat(r){
+  if (!r.token) return null;
+  const vu = jetons().find(x => x.code === r.token);
+  if (vu) return {ok:true, x:vu};
+  const Sr = jetonsSerie();
+  if (!Sr.length) return {ok:null};
+  const fin = Sr.reduce((m, x) => x.dt > m ? x.dt : m, '');
+  if (r.dt > fin) return {ok:null};
+  // rang attendu : nombre de recharges saisies après celle-ci (avant la lecture) ; les rangs 830… doivent être lus sans trou jusque-là
+  const rang = S.recharges.filter(y => y.dt > r.dt && y.dt <= fin).length;
+  let suite = 0; while (Sr.some(x => x.rang === suite)) suite++;
+  return rang < suite ? {ok:false, n:suite} : {ok:null};
+}
+const jetonBadge = r => { const E = jetonEtat(r); return !E ? '' : E.ok ? ` <span class="ok" title="${B('Code accepté par le compteur', 'Code accepted by the meter')}">🔑✓</span>` : E.ok === false ? ` <span class="ko" title="${B('Code absent du compteur', 'Code missing from the meter')}">🔑⚠</span>` : ' <span class="mut">🔑</span>'; };
+const jetonsAbsents = () => S.recharges.filter(r => { const E = jetonEtat(r); return E && E.ok === false; });
+/* Lecture d'un SMS ou d'un reçu collé : code à 20 chiffres, kWh, montant, date. */
+function smsLire(t){
+  const o = {}, tx = String(t || '');
+  const tk = tx.match(/\d(?:[\s-]?\d){19}(?!\d)/);
+  if (tk) o.token = jetonNorm(tk[0]);
+  const k = tx.match(/(\d+(?:[.,]\d+)?)\s*kwh/i);
+  if (k) o.kwh = parseFloat(k[1].replace(',', '.'));
+  const m = tx.replace(/\d(?:[\s-]?\d){19}/, ' ').match(/(\d[\d\s.]{0,9}\d|\d)\s*(?:fcfa|f\s*cfa|xaf|frs?\b|f\b)/i) || tx.match(/(?:montant|amount|mnt)\D{0,12}(\d[\d\s.]*\d)/i);
+  if (m) o.montant = +m[1].replace(/[\s.]/g, '');
+  const d = tx.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})(?:\D{1,4}(\d{1,2})[:hH](\d{2}))?/);
+  if (d) { const an = d[3].length === 2 ? '20' + d[3] : d[3]; o.dt = `${an}-${d[2].padStart(2,'0')}-${d[1].padStart(2,'0')}T${d[4] ? d[4].padStart(2,'0') + ':' + d[5] : '12:00'}`; }
+  return o;
+}
+function jtInit(){
+  $('r-plus').innerHTML = `<label>${B('Code de recharge (20 chiffres, sur le SMS ou le reçu — conseillé)', 'Top-up code (20 digits, on the SMS or receipt — advised)')}</label><input id="r-tok" inputmode="numeric" placeholder="1234 5678 9012 3456 7890">
+    <details class="mut"><summary>${B('Coller le SMS ou le texte du reçu', 'Paste the SMS or receipt text')}</summary><textarea id="r-sms" rows="3" placeholder="${B('Collez ici le SMS de recharge', 'Paste the top-up SMS here')}"></textarea>
+    <button type="button" class="sec" id="r-smsgo">${B('Remplir depuis ce texte', 'Fill in from this text')}</button></details>`;
+  $('r-smsgo').onclick = () => {
+    const o = smsLire($('r-sms').value), lus = [];
+    if (o.token) { $('r-tok').value = jetonTxt(o.token); lus.push(B('code', 'code')); }
+    if (o.kwh) { $('r-k').value = o.kwh; lus.push('kWh'); }
+    if (o.montant) { $('r-m').value = o.montant; lus.push(B('montant', 'amount')); }
+    if (o.dt && !isNaN(new Date(o.dt))) { $('r-dt').value = o.dt; lus.push('date'); }
+    estimer();
+    alert(lus.length ? B(`Trouvé : ${lus.join(', ')}. Vérifiez chaque champ avant d'enregistrer.`, `Found: ${lus.join(', ')}. Check each field before saving.`) : B('Rien de reconnu dans ce texte. Saisissez les valeurs à la main.', 'Nothing recognised in this text. Type the values by hand.'));
+  };
+}
+function rendreJetons(){
+  const Sr = jetonsSerie(), R = [...S.recharges].filter(r => r.token).sort((a,b) => b.dt.localeCompare(a.dt)).slice(0, 12);
+  const opts = [...Array(10).keys()].map(i => `<option value="${i}">${830 + i} — ${i === 0 ? B('dernière recharge', 'last top-up') : B(`${i + 1}e recharge en arrière`, `${i + 1}th top-up back`)}</option>`).join('');
+  const garder = $('jt-carte').contains(document.activeElement);
+  if (!garder) $('jt-carte').innerHTML = `<h2>${B('Codes acceptés par le compteur (830 à 839)', 'Codes accepted by the meter (830 to 839)')}</h2>
+    <p class="mut">${B("Le boîtier garde les 10 derniers codes de recharge qu'il a acceptés : 830 ↵ montre le dernier, 831 ↵ l'avant-dernier… jusqu'à 839. Notez-les ici : l'application vérifie que chaque code payé (saisi avec la recharge) a bien été accepté. Un code payé mais absent prouve une recharge non créditée.", 'The keypad keeps the last 10 top-up codes it accepted: 830 ↵ shows the last one, 831 ↵ the one before… up to 839. Note them here: the app checks that each code paid for (entered with the top-up) was accepted. A code paid for but missing proves a top-up was not credited.')}</p>
+    <div class="tr"><div><label>${B('Code tapé', 'Code typed')}</label><select id="jt-rang">${opts}</select></div><div><label>${B('20 chiffres affichés', '20 digits shown')}</label><input id="jt-code" inputmode="numeric"></div></div>
+    <button type="button" class="sec" id="jt-add">${B('Enregistrer ce code', 'Save this code')}</button><div id="jt-res"></div>`;
+  if (!garder) $('jt-add').onclick = () => {
+    const c = jetonNorm($('jt-code').value), rang = +$('jt-rang').value;
+    if (c.length !== 20) return alert(B(`Il faut les 20 chiffres (ici ${c.length}).`, `All 20 digits are needed (here ${c.length}).`));
+    jetons().push({id:uid(), dt:maintenant(), rang, code:c}); sauver();
+    $('jt-code').value = ''; $('jt-rang').value = Math.min(9, rang + 1); rendre();
+    const r = S.recharges.find(y => y.token === c);
+    alert(r ? B(`✓ C'est le code de la recharge du ${dateFr(r.dt)} (${f(r.montant,0)} FCFA) : elle a bien été acceptée.`, `✓ It is the code of the top-up of ${dateFr(r.dt)} (${f(r.montant,0)} FCFA): it was accepted.`)
+            : B("Code enregistré. Il ne correspond à aucune recharge saisie avec son code : ajoutez le code à la recharge concernée (ou la recharge si elle manque).", 'Code saved. It matches no top-up entered with its code: add the code to the top-up concerned (or the top-up if missing).'));
+  };
+  let h = '';
+  if (Sr.length) h += `<div class="scroll"><table><tr><th class="l">Code</th><th class="l">${B('Lu sur le boîtier', 'Read on the keypad')}</th><th class="l">${B('Recharge', 'Top-up')}</th><th></th></tr>` + Sr.map(x => {
+      const r = S.recharges.find(y => y.token === x.code);
+      return `<tr><td class="l">${830 + x.rang}</td><td class="l"><span class="jt-code">${jetonTxt(x.code)}</span></td><td class="l">${r ? `<span class="ok">✓</span> ${dateFr(r.dt)} · ${f(r.montant,0)} F` : `<span class="mut">${B('aucune recharge avec ce code', 'no top-up with this code')}</span>`}</td><td><button class="del" data-del="jetons" data-id="${x.id}" title="${B('Supprimer', 'Delete')}">×</button></td></tr>`; }).join('') + '</table></div>';
+  if (R.length) h += `<p style="margin:10px 0 4px"><b>${B('Vos recharges avec code', 'Your top-ups with a code')}</b></p><div class="scroll"><table>` + R.map(r => { const E = jetonEtat(r);
+      return `<tr><td class="l">${dateFr(r.dt)}<div class="mut">${f(r.montant,0)} F</div></td><td class="l"><span class="jt-code">${jetonTxt(r.token)}</span></td><td class="l">${E.ok ? `<span class="ok">✓ ${B(`accepté (${830 + E.x.rang})`, `accepted (${830 + E.x.rang})`)}</span>` : E.ok === false ? `<span class="ko">⚠ ${B(`absent des ${E.n} derniers codes du compteur`, `missing from the meter's last ${E.n} codes`)}</span>` : `<span class="mut">${B('à vérifier : tapez 830 ↵, 831 ↵…', 'to check: type 830 ↵, 831 ↵…')}</span>`}</td></tr>`; }).join('') + '</table></div>';
+  const abs = jetonsAbsents();
+  if (abs.length) h += `<div class="tip w">${B(`<b>⚠ ${abs.length} code(s) payé(s) introuvable(s) sur le compteur.</b> Si vous n'avez pas fait d'autres recharges entre-temps, ces recharges n'ont pas été créditées : gardez le SMS ou le reçu, prenez une photo de l'écran du boîtier, et réclamez auprès de la Socadel (Plus → Rapports PDF → Lettre de réclamation).`, `<b>⚠ ${abs.length} paid code(s) not found on the meter.</b> If you made no other top-ups in between, these top-ups were not credited: keep the SMS or receipt, take a photo of the keypad screen, and claim to Socadel (More → PDF reports → Claim letter).`)}</div>`;
+  if (!Sr.length && !R.length) h += `<p class="mut">${B("Ajoutez le code à 20 chiffres à vos prochaines recharges (ou collez le SMS), puis tapez 830 ↵ sur le boîtier.", 'Add the 20-digit code to your next top-ups (or paste the SMS), then type 830 ↵ on the keypad.')}</p>`;
+  $('jt-res').innerHTML = h;
+}
+/* ---------- Photos de preuve : gardées dans le téléphone (IndexedDB), jamais envoyées ---------- */
+const PV = {db:null, urls:[]};
+function pvDb(){
+  return PV.db || (PV.db = new Promise((ok, ko) => {
+    const r = indexedDB.open('alerte-preuves', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('photos', {keyPath:'id'});
+    r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+  }));
+}
+async function pvTx(mode, fn){
+  const db = await pvDb();
+  return new Promise((ok, ko) => { const t = db.transaction('photos', mode), r = fn(t.objectStore('photos')); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); });
+}
+async function pvAjouter(blob, legende, note){
+  await pvTx('readwrite', st => st.put({id:uid(), cpt:S.id, dt:maintenant(), legende, note:note || '', blob}));
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  pvRendre();
+}
+const pvListe = async () => ((await pvTx('readonly', st => st.getAll())) || []).filter(x => x.cpt === S.id).sort((a,b) => b.dt.localeCompare(a.dt));
+const pvSuppr = id => pvTx('readwrite', st => st.delete(id));
+/* Réduit une photo (1280 px, JPEG) pour ne pas remplir le téléphone. */
+function pvReduire(file){
+  return new Promise((ok, ko) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(b => b ? ok(b) : ko(new Error('photo')), 'image/jpeg', 0.75);
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('photo')); };
+    im.src = u;
+  });
+}
+/* Lecture par caméra réussie : l'image lue est gardée comme preuve. */
+function camPreuve(legende){
+  try { const c = camImage.c; if (c && c.width) c.toBlob(b => { if (b) pvAjouter(b, legende, B('lu par la caméra', 'read by the camera')).catch(() => {}); }, 'image/jpeg', 0.8); } catch(e){}
+}
+const PV_TYPES = () => [['recu', B('Reçu de recharge', 'Top-up receipt')], ['sms', B('SMS de recharge', 'Top-up SMS')], ['ecran', B('Écran du boîtier', 'Keypad screen')], ['compteur', B('Compteur et scellés', 'Meter and seals')], ['autre', B('Autre', 'Other')]];
+const pvNom = k => (PV_TYPES().find(t => t[0] === k) || [k, k])[1];
+function pvInit(){
+  $('pv-carte').innerHTML = `<h2>${B('Photos de preuve', 'Evidence photos')}</h2>
+    <p class="mut">${B("Photographiez les reçus, les SMS de recharge et l'écran du boîtier : chaque photo est datée et peut être jointe au rapport. Les lectures réussies par la caméra sont gardées automatiquement. Les photos restent dans ce téléphone (elles ne sont pas dans la sauvegarde « Exporter »).", 'Photograph receipts, top-up SMS and the keypad screen: each photo is dated and can be attached to the report. Successful camera readings are kept automatically. Photos stay on this phone (they are not in the “Export” backup).')}</p>
+    <div class="tr"><div><label>${B('Type', 'Type')}</label><select id="pv-type">${PV_TYPES().map(t => `<option value="${t[0]}">${t[1]}</option>`).join('')}</select></div><div><label>${B('Note (facultatif)', 'Note (optional)')}</label><input id="pv-note"></div></div>
+    <label class="cam-fichier" style="display:block;text-align:center;margin-top:10px;background:var(--acc);color:#fff;padding:11px;border-radius:8px;font-weight:600;cursor:pointer">📸 ${B('Prendre ou choisir une photo', 'Take or choose a photo')}<input type="file" id="pv-f" accept="image/*" capture="environment" hidden></label>
+    <div id="pv-liste"></div><img id="pv-grand" hidden alt="">`;
+  $('pv-f').onchange = async e => {
+    const fi = e.target.files[0]; e.target.value = '';
+    if (!fi) return;
+    try { await pvAjouter(await pvReduire(fi), $('pv-type').value, $('pv-note').value.trim()); $('pv-note').value = ''; }
+    catch(err) { alert(B("Impossible d'enregistrer cette photo.", 'Could not save this photo.')); }
+  };
+  $('pv-liste').onclick = async e => {
+    const d = e.target.closest('[data-pv-del]');
+    if (d) { if (confirm(B('Supprimer cette photo ?', 'Delete this photo?'))) { await pvSuppr(d.dataset.pvDel); pvRendre(); } return; }
+    const im = e.target.closest('img[data-pv]');
+    if (im) { $('pv-grand').src = im.src; $('pv-grand').hidden = false; $('pv-grand').scrollIntoView({block:'center'}); }
+  };
+  $('pv-grand').onclick = () => { $('pv-grand').hidden = true; };
+  pvRendre();
+}
+async function pvRendre(){
+  if (!$('pv-liste')) return;
+  let L = [];
+  try { L = await pvListe(); } catch(e) { $('pv-liste').innerHTML = `<p class="mut">${B('Photos indisponibles sur ce navigateur.', 'Photos unavailable on this browser.')}</p>`; return; }
+  PV.urls.forEach(u => URL.revokeObjectURL(u)); PV.urls = [];
+  $('pv-liste').innerHTML = L.length ? `<div class="pv-grille">` + L.map(x => { const u = URL.createObjectURL(x.blob); PV.urls.push(u);
+    return `<figure><img src="${u}" data-pv="${x.id}" alt=""><button class="del" data-pv-del="${x.id}" title="${B('Supprimer', 'Delete')}">×</button><figcaption>${esc(pvNom(x.legende))} · ${dateFr(x.dt)}${x.note ? '<br>' + esc(x.note) : ''}</figcaption></figure>`; }).join('') + '</div>'
+    : `<p class="mut">${B('Aucune photo pour ce compteur.', 'No photo for this meter.')}</p>`;
+}
 const derniere = (c, avant) => S.lectures.filter(x => x.code === c && (!avant || x.dt < avant)).sort((a,b) => a.dt.localeCompare(b.dt)).pop();
 /* Consommation par mois d'après le compteur : 820 à 825 (mois passés) et 814 (mois en cours, jusqu'à la date lue). */
 function consoMoisCompteur(){
@@ -1751,6 +2018,9 @@ function rendreCodes(R){
     }
     morceaux.push(txt);
   }
+  const HE = horlogeEtat();
+  if (HE) morceaux.push(Math.abs(HE.min) <= 10 ? `<b>${B('Horloge du compteur', 'Meter clock')}</b> : <span class="ok">✓</span> ${B(`à l'heure (écart ${f(Math.abs(HE.min),0)} min, lue le ${dateFr(HE.h.dt)})`, `on time (gap ${f(Math.abs(HE.min),0)} min, read on ${dateFr(HE.h.dt)})`)}` : `<span class="ko">⚠</span> ${HE.txt}`);
+  if (S.num804) morceaux.push(num804Ok() ? `<b>${B('Numéro du compteur (804)', 'Meter number (804)')}</b> : ${esc(S.num804.v)} <span class="ok">✓</span>` : `<span class="ko">⚠</span> ${B(`Le boîtier affiche le n° ${esc(S.num804.v)} (804), mais ce compteur est enregistré sous le n° ${esc(S.num)}.`, `The keypad shows no. ${esc(S.num804.v)} (804), but this meter is saved as no. ${esc(S.num)}.`)}`);
   const RV = rechargeVerif();
   if (RV) morceaux.push(RV.html);
   else morceaux.push(`<span class="mut">${B('Dernière recharge : tapez 815 ↵ (date), 816 ↵ (heure) et 817 ↵ (kWh) sur le boîtier, puis remplissez « Dernière recharge d\'après le boîtier » ci-dessus.', 'Last top-up: type 815 ↵ (date), 816 ↵ (time) and 817 ↵ (kWh) on the keypad, then fill in “Last top-up according to the keypad” above.')}</span>`);
@@ -1793,7 +2063,7 @@ function rendreCodes(R){
     `<details class="mut"><summary>${B('Historique des codes lus', 'History of codes read')} (${L.length})</summary><div class="scroll"><table>${hist}</table></div></details>`;
 }
 function ckInit(){
-  const opts = Object.keys(CODES_INFO).filter(c => !['815','816','817'].includes(c)).map(c => `<option value="${c}">${c} — ${esc(CODES_INFO[c].d())}</option>`).join('');
+  const opts = Object.keys(CODES_INFO).filter(c => !['802','803','815','816','817'].includes(c)).map(c => `<option value="${c}">${c} — ${esc(CODES_INFO[c].d())}</option>`).join('');
   $('ck-zone').innerHTML = `<p class="mut">${B('Le boîtier connaît d\'autres chiffres utiles : énergie rechargée (006), consommation d\'hier (813), du mois (814), des mois passés (820 à 825), nombre de coupures (819), tension (870). Tapez le code puis ↵ sur le boîtier, attendez que la valeur s\'affiche (avec le symbole T1), puis lisez-la.', 'The keypad knows other useful figures: energy topped up (006), yesterday\'s use (813), this month (814), past months (820 to 825), number of power cuts (819), voltage (870). Type the code then ↵ on the keypad, wait for the value to show (with the T1 symbol), then read it.')}</p>
     <button id="ck-cam" type="button">📷 ${B('Lire des codes avec la caméra', 'Read codes with the camera')}</button>
     <p class="mut">${B('Pendant la lecture, tapez les codes l\'un après l\'autre : chaque valeur lue est enregistrée.', 'While reading, type the codes one after the other: each value read is saved.')}</p>
@@ -1802,13 +2072,37 @@ function ckInit(){
     <div class="tip" style="margin-top:12px"><b>${B("Dernière recharge d'après le boîtier", 'Last top-up according to the keypad')}</b><br><span class="mut">${B('Tapez 815 ↵ (date), 816 ↵ (heure) et 817 ↵ (kWh reçus) : l\'application vérifie que cette recharge est bien saisie, avec les bons kWh. Lus avec la caméra (« Lire des codes »), les trois sont pris en compte tout seuls ; sinon, saisissez-les ici.', 'Type 815 ↵ (date), 816 ↵ (time) and 817 ↵ (kWh received): the app checks that this top-up is entered, with the right kWh. Read with the camera (“Read codes”), all three are used automatically; otherwise, type them here.')}</span>
       <div class="tr"><div><label>${B('Date (815)', 'Date (815)')}</label><input type="date" id="ck-rd"></div><div><label>${B('Heure (816)', 'Time (816)')}</label><input type="time" id="ck-rh"></div></div>
       <label>${B('kWh reçus (817)', 'kWh received (817)')}</label><input type="number" id="ck-rk" inputmode="decimal" step="0.01" min="0">
-      <button id="ck-radd" type="button" class="sec">${B('Vérifier cette recharge', 'Check this top-up')}</button></div>`;
+      <button id="ck-radd" type="button" class="sec">${B('Vérifier cette recharge', 'Check this top-up')}</button></div>
+    <div class="tip" style="margin-top:12px"><b>${B('Horloge et numéro du compteur', 'Meter clock and number')}</b><br><span class="mut">${B("Tapez 802 ↵ (date) puis 803 ↵ (heure) : une horloge fausse décale « hier » (813), « ce mois » (814) et la date des recharges (815). Tapez 804 ↵ : le numéro affiché doit être celui de votre compteur.", 'Type 802 ↵ (date) then 803 ↵ (time): a wrong clock shifts “yesterday” (813), “this month” (814) and the top-up date (815). Type 804 ↵: the number shown must be your meter\'s.')}</span>
+      <div class="tr"><div><label>${B('Date affichée (802)', 'Date shown (802)')}</label><input type="date" id="ck-hd"></div><div><label>${B('Heure affichée (803)', 'Time shown (803)')}</label><input type="time" id="ck-hh" step="1"></div></div>
+      <button id="ck-hadd" type="button" class="sec">${B("Vérifier l'horloge", 'Check the clock')}</button>
+      <label>${B('Numéro affiché (804)', 'Number shown (804)')}</label><input id="ck-num" inputmode="numeric" placeholder="${B('ex. 0123456789 1', 'e.g. 0123456789 1')}">
+      <button id="ck-nadd" type="button" class="sec">${B('Vérifier le numéro', 'Check the number')}</button></div>`;
   $('ck-add').onclick = () => {
     const v = parseFloat(String($('ck-v').value).replace(',', '.'));
     if (!isFinite(v) || v < 0) return alert(B('Saisissez la valeur affichée par le boîtier.', 'Enter the value shown by the keypad.'));
     codeEnregistrer($('ck-code').value, v); $('ck-v').value = ''; rendre();
   };
   $('ck-cam').onclick = () => camDemarrer('codes');
+  $('ck-hadd').onclick = () => {
+    const d = $('ck-hd').value, h = $('ck-hh').value;
+    if (!d || !h) return alert(B("Saisissez la date et l'heure affichées par le boîtier.", 'Enter the date and time shown on the keypad.'));
+    const t = maintenant();
+    codeEnregistrer('802', +d.replace(/-/g, ''), t);
+    codeEnregistrer('803', +(h.replace(/:/g, '') + '00').slice(0, 6), t);
+    $('ck-hd').value = $('ck-hh').value = ''; rendre();
+    const E = horlogeEtat();
+    if (E) alert(Math.abs(E.min) <= 10 ? B(`✓ L'horloge du compteur est à l'heure (écart ${f(Math.abs(E.min),0)} min).`, `✓ The meter clock is right (gap ${f(Math.abs(E.min),0)} min).`) : '⚠ ' + E.txt);
+  };
+  $('ck-nadd').onclick = () => {
+    const n = $('ck-num').value.replace(/\D/g, '');
+    if (n.length < 8) return alert(B('Saisissez tous les chiffres affichés par le code 804.', 'Enter all the digits shown by code 804.'));
+    S.num804 = {v:n, dt:maintenant()};
+    if (!S.num.replace(/\D/g, '') && confirm(B(`Enregistrer ${n} comme numéro de ce compteur ?`, `Save ${n} as this meter's number?`))) { S.num = n; compteurs(); }
+    sauver(); $('ck-num').value = ''; rendre();
+    const ok = num804Ok();
+    alert(ok ? B('✓ Le boîtier correspond bien à ce compteur.', '✓ The keypad matches this meter.') : B(`⚠ Le boîtier affiche ${n}, mais ce compteur est enregistré sous le n° ${S.num}. Vérifiez le numéro (Réglages), ou le boîtier est relié à un autre compteur.`, `⚠ The keypad shows ${n}, but this meter is saved as no. ${S.num}. Check the number (Settings), or the keypad is linked to another meter.`));
+  };
   $('ck-radd').onclick = () => {
     const k = parseFloat(String($('ck-rk').value).replace(',', '.')), d = $('ck-rd').value, h = $('ck-rh').value;
     if (!(k > 0)) return alert(B('Saisissez les kWh affichés par le code 817.', 'Enter the kWh shown by code 817.'));
@@ -1988,10 +2282,11 @@ $('o-add').onclick = () => {
   S.codes.push({id:uid(), code, desc}); sauver(); $('o-code').value = $('o-desc').value = ''; rendre();
 };
 $('r-add').onclick = () => {
-  const m = +$('r-m').value, k = $('r-k').value === '' ? null : +$('r-k').value, dt = $('r-dt').value;
+  const m = +$('r-m').value, k = $('r-k').value === '' ? null : +$('r-k').value, dt = $('r-dt').value, tok = jetonNorm($('r-tok').value);
   if (!dt || !(m > 0) || (k != null && !(k > 0))) return alert('Indiquez une date et un montant valides.');
-  S.recharges.push({id:uid(), dt, montant:m, kwh:k}); sauver();
-  $('r-m').value = $('r-k').value = ''; $('r-dt').value = maintenant(); rendre(); pushSync();
+  if (tok && tok.length !== 20) return alert(B(`Le code de recharge doit avoir 20 chiffres (ici ${tok.length}).`, `The top-up code must have 20 digits (here ${tok.length}).`));
+  S.recharges.push({id:uid(), dt, montant:m, kwh:k, ...(tok ? {token:tok} : {})}); sauver();
+  $('r-m').value = $('r-k').value = $('r-tok').value = $('r-sms').value = ''; $('r-dt').value = maintenant(); rendre(); pushSync();
 };
 function rappelLire(){
   const h = $('rp-h').value, jours = [...$('rp-j').querySelectorAll('input:checked')].map(c => c.value);
@@ -2099,8 +2394,9 @@ function camBilan(fini){
   const r = CAM.acc.resultat();
   if (CAM.mode === 'codes') {
     let neuf = false;
-    for (const [c, v] of Object.entries(r.codes || {})) if (CAM.vus[c] !== v) { CAM.vus[c] = v; if (codeEnregistrer(c, v)) neuf = true; }
-    if (neuf) rendre();
+    const lusAv = [];
+    for (const [c, v] of Object.entries(r.codes || {})) if (CAM.vus[c] !== v) { CAM.vus[c] = v; if (codeEnregistrer(c, v)) { neuf = true; lusAv.push(`${c} = ${codeVal(c, v)}`); } }
+    if (neuf) { camPreuve('ecran'); rendre(); }
     const lus = Object.entries(CAM.vus).map(([c, v]) => `${c} = ${codeVal(c, v)} ✓`);
     if (fini) {
       camFermer();
@@ -2115,9 +2411,9 @@ function camBilan(fini){
   const morceaux = [];
   if (r.credit != null) morceaux.push(B(`crédit ${f(r.credit,2)} kWh ✓`, `credit ${f(r.credit,2)} kWh ✓`));
   if (r.total != null) morceaux.push(B(`total consommé ${f(r.total,2)} kWh ✓`, `total used ${f(r.total,2)} kWh ✓`));
-  if (r.credit != null && r.total != null) { camRemplir(r); return true; }
+  if (r.credit != null && r.total != null) { camPreuve('ecran'); camRemplir(r); return true; }
   if (fini) {
-    if (r.credit != null) { camRemplir(r); return true; }
+    if (r.credit != null) { camPreuve('ecran'); camRemplir(r); return true; }
     camEtat(B('Lecture impossible. Tapez 801 ↵ pour rallumer l\'écran, évitez les reflets et rapprochez-vous, puis réessayez. Vous pouvez aussi saisir la valeur à la main.',
               'Could not read. Type 801 ↵ to light the screen again, avoid glare and move closer, then try again. You can also type the value by hand.'));
     return false;
@@ -2245,9 +2541,9 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '17 — 5 déc. 2026';
+const VERSION = '18 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
-ckInit(); rpInit(); tout(); autoOfficiel(); chargerSig(); pushSync();
+ckInit(); rpInit(); jtInit(); pvInit(); tout(); autoOfficiel(); chargerSig(); pushSync();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').then(reg => {
     // l'iPhone ne cherche pas de nouvelle version quand on revient dans l'application : on le lui demande

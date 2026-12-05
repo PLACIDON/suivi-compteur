@@ -192,7 +192,7 @@
   }
 
   // codes lus en plus du crédit et du total ; 819 (nombre de coupures) s'affiche sans décimales
-  const AUTRES = ['006', '813', '814', '815', '816', '817', '819', '820', '821', '822', '823', '824', '825', '869', '870', '871', '872'];
+  const AUTRES = ['006', '802', '803', '813', '814', '815', '816', '817', '819', '820', '821', '822', '823', '824', '825', '869', '870', '871', '872'];
   const ENTIERS = { c819: true };
 
   /* Image tournée d'un quart de tour (vidéo filmée téléphone couché) : sens 1 = horaire, -1 = antihoraire. */
@@ -254,12 +254,12 @@
     }
     // 815 (date « 01-12-26 ») et 816 (heure « 00:33:53 ») : six chiffres séparés par des tirets ou deux-points ;
     // les séparateurs, petits, sont lus comme des taches ou des virgules et ne comptent pas.
-    if (code === 'c815' || code === 'c816') {
+    if (code === 'c815' || code === 'c816' || code === 'c802' || code === 'c803') {
       if (lus.some(ch => ch === '?')) return null;
       const n = lus.filter(ch => ch && /\d/.test(ch)).join('');
       if (!/^\d{6}$/.test(n)) return null;
       const a = +n.slice(0, 2), b = +n.slice(2, 4), c = +n.slice(4, 6);
-      if (code === 'c815') {   // jour-mois-année
+      if (code === 'c815' || code === 'c802') {   // jour-mois-année
         if (a < 1 || a > 31 || b < 1 || b > 12) return null;
         return { texte: `${n.slice(0, 2)}-${n.slice(2, 4)}-${n.slice(4, 6)}`, valeur: (2000 + c) * 10000 + b * 100 + a, code, ecran: z };
       }
