@@ -178,7 +178,12 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <p class="mut">Le téléphone vous prévient même application fermée : rappel de relevé et crédit bientôt épuisé. Seuls l'adresse de notification du téléphone, vos heures de rappel et le texte de l'alerte sont envoyés au serveur ; ni le numéro du compteur ni votre nom.</p>
     <div id="pu-etat"></div>
     <div class="row"><button id="pu-on" type="button">🔔 Activer les notifications</button><button id="pu-test" type="button" class="sec" hidden>Envoyer un essai</button><button id="pu-off" type="button" class="sec" hidden>Désactiver</button></div>
-    <details class="mut" id="pu-jdet"><summary>Journal des notifications</summary><div id="pu-journal"></div></details>
+  </div>
+  <div class="card"><h2>Journal des notifications</h2>
+    <p class="mut">📤 = envoyée par le serveur et acceptée par Apple/Google. 📱 = reçue par ce téléphone. Si vous voyez 📤 sans 📱, vérifiez Réglages → Notifications → Coupure 237 sur le téléphone.</p>
+    <div id="pu-journal"></div>
+    <button id="pu-jmaj" type="button" class="sec">Actualiser le journal</button>
+    <p class="mut" id="version"></p>
   </div>
   <div class="card"><h2>Rappel de relevé</h2>
     <p class="mut">Choisissez l'heure et les jours où le téléphone doit vous rappeler de relever le compteur.</p>
@@ -441,7 +446,7 @@ const D = {
   "Bilan par mois":"Monthly summary", "Recharges : d'après l'onglet Recharges. Consommé : d'après le total 15.8.0 de vos relevés (réparti entre les mois quand deux relevés les encadrent).":"Top-ups: from the Top-ups tab. Used: from the 15.8.0 total of your readings (split between months when two readings surround them).",
   "Contrôle du compteur":"Meter check", "Entre deux relevés, le crédit doit baisser exactement de ce que le total consommé augmente (recharges comprises). Un écart veut dire que le compteur débite trop, ou qu'une recharge n'a pas été saisie.":"Between two readings, the credit must go down by exactly as much as the total used goes up (top-ups included). A gap means the meter charges too much, or a top-up was not entered.",
   "Rappel de relevé":"Reading reminder",
-  "Heure":"Time", "Jours":"Days", "Notifications":"Notifications", "🔔 Activer les notifications":"🔔 Turn on notifications", "Envoyer un essai":"Send a test", "Journal des notifications":"Notification log", "Désactiver":"Turn off",
+  "Heure":"Time", "Jours":"Days", "Notifications":"Notifications", "🔔 Activer les notifications":"🔔 Turn on notifications", "Envoyer un essai":"Send a test", "Journal des notifications":"Notification log", "Actualiser le journal":"Refresh log", "📤 = envoyée par le serveur et acceptée par Apple/Google. 📱 = reçue par ce téléphone. Si vous voyez 📤 sans 📱, vérifiez Réglages → Notifications → Coupure 237 sur le téléphone.":"📤 = sent by the server and accepted by Apple/Google. 📱 = received by this phone. If you see 📤 without 📱, check Settings → Notifications → Coupure 237 on the phone.", "Désactiver":"Turn off",
   "Le téléphone vous prévient même application fermée : rappel de relevé et crédit bientôt épuisé. Seuls l'adresse de notification du téléphone, vos heures de rappel et le texte de l'alerte sont envoyés au serveur ; ni le numéro du compteur ni votre nom.":"The phone warns you even with the app closed: reading reminder and low credit. Only the phone's notification address, your reminder times and the alert text are sent to the server; neither the meter number nor your name.",
   "Choisissez l'heure et les jours où le téléphone doit vous rappeler de relever le compteur.":"Choose the time and the days the phone should remind you to read the meter.", "Rappel activé":"Reminder on", "Enregistrer le rappel":"Save reminder", "📅 Ou le mettre dans l'agenda":"📅 Or put it in the calendar",
   "Avec les notifications activées, l'alerte se met à jour toute seule après chaque relevé. Sans notifications, vous pouvez la mettre dans l'agenda (à refaire après chaque relevé).":"With notifications on, the alert updates itself after each reading. Without notifications, you can put it in the calendar (redo after each reading).", "📅 Mettre l'alerte dans l'agenda":"📅 Put the alert in the calendar",
@@ -1250,6 +1255,7 @@ const numOk = (num, sauf) => {
 };
 function aller(p){
   if (p !== 'releves' && typeof camFermer === 'function' && CAM.flux) camFermer();
+  if (p === 'releves') pushJournal();
   document.querySelectorAll('nav button, section').forEach(x => x.classList.remove('on'));
   $('p-' + p).classList.add('on');
   (document.querySelector(`nav button[data-p="${p}"]`) || document.querySelector('nav button[data-p="plus"]')).classList.add('on');
@@ -1371,7 +1377,7 @@ $('rp-save').onclick = async () => {
                 : B('Rappel enregistré. Pour qu\'il sonne, activez les notifications (carte du dessus) ou mettez-le dans l\'agenda.', 'Reminder saved. For it to ring, turn on notifications (card above) or put it in the calendar.'));
 };
 $('pu-on').onclick = pushActiver;
-$('pu-jdet').addEventListener('toggle', () => { if ($('pu-jdet').open) pushJournal(); });
+$('pu-jmaj').onclick = pushJournal;
 $('pu-off').onclick = pushDesactiver;
 $('pu-test').onclick = async () => {
   try {
@@ -1563,6 +1569,8 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
+const VERSION = '10 — 5 déc. 2026';
+$('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 tout(); autoOfficiel(); chargerSig(); pushSync();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 /* ---------- Alertes par e-mail pour les usagers ----------
