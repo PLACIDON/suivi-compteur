@@ -1659,7 +1659,7 @@ function alertesGraves(C){
   if (sy && sy.kwh >= 0.02) L.push({k:'siphon', p:'appareils', h:B(`<b>⚠ Test disjoncteur coupé</b> : le ${dateFr(sy.dt)}, le compteur a compté ${f(sy.kwh,2)} kWh alors que votre disjoncteur général était coupé. De l'énergie passe par votre compteur sans aller chez vous : branchement d'un voisin, fuite ou défaut. Refaites le test pour confirmer, puis signalez-le à la Socadel avec ces chiffres.`, `<b>⚠ Breaker-off test</b>: on ${dateFr(sy.dt)}, the meter counted ${f(sy.kwh,2)} kWh while your main breaker was off. Energy goes through your meter without reaching your home: a neighbour's connection, a leak or a fault. Repeat the test to confirm, then report it to Socadel with these figures.`)});
   return L;
 }
-const GIRO = {liste:[], vus:null, ctx:null, sons:null};
+const GIRO = {liste:[], vus:null, ctx:null, sons:null, sonnees:new Set(), attente:0};
 function majGiro(C){
   const L = alertesGraves(C || conso(rechargesCalc()));
   GIRO.liste = L;
@@ -1669,7 +1669,12 @@ function majGiro(C){
   $('giro').setAttribute('aria-label', B(`${L.length} alerte(s) importante(s)`, `${L.length} important alert(s)`));
   // une alerte grave nouvelle (pas au chargement) : la sirène retentit d'elle-même si le téléphone le permet
   const cles = L.map(a => a.k);
-  if (GIRO.vus && cles.some(k => !GIRO.vus.includes(k))) sireneJouer(6);
+  // une alerte disparue pourra de nouveau faire sonner la sirène si elle revient
+  const vus = Array.isArray(DB.giroVus) ? DB.giroVus : [], garder = vus.filter(k => cles.includes(k));
+  if (garder.length !== vus.length) { DB.giroVus = garder; sauver(); }
+  // sirène pour une alerte grave pas encore vue (ni déjà sonnée pendant cette ouverture)
+  const neuves = cles.filter(k => !garder.includes(k) && !GIRO.sonnees.has(k));
+  if (neuves.length) { neuves.forEach(k => GIRO.sonnees.add(k)); sireneJouer(6); }
   GIRO.vus = cles;
   if ($('giro-dlg').open) giroListe();
 }
@@ -1692,16 +1697,26 @@ function sonPret(){
   if (C.state !== 'running') C.resume().catch(() => {});
   return C;
 }
-['touchend', 'pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, function deverrouiller(){
+['touchend', 'pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
   const C = sonPret();
   if (!C) return;
-  try { const b = C.createBuffer(1, 1, 22050), src = C.createBufferSource(); src.buffer = b; src.connect(C.destination); src.start(0); } catch(e) {}
-  if (C.state === 'running') ['touchend', 'pointerdown', 'keydown'].forEach(x => document.removeEventListener(x, deverrouiller, true));
+  if (!GIRO.debloque) { try { const b = C.createBuffer(1, 1, 22050), src = C.createBufferSource(); src.buffer = b; src.connect(C.destination); src.start(0); GIRO.debloque = true; } catch(e) {} }
+  // sirène en attente (alerte arrivée quand le son n'était pas encore permis) : elle part maintenant
+  if (GIRO.attente) (C.state === 'running' ? Promise.resolve() : C.resume()).then(() => { if (GIRO.attente && C.state === 'running') { const d = GIRO.attente; GIRO.attente = 0; sireneJouer(d); } }).catch(() => {});
 }, true));
+/* Retour dans l'application (iPhone) : le son est souvent suspendu ; une sirène due attendra le premier toucher. */
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && GIRO.ctx && GIRO.ctx.state !== 'running') GIRO.ctx.resume().catch(() => {}); });
 function sireneJouer(sec){
   try {
     const C = sonPret();
     if (!C) return;
+    if (C.state !== 'running') {
+      // son pas encore permis par le téléphone : on essaie de le réveiller, sinon il partira au premier toucher
+      GIRO.attente = sec;
+      C.resume().then(() => { if (GIRO.attente && C.state === 'running') { GIRO.attente = 0; sireneJouer(sec); } }).catch(() => {});
+      return;
+    }
+    GIRO.attente = 0;
     sireneStop();
     const t = C.currentTime, o = C.createOscillator(), o2 = C.createOscillator(), lfo = C.createOscillator(), lg = C.createGain(), fl = C.createBiquadFilter(), g = C.createGain();
     o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = 900; o2.frequency.value = 903;
@@ -1725,11 +1740,12 @@ function sireneStop(){
 }
 $('giro').onclick = () => { giroListe(); $('giro-dlg').showModal ? $('giro-dlg').showModal() : $('giro-dlg').setAttribute('open', ''); if (GIRO.liste.length) sireneJouer(8); };
 $('giro-son').onclick = () => sireneJouer(10);
-$('giro-stop').onclick = sireneStop;
-$('giro-ok').onclick = () => { sireneStop(); $('giro-dlg').close ? $('giro-dlg').close() : $('giro-dlg').removeAttribute('open'); };
+const giroVu = () => { DB.giroVus = GIRO.liste.map(a => a.k); GIRO.attente = 0; sauver(); };
+$('giro-stop').onclick = () => { sireneStop(); giroVu(); };
+$('giro-ok').onclick = () => { sireneStop(); giroVu(); $('giro-dlg').close ? $('giro-dlg').close() : $('giro-dlg').removeAttribute('open'); };
 $('giro-dlg').addEventListener('click', e => {
   const b = e.target.closest('[data-giro]');
-  if (b) { sireneStop(); $('giro-dlg').close(); aller(b.dataset.giro); }
+  if (b) { sireneStop(); giroVu(); $('giro-dlg').close(); aller(b.dataset.giro); }
 });
 /* ---------- Mesure d'un appareil : tout éteint sauf lui, on lit le compteur au début et à la fin ---------- */
 const MES_BASE = 'base', MES_SIPHON = 'siphon';
@@ -3037,7 +3053,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '23 — 5 déc. 2026';
+const VERSION = '24 — 5 déc. 2026';
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
