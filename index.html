@@ -49,6 +49,9 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff}
 .tip{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 12px;border-radius:6px;margin-bottom:8px;font-size:14px}
 .tip.w{background:var(--warnbg);border-color:var(--warn)}
+.jours{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.jours label{display:flex;align-items:center;gap:4px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:18px;font-size:14px;color:var(--txt)}.jours input{width:auto;margin:0}
+.ok{color:var(--acc);font-weight:700}.ko{color:var(--bad);font-weight:700}
+td.l,th.l{text-align:left}
 .mut{color:var(--mut);font-size:13px}
 .big{font-size:30px;font-weight:700}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center}
@@ -103,6 +106,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 <main>
 
 <section id="p-accueil">
+  <div id="d-alerte"></div>
   <div class="card"><h2>Ce mois-ci</h2>
     <div class="grid">
       <div class="stat"><b id="d-cumul">0</b><span>kWh achetés ce mois</span></div>
@@ -122,6 +126,8 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     </div>
   </div>
   <div class="card"><h2>Conseils</h2><div id="d-tips"></div></div>
+  <div class="card"><h2>Bilan par mois</h2><div class="scroll"><table id="b-tab"></table></div>
+    <p class="mut">Recharges : d'après l'onglet Recharges. Consommé : d'après le total 15.8.0 de vos relevés (réparti entre les mois quand deux relevés les encadrent).</p></div>
 </section>
 
 <section id="p-recharges">
@@ -165,6 +171,25 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   </div>
   <div class="card"><h2>Historique</h2><div class="scroll"><table id="v-tab"></table></div>
     <p class="mut">Deux relevés au minimum sont nécessaires pour calculer la consommation journalière.</p></div>
+  <div class="card"><h2>Contrôle du compteur</h2>
+    <p class="mut">Entre deux relevés, le crédit doit baisser exactement de ce que le total consommé augmente (recharges comprises). Un écart veut dire que le compteur débite trop, ou qu'une recharge n'a pas été saisie.</p>
+    <div id="ct-res"></div></div>
+  <div class="card"><h2>Rappel de relevé</h2>
+    <p class="mut">Choisissez l'heure et les jours : le téléphone sonnera pour vous rappeler de relever le compteur, même application fermée. Le rappel est enregistré dans l'agenda du téléphone.</p>
+    <label>Heure</label><input type="time" id="rp-h">
+    <label>Jours</label><div class="jours" id="rp-j"></div>
+    <button id="rp-go" type="button">🔔 Enregistrer le rappel dans l'agenda</button>
+    <p class="mut" id="rp-etat"></p>
+  </div>
+  <div class="card"><h2>Alerte crédit bientôt épuisé</h2>
+    <p class="mut">L'application prévoit la date de coupure d'après votre consommation réelle, et vous prévient avant.</p>
+    <div class="tr"><div><label>Me prévenir (jours avant la coupure)</label><input type="number" id="al-j" inputmode="decimal" min="0.5" max="30" step="0.5"></div>
+    <div><label>À quelle heure</label><input type="time" id="al-h"></div></div>
+    <button id="al-save" type="button" class="sec">Enregistrer le réglage</button>
+    <div id="al-etat"></div>
+    <button id="al-go" type="button">⚠ Mettre l'alerte dans l'agenda</button>
+    <p class="mut">L'alerte de l'agenda est calculée au moment où vous la mettez : après chaque relevé, touchez à nouveau ce bouton pour la remettre à jour (elle remplace la précédente).</p>
+  </div>
 </section>
 
 <section id="p-simu">
@@ -406,6 +431,13 @@ const D = {
   "Le voyant vert":"The green", "allumé signifie qu'il vous reste du crédit. Au repos, l'écran affiche « 0.00 » : ce n'est pas votre solde, il faut taper 801 ↵ pour le voir.":"light on means you still have credit. At rest the screen shows “0.00”: that is not your balance, type 801 ↵ to see it.",
   "Nouveau relevé":"New reading", "Sur le boîtier, tapez":"On the keypad, type", "puis la touche rouge ↵ : l'écran affiche l'énergie disponible.":"then the red ↵ key: the screen shows the available energy.", "Énergie disponible (kWh)":"Available energy (kWh)", "Enregistrer le relevé":"Save reading",
   "Deux relevés au minimum sont nécessaires pour calculer la consommation journalière.":"At least two readings are needed to compute daily consumption.",
+  "Bilan par mois":"Monthly summary", "Recharges : d'après l'onglet Recharges. Consommé : d'après le total 15.8.0 de vos relevés (réparti entre les mois quand deux relevés les encadrent).":"Top-ups: from the Top-ups tab. Used: from the 15.8.0 total of your readings (split between months when two readings surround them).",
+  "Contrôle du compteur":"Meter check", "Entre deux relevés, le crédit doit baisser exactement de ce que le total consommé augmente (recharges comprises). Un écart veut dire que le compteur débite trop, ou qu'une recharge n'a pas été saisie.":"Between two readings, the credit must go down by exactly as much as the total used goes up (top-ups included). A gap means the meter charges too much, or a top-up was not entered.",
+  "Rappel de relevé":"Reading reminder", "Choisissez l'heure et les jours : le téléphone sonnera pour vous rappeler de relever le compteur, même application fermée. Le rappel est enregistré dans l'agenda du téléphone.":"Choose the time and the days: the phone will ring to remind you to read the meter, even with the app closed. The reminder is saved in the phone's calendar.",
+  "Heure":"Time", "Jours":"Days", "🔔 Enregistrer le rappel dans l'agenda":"🔔 Save the reminder in the calendar",
+  "Alerte crédit bientôt épuisé":"Low credit alert", "L'application prévoit la date de coupure d'après votre consommation réelle, et vous prévient avant.":"The app predicts the cut-off date from your actual consumption, and warns you before.",
+  "Me prévenir (jours avant la coupure)":"Warn me (days before cut-off)", "À quelle heure":"At what time", "Enregistrer le réglage":"Save setting", "⚠ Mettre l'alerte dans l'agenda":"⚠ Put the alert in the calendar",
+  "L'alerte de l'agenda est calculée au moment où vous la mettez : après chaque relevé, touchez à nouveau ce bouton pour la remettre à jour (elle remplace la précédente).":"The calendar alert is computed when you add it: after each reading, tap this button again to update it (it replaces the previous one).",
   "Simulateur":"Simulator", "Si je recharge (FCFA)":"If I top up (FCFA)", "kWh déjà achetés ce mois":"kWh already bought this month", "La même somme selon le moment":"The same amount at different times", "Combien coûte un besoin en kWh ?":"How much does a kWh need cost?", "kWh nécessaires sur un mois":"kWh needed over a month",
   "🔌 Appareils":"🔌 Appliances", "Estimer la consommation de chaque appareil":"Estimate each appliance's consumption", "🚧 Coupures":"🚧 Outages", "Coupures annoncées dans votre quartier":"Outages announced in your neighbourhood", "🔢 Codes du compteur":"🔢 Meter codes", "Recharge, crédit disponible, totaux":"Top-up, available credit, totals", "⚙️ Réglages":"⚙️ Settings", "Compteurs, tarifs, sauvegarde":"Meters, tariffs, backup",
   "Ajouter un appareil":"Add an appliance", "Type d'appareil":"Appliance type", "Nom":"Name", "Puissance (watts)":"Power (watts)", "Nombre":"Quantity", "Heures d'utilisation par jour":"Hours of use per day", "Ajouter l'appareil":"Add appliance", "Mes appareils":"My appliances",
@@ -533,6 +565,12 @@ function conso(R){
     for (let i = 1; i < w.length; i++) tot += Math.max(0, w[i-1].kwh + rech(w[i-1].dt, w[i].dt) - w[i].kwh);
     const jours = (tLast - new Date(w[0].dt).getTime()) / JOUR;
     if (jours >= 0.25) moy = tot / jours;
+  }
+  // le total 15.8.0 donne la consommation exacte, sans dépendre des recharges saisies
+  const wt = w.filter(x => x.total != null);
+  if (wt.length >= 2){
+    const a = wt[0], b = wt[wt.length-1], j = (new Date(b.dt) - new Date(a.dt)) / JOUR;
+    if (j >= 0.25 && b.total >= a.total) moy = (b.total - a.total) / j;
   }
   const depuis = (Date.now() - tLast) / JOUR;
   const dispo = Math.max(0, last.kwh + rech(last.dt, maintenant()) - (moy || 0) * Math.max(0, depuis));
@@ -943,10 +981,14 @@ function rendre(){
   $('d-conso').textContent = C.moy == null ? '–' : f(C.moy,2);
   $('d-jours').textContent = C.moy ? f(C.dispo / C.moy,0) : '–';
   $('d-proj').textContent = C.moy ? f(coutPour(C.moy*30,0),0) + ' F' : '–';
+  $('d-alerte').innerHTML = alerteCredit(C);
+  $('al-etat').innerHTML = alerteCredit(C, true);
+  rendreBilan(R); rendreControle(R); rendreRappel();
 
   const tips = [];
   if (!S.recharges.length) tips.push(['', 'Commencez par enregistrer vos recharges (onglet Recharges), avec les kWh indiqués sur le reçu.']);
   if (S.releves.length < 2) tips.push(['', 'Faites un relevé du code 801 de temps en temps (onglet Relevés) : avec deux relevés, l\'application calcule votre consommation par jour et les jours restants.']);
+  else if (C.last && Date.now() - new Date(C.last.dt).getTime() > 0.8 * JOUR) tips.push(['', B(`Dernier relevé : ${dateFr(C.last.dt)}. Faites celui d'aujourd'hui (onglet Relevés) pour garder des prévisions justes.`, `Last reading: ${dateFr(C.last.dt)}. Take today's (Readings tab) to keep forecasts accurate.`)]);
   if (C.moy){
     const besoin = C.moy * jMois - C.dispo, cher = prixMarginal(cumul) > t1.prix + 0.01;
     const pm = f(prixMarginal(cumul));
@@ -960,7 +1002,7 @@ function rendre(){
     }
     const m30 = C.moy * 30, c30 = coutPour(m30,0);
     tips.push(['', B(`À ce rythme, vous consommez environ <b>${f(m30,0)} kWh par mois</b>, soit ${f(c30,0)} FCFA (prix moyen ${f(c30/m30)} F/kWh).`, `At this rate you use about <b>${f(m30,0)} kWh per month</b>, i.e. ${f(c30,0)} FCFA (average price ${f(c30/m30)} F/kWh).`) + (m30 > S.cfg.seuil ? B(` Vous dépassez le seuil de TVA (${S.cfg.seuil} kWh) : chaque kWh économisé au-delà vous fait gagner ${f(prixMarginal(m30-1))} F.`, ` You exceed the VAT threshold (${S.cfg.seuil} kWh): each kWh saved beyond it saves you ${f(prixMarginal(m30-1))} F.`) : '')]);
-    if (C.dispo / C.moy < 3) tips.push(['w', `Attention : il reste moins de 3 jours d'énergie.`]);
+
   } else if (S.recharges.length && it > 0) {
     tips.push(['w', B(`Vous êtes en tranche ${it+1} : chaque kWh acheté maintenant coûte ${f(prixMarginal(cumul))} F, contre ${t1.prix} F à partir du 1er. Rechargez seulement le nécessaire.`, `You are in tier ${it+1}: each kWh bought now costs ${f(prixMarginal(cumul))} F, versus ${t1.prix} F from the 1st. Top up only what you need.`)]);
   }
@@ -986,6 +1028,96 @@ function rendre(){
 
   if ($('s-c').value === '' || $('s-c').dataset.auto === '1') { $('s-c').value = Math.round(cumul*10)/10; $('s-c').dataset.auto = '1'; }
   simuler(); estimer(); extras(C);
+}
+/* ---------- Alerte crédit, rappel, bilan mensuel, contrôle du compteur ---------- */
+const ALERTE_DEF = {jours:3, heure:'08:00'};
+const alerteReglage = () => ({...ALERTE_DEF, ...(S.alerte || {})});
+/* Date prévue de la coupure : maintenant + crédit estimé / consommation par jour. */
+function prevision(C){
+  if (!C.moy || C.dispo == null) return null;
+  const jours = C.dispo / C.moy;
+  return {jours, coupure:new Date(Date.now() + jours * JOUR)};
+}
+const dateHeure = d => d.toLocaleString(LOC, {weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'});
+function alerteCredit(C, detail){
+  const P = prevision(C), A = alerteReglage();
+  if (!P) return detail ? `<p class="mut">${B('Il faut au moins deux relevés espacés de quelques heures (avec le total si possible) pour prévoir la date de coupure.', 'At least two readings a few hours apart (with the total if possible) are needed to predict the cut-off date.')}</p>` : '';
+  const avant = new Date(P.coupure.getTime() - A.jours * JOUR);
+  if (C.dispo <= 0.05) return `<div class="tip w"><b>${B('⚠ Crédit épuisé', '⚠ Credit used up')}</b> ${B("d'après la prévision. Tapez 801 ↵ pour vérifier, et rechargez.", 'according to the forecast. Type 801 ↵ to check, and top up.')}</div>`;
+  if (P.jours <= A.jours) return `<div class="tip w"><b>${B('⚠ Crédit bientôt épuisé', '⚠ Credit running low')}</b> : ${B(`il reste environ <b>${f(C.dispo,1)} kWh</b>, soit <b>${f(P.jours,1)} jour(s)</b> à votre rythme. Coupure prévue vers <b>${dateHeure(P.coupure)}</b>. Pensez à recharger.`, `about <b>${f(C.dispo,1)} kWh</b> left, i.e. <b>${f(P.jours,1)} day(s)</b> at your pace. Expected cut-off around <b>${dateHeure(P.coupure)}</b>. Remember to top up.`)}</div>`;
+  return detail ? `<div class="tip">${B(`Il reste environ <b>${f(C.dispo,1)} kWh</b> (${f(P.jours,1)} jours). Coupure prévue vers <b>${dateHeure(P.coupure)}</b>. L'alerte se déclenchera le <b>${dateHeure(avant).replace(/\s\d{1,2}:\d{2}$/, '')} à ${A.heure}</b> environ.`, `About <b>${f(C.dispo,1)} kWh</b> left (${f(P.jours,1)} days). Expected cut-off around <b>${dateHeure(P.coupure)}</b>. The alert will go off on <b>${dateHeure(avant).replace(/\s\d{1,2}:\d{2}$/, '')} at ${A.heure}</b> or so.`)}</div>` : '';
+}
+/* Agenda : l'événement est fabriqué par la fonction Netlify « agenda » (aucune donnée personnelle envoyée). */
+const AGENDA = (/netlify\.app$/.test(location.hostname) ? '' : 'https://alerte-coupure-237.netlify.app') + '/.netlify/functions/agenda';
+const ymd = d => `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+const hm = d => `${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+function ouvrirAgenda(params){
+  const u = AGENDA + '?' + new URLSearchParams({...params, lang:LANG}).toString();
+  const w = window.open(u, '_blank');
+  if (!w) location.href = u;
+}
+const JOURS_SEM = [['MO','Lun','Mon'],['TU','Mar','Tue'],['WE','Mer','Wed'],['TH','Jeu','Thu'],['FR','Ven','Fri'],['SA','Sam','Sat'],['SU','Dim','Sun']];
+function rappelReglage(){
+  const R = DB.rappel || {};
+  const der = [...S.releves].sort((a,b) => a.dt.localeCompare(b.dt)).pop();
+  return {heure: R.heure || (der ? der.dt.slice(11,16) : '19:00'), jours: Array.isArray(R.jours) && R.jours.length ? R.jours : JOURS_SEM.map(j => j[0]), fait: !!R.fait};
+}
+function rendreRappel(){
+  const R = rappelReglage(), el = $('rp-j');
+  if (document.activeElement !== $('rp-h')) $('rp-h').value = R.heure;
+  if (!el.children.length) el.innerHTML = JOURS_SEM.map(j => `<label><input type="checkbox" value="${j[0]}">${EN ? j[2] : j[1]}</label>`).join('');
+  el.querySelectorAll('input').forEach(c => c.checked = R.jours.includes(c.value));
+  const n = R.jours.length;
+  $('rp-etat').textContent = R.fait ? B(`Rappel enregistré : ${n === 7 ? 'chaque jour' : R.jours.map(x => JOURS_SEM.find(j => j[0] === x)[1]).join(', ')} à ${R.heure}. Pour le changer, modifiez l'heure ou les jours puis touchez à nouveau le bouton : le nouveau rappel remplace l'ancien.`, `Reminder saved: ${n === 7 ? 'every day' : R.jours.map(x => JOURS_SEM.find(j => j[0] === x)[2]).join(', ')} at ${R.heure}. To change it, edit the time or days and tap the button again: the new reminder replaces the old one.`) : B('Par défaut : chaque jour, à l\'heure de votre dernier relevé.', 'Default: every day, at the time of your last reading.');
+  const A = alerteReglage();
+  if (document.activeElement !== $('al-j')) $('al-j').value = A.jours;
+  if (document.activeElement !== $('al-h')) $('al-h').value = A.heure;
+}
+/* Bilan par mois : recharges (nombre, FCFA, kWh, prix moyen, tranche) et consommation d'après le total des relevés. */
+function rendreBilan(R){
+  const M = new Map(), ligne = m => M.get(m) || (M.set(m, {n:0, fcfa:0, kwh:0, conso:0, jConso:0}), M.get(m));
+  R.forEach(r => { const L = ligne(r.mois); L.n++; L.fcfa += r.montant; L.kwh += r.kwhEff; });
+  const T = [...S.releves].filter(v => v.total != null).sort((a,b) => a.dt.localeCompare(b.dt));
+  for (let i = 1; i < T.length; i++){
+    const a = T[i-1], b = T[i], ta = new Date(a.dt).getTime(), tb = new Date(b.dt).getTime(), d = b.total - a.total;
+    if (!(tb > ta) || d < 0) continue;
+    // répartition de la consommation entre les mois, au prorata du temps
+    let t = ta;
+    while (t < tb){
+      const x = new Date(t), fin = Math.min(tb, new Date(x.getFullYear(), x.getMonth()+1, 1).getTime());
+      const L = ligne(`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`);
+      L.conso += d * (fin - t) / (tb - ta); L.jConso += (fin - t) / JOUR; t = fin;
+    }
+  }
+  const mois = [...M.keys()].sort().reverse().slice(0, 12);
+  const nom = m => new Date(m + '-15').toLocaleDateString(LOC, {month:'long', year:'numeric'});
+  $('b-tab').innerHTML = `<tr><th class="l">${B('Mois','Month')}</th><th>${B('Recharges','Top-ups')}</th><th>FCFA</th><th>${B('kWh achetés','kWh bought')}</th><th>F/kWh</th><th>${B('Tranche','Tier')}</th><th>${B('kWh consommés','kWh used')}</th></tr>` +
+    (mois.length ? mois.map(m => { const L = M.get(m);
+      return `<tr><td class="l">${nom(m)}</td><td>${L.n || '–'}</td><td>${L.n ? f(L.fcfa,0) : '–'}</td><td>${L.n ? f(L.kwh,1) : '–'}</td><td>${L.kwh ? f(L.fcfa/L.kwh,1) : '–'}</td><td>${L.n ? iTranche(L.kwh - 1e-6) + 1 : '–'}</td><td>${L.jConso ? f(L.conso,1) + `<div class="mut">${B(`sur ${f(L.jConso,1)} j`, `over ${f(L.jConso,1)} d`)}</div>` : '–'}</td></tr>`; }).join('')
+    : `<tr><td colspan="7" class="mut">${B('Aucune recharge ni relevé pour le moment.', 'No top-up or reading yet.')}</td></tr>`);
+}
+/* Contrôle : pour chaque paire de relevés avec total, crédit débité = crédit avant + recharges − crédit après ; il doit égaler la hausse du total. */
+function rendreControle(R){
+  const T = [...S.releves].filter(v => v.total != null).sort((a,b) => a.dt.localeCompare(b.dt));
+  if (T.length < 2) return $('ct-res').innerHTML = `<p class="mut">${B('Il faut au moins deux relevés avec le total consommé (15.8.0). La lecture par caméra les remplit tous les deux.', 'At least two readings with the total used (15.8.0) are needed. Reading with the camera fills in both.')}</p>`;
+  let lignes = '', sC = 0, sD = 0, alerte = 0, oubli = 0, estime = 0;
+  for (let i = 1; i < T.length; i++){
+    const a = T[i-1], b = T[i], RR = R.filter(r => r.dt > a.dt && r.dt <= b.dt);
+    const rech = RR.reduce((s,r) => s + r.kwhEff, 0), est = RR.some(r => r.kwh == null);
+    const conso = b.total - a.total, debite = a.kwh + rech - b.kwh, ecart = debite - conso, tol = Math.max(0.1, conso * 0.03);
+    let etat;
+    if (conso < -0.01) { etat = `<span class="ko">${B('total en baisse : relevé faux ?', 'total went down: wrong reading?')}</span>`; alerte++; }
+    else if (Math.abs(ecart) <= tol) { etat = '<span class="ok">✓</span>'; sC += conso; sD += debite; }
+    else if (ecart < 0) { etat = `<span class="ko">${B('recharge non saisie ?', 'top-up not entered?')}</span>`; oubli++; }
+    else if (est) { etat = `<span class="ko">${B('kWh de la recharge à saisir (reçu)', 'enter the top-up kWh (receipt)')}</span>`; estime++; }
+    else { etat = `<span class="ko">⚠ ${B(`${f(ecart,2)} kWh débités en trop`, `${f(ecart,2)} kWh overcharged`)}</span>`; alerte++; sC += conso; sD += debite; }
+    lignes = `<tr><td class="l">${dateFr(a.dt)} → ${dateFr(b.dt)}${rech ? `<div class="mut">${B('recharge','top-up')} +${f(rech,2)} kWh${est ? ' ≈' : ''}</div>` : ''}</td><td>${f(conso,2)}</td><td>${f(debite,2)}</td><td>${etat}</td></tr>` + lignes;
+  }
+  const bilan = alerte ? `<div class="tip w">${B(`<b>⚠ À surveiller</b> : ${alerte} période(s) où le compteur a débité plus que ce que vous avez consommé. Refaites un relevé pour confirmer ; si l'écart se répète, gardez ces relevés : ils servent de preuve auprès d'ENEO.`, `<b>⚠ Watch out</b>: ${alerte} period(s) where the meter charged more than you used. Take another reading to confirm; if the gap repeats, keep these readings: they are proof for ENEO.`)}</div>`
+    : oubli ? `<div class="tip w">${B(`Le crédit a augmenté plus que prévu sur ${oubli} période(s) : une recharge n'a sans doute pas été saisie dans l'onglet Recharges.`, `The credit went up more than expected over ${oubli} period(s): a top-up was probably not entered in the Top-ups tab.`)}</div>`
+    : estime ? `<div class="tip">${B('Saisissez les kWh indiqués sur le reçu de recharge pour un contrôle exact.', 'Enter the kWh shown on the top-up receipt for an exact check.')}</div>`
+    : `<div class="tip"><span class="ok">✓</span> ${B(`Votre compteur débite exactement ce que vous consommez (${f(sC,2)} kWh consommés, ${f(sD,2)} kWh débités).`, `Your meter charges exactly what you use (${f(sC,2)} kWh used, ${f(sD,2)} kWh charged).`)}</div>`;
+  $('ct-res').innerHTML = bilan + `<div class="scroll"><table><tr><th class="l">${B('Période','Period')}</th><th>${B('Consommé','Used')}</th><th>${B('Débité','Charged')}</th><th></th></tr>${lignes}</table></div>`;
 }
 function extras(C){
   const A = S.appareils.map(a => ({...a, kwh: a.w * a.f * a.n * a.h * 30 / 1000})).sort((a,b) => b.kwh - a.kwh);
@@ -1137,12 +1269,40 @@ $('r-add').onclick = () => {
   S.recharges.push({id:uid(), dt, montant:m, kwh:k}); sauver();
   $('r-m').value = $('r-k').value = ''; $('r-dt').value = maintenant(); rendre();
 };
+$('rp-go').onclick = () => {
+  const h = $('rp-h').value, jours = [...$('rp-j').querySelectorAll('input:checked')].map(c => c.value);
+  if (!/^\d{2}:\d{2}$/.test(h)) return alert(B('Choisissez une heure.', 'Choose a time.'));
+  if (!jours.length) return alert(B('Cochez au moins un jour.', 'Tick at least one day.'));
+  DB.rappel = {heure:h, jours, fait:true}; sauver(); rendreRappel();
+  const d = new Date(); if (h <= maintenant().slice(11,16)) d.setDate(d.getDate() + 1);
+  alert(B("L'agenda du téléphone va s'ouvrir : touchez « Ajouter » (ou « Tout ajouter ») pour enregistrer le rappel.", "The phone's calendar will open: tap “Add” (or “Add All”) to save the reminder."));
+  ouvrirAgenda({type:'releve', d:ymd(d), h:h.replace(':',''), j:jours.join(',')});
+};
+$('al-save').onclick = () => {
+  const j = +$('al-j').value, h = $('al-h').value;
+  if (!(j >= 0.5 && j <= 30) || !/^\d{2}:\d{2}$/.test(h)) return alert(B('Indiquez un nombre de jours entre 0,5 et 30, et une heure.', 'Enter a number of days between 0.5 and 30, and a time.'));
+  S.alerte = {jours:j, heure:h}; sauver(); rendre();
+  alert(B('Réglage enregistré.', 'Setting saved.'));
+};
+$('al-go').onclick = () => {
+  const C = conso(rechargesCalc()), P = prevision(C), A = alerteReglage();
+  if (!P) return alert(B('Il faut au moins deux relevés espacés de quelques heures pour prévoir la date de coupure.', 'At least two readings a few hours apart are needed to predict the cut-off date.'));
+  const jour = new Date(P.coupure.getTime() - A.jours * JOUR), [hh, mm] = A.heure.split(':').map(Number);
+  let quand = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate(), hh, mm);
+  if (quand > P.coupure) quand = new Date(quand.getTime() - JOUR);
+  if (quand < new Date()) { quand = new Date(Date.now() + 5 * 60e3); }
+  const k = Math.max(0, C.dispo - C.moy * (quand - Date.now()) / JOUR);
+  alert(B(`Alerte prévue le ${dateHeure(quand)} (coupure estimée vers ${dateHeure(P.coupure)}). L'agenda va s'ouvrir : touchez « Ajouter ».`, `Alert set for ${dateHeure(quand)} (cut-off expected around ${dateHeure(P.coupure)}). The calendar will open: tap “Add”.`));
+  ouvrirAgenda({type:'credit', d:ymd(quand), h:hm(quand), k:k.toFixed(1), f:ymd(P.coupure) + 'T' + hm(P.coupure), n:String(S.id).replace(/[^a-z0-9]/gi,'').slice(0,24)});
+};
 $('v-add').onclick = () => {
   const k = $('v-k').value === '' ? NaN : +$('v-k').value, dt = $('v-dt').value;
   const t = $('v-t').value === '' ? null : +$('v-t').value;
   if (!dt || !(k >= 0) || (t != null && !(t >= 0))) return alert(B('Indiquez une date et une valeur valides.', 'Enter a valid date and value.'));
   S.releves.push(t != null ? {id:uid(), dt, kwh:k, total:t} : {id:uid(), dt, kwh:k}); sauver();
   $('v-k').value = $('v-t').value = ''; $('v-dt').value = maintenant(); rendre();
+  const P = prevision(conso(rechargesCalc()));
+  if (P && P.jours <= alerteReglage().jours) alert(B(`⚠ Crédit bientôt épuisé : environ ${f(P.jours,1)} jour(s) restant(s), coupure prévue vers ${dateHeure(P.coupure)}. Pensez à recharger.`, `⚠ Credit running low: about ${f(P.jours,1)} day(s) left, cut-off expected around ${dateHeure(P.coupure)}. Remember to top up.`));
 };
 
 /* ---------- Lecture du boîtier par la caméra (lecteur.js) ---------- */
