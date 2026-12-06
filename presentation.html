@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alerte Coupure 237 — Restez au courant</title>
+<meta name="description" content="Les coupures d'électricité de votre quartier et le crédit de votre compteur prépayé, sur votre téléphone. Gratuit, sans inscription, en français et en anglais.">
+<meta name="theme-color" content="#0b6e4f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Alerte Coupure 237 — Restez au courant.">
+<meta property="og:description" content="Coupures de votre quartier, alerte avant la fin du crédit, preuve si une recharge n'est pas créditée, et moins cher à chaque recharge. Gratuit.">
+<meta property="og:image" content="https://placidon.github.io/suivi-compteur/icon-512.png">
+<meta property="og:url" content="https://placidon.github.io/suivi-compteur/presentation.html">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--vert:#0b6e4f;--vert2:#0f8a63;--clair:#e7f4ee;--fond:#f4f6f5;--carte:#fff;--txt:#17201c;--mut:#5b6a63;--ligne:#dde3e0;--or:#f5b70a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fond);color:var(--txt);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body.en .fr,body:not(.en) .en{display:none!important}
+a{color:var(--vert)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.top{position:sticky;top:0;z-index:10;background:rgba(11,110,79,.97);color:#fff}
+header.top .wrap{display:flex;align-items:center;gap:12px;height:60px}
+header.top img{width:34px;height:34px;border-radius:9px}
+header.top b{font-size:18px;flex:1}
+.lg{background:transparent;border:1.5px solid rgba(255,255,255,.6);color:#fff;border-radius:8px;padding:5px 11px;font:600 14px system-ui;cursor:pointer}
+.hero{background:linear-gradient(160deg,#0b6e4f 0%,#0f8a63 55%,#13a374 100%);color:#fff;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding-top:56px;padding-bottom:56px}
+.hero h1{font-size:clamp(40px,7vw,68px);line-height:1.05;margin:0 0 18px;letter-spacing:-.02em}
+.hero h1 .or{color:var(--or)}
+.hero p.sous{font-size:clamp(18px,2.4vw,21px);margin:0 0 28px;opacity:.95;max-width:34em}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:12px;font-weight:700;text-decoration:none;font-size:17px}
+.btn.p{background:var(--or);color:#2b1d00;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.btn.s{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.55)}
+.hero .note{font-size:14px;opacity:.85;margin-top:16px}
+.tel{width:100%;max-width:290px;margin:0 auto;border-radius:34px;border:9px solid #17201c;background:#17201c;box-shadow:0 22px 50px rgba(0,0,0,.3);overflow:hidden}
+.tel img{display:block;width:100%;height:auto}
+.hero .tel{transform:rotate(3deg)}
+section{padding:64px 0}
+h2{font-size:clamp(28px,4vw,38px);line-height:1.2;margin:0 0 14px;letter-spacing:-.01em}
+.chap{color:var(--vert);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:13px;margin-bottom:8px}
+.atout{display:grid;grid-template-columns:.8fr 1.2fr;gap:56px;align-items:center;margin-bottom:72px}
+.atout:last-child{margin-bottom:0}
+.atout.inv .img{order:2}
+.atout ul{padding-left:0;list-style:none;margin:16px 0 0}
+.atout li{padding-left:30px;position:relative;margin-bottom:10px}
+.atout li::before{content:"✓";position:absolute;left:0;top:0;color:var(--vert);font-weight:900}
+.chiffre{display:inline-block;background:var(--clair);border:1px solid #bfe3d2;border-radius:12px;padding:12px 16px;margin-top:8px;font-weight:700}
+.blanc{background:var(--carte);border-top:1px solid var(--ligne);border-bottom:1px solid var(--ligne)}
+.grille{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
+.case{background:var(--fond);border:1px solid var(--ligne);border-radius:16px;padding:20px}
+.case .ic{font-size:28px}
+.case b{display:block;margin:6px 0 4px;font-size:17px}
+.case p{margin:0;color:var(--mut);font-size:15px}
+.etapes{counter-reset:e;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
+.etape{background:var(--carte);border:1px solid var(--ligne);border-radius:16px;padding:22px;position:relative}
+.etape::before{counter-increment:e;content:counter(e);display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--vert);color:#fff;font-weight:800;margin-bottom:10px}
+.etape p{margin:0;color:var(--mut);font-size:15px}
+.manuel{display:flex;gap:28px;align-items:center;background:var(--clair);border:1px solid #bfe3d2;border-radius:20px;padding:28px}
+.manuel .doc{font-size:56px}
+.manuel .btn.p{background:var(--vert);color:#fff}
+.manuel .btn.s{background:#fff;color:var(--vert);border:1.5px solid var(--vert)}
+.fin{background:#0b3d2c;color:#d7e9e1;text-align:center}
+.fin h2{color:#fff}
+.fin .btn{margin-top:10px}
+footer{background:#082c20;color:#9fbcb0;font-size:14px;padding:26px 0;text-align:center}
+footer p{margin:4px 0}
+@media (max-width:820px){
+  .hero .wrap,.atout{grid-template-columns:1fr;gap:28px}
+  .atout.inv .img{order:0}
+  .hero .tel{transform:none;max-width:240px}
+  .atout .tel{max-width:250px}
+  .grille,.etapes{grid-template-columns:1fr}
+  .manuel{flex-direction:column;text-align:center}
+  .manuel .btns{justify-content:center}
+  section{padding:48px 0}
+  .atout{margin-bottom:56px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="icon-180.png" alt="">
+  <b>Alerte Coupure 237</b>
+  <button class="lg" id="lg" type="button" aria-label="Langue / Language"><span class="fr">EN</span><span class="en">FR</span></button>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <div>
+    <h1><span class="fr">Restez <span class="or">au courant.</span></span><span class="en">Know <span class="or">before it cuts.</span></span></h1>
+    <p class="sous fr">Les coupures de votre quartier et le crédit de votre compteur prépayé, sur votre téléphone. Gratuit, sans inscription, en français et en anglais.</p>
+    <p class="sous en">The power cuts in your neighbourhood and the credit on your prepaid meter, on your phone. Free, no sign-up, in English and French.</p>
+    <div class="btns">
+      <a class="btn p" href="index.html"><span class="fr">⚡ Ouvrir l'application</span><span class="en">⚡ Open the app</span></a>
+      <a class="btn s" href="#manuel"><span class="fr">📘 Le manuel</span><span class="en">📘 The manual</span></a>
+    </div>
+    <p class="note fr">Fonctionne dans le navigateur de tout téléphone ou ordinateur. Rien à télécharger depuis un magasin d'applications.</p>
+    <p class="note en">Works in the browser of any phone or computer. Nothing to download from an app store.</p>
+  </div>
+  <div class="tel"><img data-img="05" src="presentation/fr05.jpg" alt=""></div>
+</div></div>
+
+<section><div class="wrap">
+  <div class="atout">
+    <div class="img"><div class="tel"><img data-img="01" src="presentation/fr01.jpg" alt="" loading="lazy"></div></div>
+    <div>
+      <div class="chap fr">Coupures</div><div class="chap en">Outages</div>
+      <h2 class="fr">Les coupures de votre quartier, avant qu'elles arrivent</h2>
+      <h2 class="en">Your neighbourhood's power cuts, before they happen</h2>
+      <ul class="fr">
+        <li>Le programme officiel des coupures de votre quartier, mis à jour à chaque ouverture.</li>
+        <li>Une pré-alerte avant chaque coupure programmée, même application fermée.</li>
+        <li>Les signalements anonymes des habitants : « coupé chez moi », « le courant est revenu ».</li>
+        <li>Jusqu'à 6 autres quartiers suivis (travail, famille, boutique) et des alertes par e-mail.</li>
+      </ul>
+      <ul class="en">
+        <li>The official outage schedule for your neighbourhood, updated every time you open the app.</li>
+        <li>A warning before each scheduled cut, even with the app closed.</li>
+        <li>Anonymous reports from residents: "power off at my place", "power is back".</li>
+        <li>Up to 6 more neighbourhoods followed (work, family, shop) and e-mail alerts.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="atout inv">
+    <div class="img"><div class="tel"><img data-img="13" src="presentation/fr13.jpg" alt="" loading="lazy"></div></div>
+    <div>
+      <div class="chap fr">Crédit</div><div class="chap en">Credit</div>
+      <h2 class="fr">Prévenu avant la fin du crédit</h2>
+      <h2 class="en">Warned before your credit runs out</h2>
+      <ul class="fr">
+        <li>L'application calcule votre consommation réelle et la date où le crédit s'épuisera.</li>
+        <li>Elle vous prévient à l'avance, et plus tôt encore si ça tombe la nuit, un dimanche ou un jour férié.</li>
+        <li>Un gyrophare et une sirène pour les alertes graves : crédit presque vide, tension anormale, recharge oubliée.</li>
+      </ul>
+      <ul class="en">
+        <li>The app works out your real consumption and the date your credit will run out.</li>
+        <li>It warns you ahead of time, even earlier if that falls at night, on a Sunday or a public holiday.</li>
+        <li>A beacon and a siren for serious alerts: credit almost empty, abnormal voltage, forgotten top-up.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="atout">
+    <div class="img"><div class="tel"><img data-img="07" src="presentation/fr07.jpg" alt="" loading="lazy"></div></div>
+    <div>
+      <div class="chap fr">Preuves</div><div class="chap en">Proof</div>
+      <h2 class="fr">Une preuve si votre recharge n'est pas créditée</h2>
+      <h2 class="en">Proof when a top-up is not credited</h2>
+      <ul class="fr">
+        <li>Le boîtier garde les 10 derniers codes acceptés : l'application les compare à ceux que vous avez payés.</li>
+        <li>Elle vérifie aussi que le compteur ne compte pas plus que vous ne consommez.</li>
+        <li>Un rapport PDF et une lettre de réclamation prêts à envoyer, photos jointes.</li>
+        <li>Le coffre à codes garde tous vos codes de recharge, à afficher en grand devant le boîtier.</li>
+      </ul>
+      <ul class="en">
+        <li>The keypad keeps the last 10 accepted codes: the app compares them with the ones you paid for.</li>
+        <li>It also checks that the meter does not count more than you use.</li>
+        <li>A PDF report and a complaint letter ready to send, with photos attached.</li>
+        <li>The code vault keeps all your top-up codes, shown in large print at the keypad.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="atout inv">
+    <div class="img"><div class="tel"><img data-img="22" src="presentation/fr22.jpg" alt="" loading="lazy"></div></div>
+    <div>
+      <div class="chap fr">Économies</div><div class="chap en">Savings</div>
+      <h2 class="fr">Plus de kWh pour le même argent</h2>
+      <h2 class="en">More kWh for the same money</h2>
+      <p class="fr">Le prix du kWh dépend de ce que vous avez déjà acheté dans le mois (barème officiel ARSEL). Une recharge qui dépasse 110 kWh est payée entièrement au prix de la tranche supérieure, TVA comprise. L'application vous le dit avant de payer :</p>
+      <p class="en">The kWh price depends on what you have already bought in the month (official ARSEL tariff). A top-up that goes past 110 kWh is charged entirely at the higher tier's price, VAT included. The app tells you before you pay:</p>
+      <div class="chiffre fr">💡 14 000 F d'un coup = 149 kWh.<br>En deux fois (5 500 F puis 8 500 F) = 200 kWh.</div>
+      <div class="chiffre en">💡 14,000 F in one go = 149 kWh.<br>In two goes (5,500 F then 8,500 F) = 200 kWh.</div>
+    </div>
+  </div>
+</div></section>
+
+<section class="blanc"><div class="wrap">
+  <div class="chap fr">Et aussi</div><div class="chap en">And also</div>
+  <h2 class="fr">Tout votre compteur dans la poche</h2>
+  <h2 class="en">Your whole meter in your pocket</h2>
+  <div class="grille">
+    <div class="case"><div class="ic">📷</div><b class="fr">Lecture à la caméra</b><b class="en">Camera reading</b><p class="fr">Visez l'écran du boîtier : le chiffre est lu tout seul.</p><p class="en">Point at the keypad screen: the number is read for you.</p></div>
+    <div class="case"><div class="ic">🔌</div><b class="fr">Mes appareils</b><b class="en">My appliances</b><p class="fr">Ce que coûte chaque appareil par mois, et lesquels ne pas allumer ensemble.</p><p class="en">What each appliance costs per month, and which ones not to switch on together.</p></div>
+    <div class="case"><div class="ic">⚡</div><b class="fr">Alerte de tension</b><b class="en">Voltage alert</b><p class="fr">Tension trop basse ou trop haute : protégez frigo, congélateur et climatiseur.</p><p class="en">Voltage too low or too high: protect your fridge, freezer and air conditioner.</p></div>
+    <div class="case"><div class="ic">🏠</div><b class="fr">Plusieurs compteurs</b><b class="en">Several meters</b><p class="fr">Maison, boutique, famille : chacun avec ses recharges et ses tarifs.</p><p class="en">Home, shop, family: each with its own top-ups and tariffs.</p></div>
+    <div class="case"><div class="ic">🔒</div><b class="fr">Vos données chez vous</b><b class="en">Your data stays with you</b><p class="fr">Relevés et recharges restent dans votre téléphone. Aucun compte à créer.</p><p class="en">Readings and top-ups stay on your phone. No account to create.</p></div>
+    <div class="case"><div class="ic">🌍</div><b class="fr">Français et anglais</b><b class="en">English and French</b><p class="fr">L'application, les rapports et le manuel suivent votre langue.</p><p class="en">The app, the reports and the manual follow your language.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="chap fr">Démarrer</div><div class="chap en">Get started</div>
+  <h2 class="fr">Prêt en une minute</h2>
+  <h2 class="en">Ready in a minute</h2>
+  <div class="etapes">
+    <div class="etape"><b class="fr">Ouvrez l'application</b><b class="en">Open the app</b><p class="fr">Touchez « Ouvrir l'application » sur votre téléphone.</p><p class="en">Tap "Open the app" on your phone.</p></div>
+    <div class="etape"><b class="fr">Ajoutez-la à l'écran d'accueil</b><b class="en">Add it to your home screen</b><p class="fr">Android : menu ⋮ → « Installer l'application ». iPhone : bouton Partager → « Sur l'écran d'accueil ».</p><p class="en">Android: ⋮ menu → "Install app". iPhone: Share button → "Add to Home Screen".</p></div>
+    <div class="etape"><b class="fr">Choisissez votre quartier</b><b class="en">Choose your neighbourhood</b><p class="fr">Puis saisissez le numéro de votre compteur (code 804 sur le boîtier).</p><p class="en">Then enter your meter number (code 804 on the keypad).</p></div>
+  </div>
+</div></section>
+
+<section class="blanc" id="manuel"><div class="wrap">
+  <div class="manuel">
+    <div class="doc">📘</div>
+    <div>
+      <h2 class="fr">Le manuel d'utilisation</h2><h2 class="en">The user manual</h2>
+      <p class="fr">22 pages illustrées : chaque écran expliqué pas à pas, les codes du boîtier et les questions fréquentes.</p>
+      <p class="en">22 illustrated pages: every screen explained step by step, the keypad codes and frequently asked questions.</p>
+      <div class="btns fr">
+        <a class="btn p" href="manuel/Manuel-utilisation-Alerte-Coupure-237.pdf" download>⬇ PDF</a>
+        <a class="btn s" href="manuel/Manuel-utilisation-Alerte-Coupure-237.docx" download>⬇ Word</a>
+      </div>
+      <div class="btns en">
+        <a class="btn p" href="manuel/User-manual-Alerte-Coupure-237.pdf" download>⬇ PDF</a>
+        <a class="btn s" href="manuel/User-manual-Alerte-Coupure-237.docx" download>⬇ Word</a>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="fin"><div class="wrap">
+  <h2 class="fr">Restez au courant.</h2><h2 class="en">Know before it cuts.</h2>
+  <p class="fr">Gratuit, sans inscription, sur tout téléphone.</p><p class="en">Free, no sign-up, on any phone.</p>
+  <a class="btn p" href="index.html"><span class="fr">⚡ Ouvrir l'application</span><span class="en">⚡ Open the app</span></a>
+</div></section>
+
+<footer><div class="wrap">
+  <p class="fr">Alerte Coupure 237 est une application indépendante. Elle n'est liée ni à Eneo, ni à la Socadel, ni à l'ARSEL.</p>
+  <p class="en">Alerte Coupure 237 is an independent app. It is not linked to Eneo, Socadel or ARSEL.</p>
+  <p class="fr">Les captures d'écran utilisent des données d'exemple.</p><p class="en">The screenshots use sample data.</p>
+</div></footer>
+
+<script>
+(function(){
+  var lang = 'fr';
+  try { lang = localStorage.getItem('ac237-pres-lang') || ((navigator.language || '').slice(0,2) === 'en' ? 'en' : 'fr'); } catch(e) {}
+  function appliquer(l){
+    lang = l;
+    document.body.classList.toggle('en', l === 'en');
+    document.documentElement.lang = l;
+    document.title = l === 'en' ? 'Alerte Coupure 237 — Know before it cuts' : 'Alerte Coupure 237 — Restez au courant';
+    document.querySelectorAll('img[data-img]').forEach(function(i){ i.src = 'presentation/' + l + i.getAttribute('data-img') + '.jpg'; });
+    try { localStorage.setItem('ac237-pres-lang', l); } catch(e) {}
+  }
+  document.getElementById('lg').onclick = function(){ appliquer(lang === 'en' ? 'fr' : 'en'); };
+  appliquer(lang);
+})();
+</script>
+</body>
+</html>
