@@ -10,3 +10,6 @@
 MOT DE PASSE*
 *.mp4
 *.mov
+
+# captures de démonstration de la page de présentation
+!presentation/*.jpg
