@@ -2726,6 +2726,27 @@ function manuelInit(){
   $('mn-lire').onclick = () => { const w = window.open(MANUEL.pdf, '_blank'); if (!w) location.href = MANUEL.pdf; };
   $('mn-pdf').onclick = () => manuelTelecharger(MANUEL.pdf);
   $('mn-docx').onclick = () => manuelTelecharger(MANUEL.docx);
+  partageInit();
+}
+/* ---------- Partager l'application : envoie le lien de la page de présentation ---------- */
+const PRESENTATION = 'https://placidon.github.io/suivi-compteur/presentation.html';
+function partageInit(){
+  $('p-plus').querySelector('[data-p="manuel"]').insertAdjacentHTML('afterend',
+    `<button type="button" id="partager">📣 <b>${B("Partager l'application", 'Share the app')}</b><small>${B('Envoyer le lien à un proche : WhatsApp, SMS, e-mail…', 'Send the link to someone: WhatsApp, SMS, e-mail…')}</small></button>`);
+  $('partager').onclick = async () => {
+    const texte = B('Alerte Coupure 237 — Restez au courant. Les coupures de votre quartier et le crédit de votre compteur prépayé, sur votre téléphone. Gratuit :',
+                    'Alerte Coupure 237 — Know before it cuts. The power cuts in your neighbourhood and the credit on your prepaid meter, on your phone. Free:');
+    if (navigator.share) {
+      try { await navigator.share({title:'Alerte Coupure 237', text:texte, url:PRESENTATION}); return; }
+      catch(e) { if (e && e.name === 'AbortError') return; }
+    }
+    if (confirm(B("Envoyer le lien par WhatsApp ?\n(Annuler pour le copier)", 'Send the link via WhatsApp?\n(Cancel to copy it)'))) {
+      window.open('https://wa.me/?text=' + encodeURIComponent(texte + ' ' + PRESENTATION), '_blank');
+      return;
+    }
+    try { await navigator.clipboard.writeText(texte + ' ' + PRESENTATION); alert(B('Lien copié : collez-le dans un message.', 'Link copied: paste it into a message.')); }
+    catch(e) { prompt(B('Copiez le lien :', 'Copy the link:'), PRESENTATION); }
+  };
 }
 function aller(p){
   if (p !== 'releves' && typeof camFermer === 'function' && CAM.flux) camFermer();
@@ -3146,7 +3167,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '30 — ' + B('6 déc. 2026', '6 Dec 2026');
+const VERSION = '31 — ' + B('6 déc. 2026', '6 Dec 2026');
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
