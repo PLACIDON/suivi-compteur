@@ -2736,16 +2736,28 @@ function aller(p){
   (document.querySelector(`nav button[data-p="${p}"]`) || document.querySelector('nav button[data-p="plus"]')).classList.add('on');
   scrollTo(0,0);
 }
+/* Conseil : une recharge qui franchit un seuil (110 kWh, 400 kWh…) est payée entièrement au prix de la tranche atteinte.
+   En deux fois (d'abord juste de quoi atteindre le seuil, puis le reste), on obtient plus de kWh. */
+function conseilFraction(m, avant){
+  if (S.cfg.mode !== 'global' || !(m > 0)) return '';
+  const k = kwhPour(m, avant), b = bornes().find(x => x > avant + 1e-9);
+  if (b == null || avant + k <= b + 1e-9) return '';
+  const m1 = Math.floor((b - avant) * prixMarginal(avant));
+  if (!(m1 > 0) || m1 >= m) return '';
+  const k1 = kwhPour(m1, avant), k2 = kwhPour(m - m1, avant + k1), gain = k1 + k2 - k;
+  if (gain < 1) return '';
+  return `<div class="tip w" style="margin-top:8px;font-weight:700">💡 ${B(`${f(m,0)} F d'un coup = ${f(k,1)} kWh. En deux fois (${f(m1,0)} F puis ${f(m-m1,0)} F) = ${f(k1+k2,1)} kWh, soit ${f(gain,1)} kWh de plus.`, `${f(m,0)} F in one go = ${f(k,1)} kWh. In two goes (${f(m1,0)} F then ${f(m-m1,0)} F) = ${f(k1+k2,1)} kWh, i.e. ${f(gain,1)} kWh more.`)}</div>`;
+}
 function estimer(){
   const m = +$('r-m').value, dt = $('r-dt').value || maintenant();
-  if (!(m > 0)) { $('r-est').textContent = ''; return; }
+  if (!(m > 0)) { $('r-est').innerHTML = ''; return; }
   const avant = rechargesCalc().filter(r => r.mois === dt.slice(0,7) && r.dt < dt).reduce((s,r) => s + r.kwhEff, 0);
-  $('r-est').textContent = B(`Estimation : ${f(kwhPour(m,avant))} kWh (cumul du mois avant cette recharge : ${f(avant)} kWh)`, `Estimate: ${f(kwhPour(m,avant))} kWh (month's total before this top-up: ${f(avant)} kWh)`);
+  $('r-est').innerHTML = B(`Estimation : ${f(kwhPour(m,avant))} kWh (cumul du mois avant cette recharge : ${f(avant)} kWh)`, `Estimate: ${f(kwhPour(m,avant))} kWh (month's total before this top-up: ${f(avant)} kWh)`) + conseilFraction(m, avant);
 }
 function simuler(){
   const m = +$('s-m').value || 0, c = +$('s-c').value || 0, k = kwhPour(m,c);
   $('s-res').textContent = f(k) + ' kWh';
-  $('s-det').textContent = m > 0 && k > 0 ? B(`Prix moyen : ${f(m/k)} F/kWh. La même somme en tout début de mois donnerait ${f(kwhPour(m,0))} kWh.`, `Average price: ${f(m/k)} F/kWh. The same amount at the very start of the month would give ${f(kwhPour(m,0))} kWh.`) : '';
+  $('s-det').innerHTML = (m > 0 && k > 0 ? B(`Prix moyen : ${f(m/k)} F/kWh. La même somme en tout début de mois donnerait ${f(kwhPour(m,0))} kWh.`, `Average price: ${f(m/k)} F/kWh. The same amount at the very start of the month would give ${f(kwhPour(m,0))} kWh.`) : '') + conseilFraction(m, c);
   const pts = [...new Set([0, ...bornes(), c])].sort((a,b) => a-b);
   $('s-tab').innerHTML = '<tr><th>Cumul déjà acheté</th><th>kWh obtenus</th><th>F/kWh</th></tr>' + pts.map(p => { const x = kwhPour(m,p); return `<tr><td>${f(p)} kWh${p === c ? B(' (vous)', ' (you)') : ''}</td><td>${f(x)}</td><td>${x ? f(m/x) : '–'}</td></tr>`; }).join('');
   const b = +$('s-k').value || 0;
@@ -3134,7 +3146,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '29 — ' + B('6 déc. 2026', '6 Dec 2026');
+const VERSION = '30 — ' + B('6 déc. 2026', '6 Dec 2026');
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
