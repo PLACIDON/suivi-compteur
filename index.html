@@ -477,6 +477,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
       <option value="global">Tranche atteinte : toute la recharge au prix de la tranche atteinte</option>
       <option value="progressif">Progressif : chaque kWh au prix de sa tranche</option>
     </select>
+    <div id="g-detect" class="tip" style="margin-top:8px"></div>
     <div id="g-tr"></div>
     <div class="tr"><div><label>TVA (%)</label><input type="number" id="g-tva" step="0.01"></div>
     <div><label>TVA à partir de (kWh/mois)</label><input type="number" id="g-seuil"></div></div>
@@ -1263,6 +1264,7 @@ $('k-ville-sel').onchange = e => { const v = e.target.value; e.target.value = ''
 /* ---------- Affichage ---------- */
 function rendre(){
   const R = rechargesCalc(), mois = maintenant().slice(0,7);
+  $('g-detect').innerHTML = detectTxt();
   const duMois = R.filter(r => r.mois === mois);
   const cumul = duMois.reduce((s,r) => s + r.kwhEff, 0), dep = duMois.reduce((s,r) => s + r.montant, 0);
   const T = S.cfg.tranches, it = iTranche(cumul), t1 = T[0];
@@ -2750,9 +2752,42 @@ function simuler(){
   const une = coutAchat(b,0), frac = coutPour(b,0);
   $('s-cout').innerHTML = f(une,0) + ' FCFA' + (une - frac > 1 ? `<div class="mut" style="font-weight:400">${B(`en une seule recharge. En fractionnant les recharges à chaque seuil de tranche : ${f(frac,0)} FCFA.`, `in a single top-up. Splitting top-ups at each tier threshold: ${f(frac,0)} FCFA.`)}</div>` : '');
 }
+/* ---------- Quel mode applique la Socadel ? Comparaison avec les kWh réellement reçus ----------
+   Pour chaque recharge dont les kWh sont connus (SMS de paiement, ou code 817 du boîtier) et pour laquelle les deux modes
+   donnent des résultats différents (recharge qui franchit un seuil), on regarde quel mode tombe le plus près. */
+function detecterMode(){
+  const m0 = S.cfg.mode, R = rechargesCalc(), res = {global:0, progressif:0, flou:0, n:0};
+  try {
+    R.filter(r => r.kwh != null && r.kwh > 0 && r.montant > 0).forEach(r => {
+      S.cfg.mode = 'global'; const g = kwhPour(r.montant, r.avant);
+      S.cfg.mode = 'progressif'; const q = kwhPour(r.montant, r.avant);
+      if (Math.abs(g - q) / Math.max(q, 1) < 0.02) return;
+      res.n++;
+      const eg = Math.abs(r.kwh - g), eq = Math.abs(r.kwh - q);
+      if (Math.min(eg, eq) / r.kwh > 0.04 || Math.abs(eg - eq) / r.kwh < 0.01) res.flou++;
+      else res[eg < eq ? 'global' : 'progressif']++;
+    });
+  } finally { S.cfg.mode = m0; }
+  res.gagnant = res.global > res.progressif ? 'global' : res.progressif > res.global ? 'progressif' : null;
+  return res;
+}
+function detectTxt(){
+  const D = detecterMode(), nom = m => m === 'global' ? B('Tranche atteinte', 'Tier reached') : B('Progressif', 'Progressive');
+  const mois = maintenant().slice(0,7), cumul = rechargesCalc().filter(r => r.mois === mois).reduce((s,r) => s + r.kwhEff, 0);
+  const t1 = S.cfg.tranches[0].max, reste = t1 != null && cumul < t1 ? Math.ceil((t1 - cumul) * S.cfg.tranches[0].prix / 500) * 500 : null;
+  const comment = B(`<b>Pas besoin de reçu</b> pour savoir quel mode applique la Socadel. Il suffit d'une recharge qui fait passer le cumul du mois au-dessus de ${f(t1 ?? S.cfg.seuil,0)} kWh, et de noter les kWh vraiment reçus : ils figurent dans le SMS de paiement (Orange Money, MTN MoMo), et sinon le boîtier les affiche avec le code <b>817 ↵</b> juste après la recharge. Saisissez-les dans la case kWh de la recharge (ou via la vérification du compteur) : l'application compare alors d'elle-même les deux modes.`,
+    `<b>No receipt needed</b> to find out which mode Socadel uses. All it takes is a top-up that brings the month's total above ${f(t1 ?? S.cfg.seuil,0)} kWh, and the kWh actually received: they are in the payment SMS (Orange Money, MTN MoMo), otherwise the keypad shows them with code <b>817 ↵</b> right after the top-up. Enter them in the top-up's kWh box (or through the meter check): the app then compares both modes by itself.`)
+    + (reste ? ' ' + B(`Ce mois-ci, vous en êtes à ${f(cumul,1)} kWh : une recharge de plus de ${f(reste,0)} F environ franchira le seuil.`, `This month you are at ${f(cumul,1)} kWh: a top-up of more than about ${f(reste,0)} F will cross the threshold.`) : '');
+  if (!D.n) return '🔎 ' + comment;
+  if (!D.gagnant) return '🔎 ' + B(`${D.n} recharge(s) franchissant un seuil ont leurs kWh, mais elles ne permettent pas encore de trancher entre les deux modes (écarts trop grands ou trop proches, peut-être d'autres frais).`, `${D.n} top-up(s) crossing a threshold have their kWh, but they do not yet settle which mode applies (gaps too large or too close, maybe other fees).`) + '<br>' + comment;
+  const ok = D.gagnant === S.cfg.mode, nb = D[D.gagnant];
+  return (ok ? '✅ ' : '⚠ ') + B(`D'après ${nb} recharge(s) sur ${D.n} franchissant un seuil, les kWh reçus correspondent au mode « <b>${nom(D.gagnant)}</b> »${D.flou ? ` (${D.flou} sans conclusion)` : ''}.`, `According to ${nb} of ${D.n} top-up(s) crossing a threshold, the kWh received match the « <b>${nom(D.gagnant)}</b> » mode${D.flou ? ` (${D.flou} inconclusive)` : ''}.`)
+    + (ok ? ' ' + B("C'est le mode réglé.", 'This is the mode set.') : `<br><button type="button" class="sec" id="g-detect-ok" data-mode="${D.gagnant}">${B(`Passer au mode « ${nom(D.gagnant)} »`, `Switch to « ${nom(D.gagnant)} » mode`)}</button>`);
+}
 function reglages(){
   $('g-tr').innerHTML = S.cfg.tranches.map((t,i) => `<div class="tr"><div><label>${B(`Tranche ${i+1} — jusqu'à (kWh)`, `Tier ${i+1} — up to (kWh)`)}</label><input type="number" id="g-max${i}" value="${t.max ?? ''}" ${t.max == null ? `placeholder="${B('au-delà', 'beyond')}" disabled` : ''}></div><div><label>Prix (FCFA/kWh)</label><input type="number" id="g-prix${i}" step="0.01" value="${t.prix}"></div></div>`).join('');
   $('g-tva').value = S.cfg.tva; $('g-seuil').value = S.cfg.seuil; $('g-mode').value = S.cfg.mode; $('g-usage').value = S.cfg.usage || 'dom';
+  $('g-detect').innerHTML = detectTxt();
 }
 
 /* ---------- Actions ---------- */
@@ -3068,6 +3103,7 @@ document.addEventListener('click', e => {
 ['r-m','r-dt'].forEach(i => $(i).oninput = estimer);
 ['s-m','s-k'].forEach(i => $(i).oninput = simuler);
 $('s-c').oninput = () => { $('s-c').dataset.auto = '0'; simuler(); };
+$('g-detect').addEventListener('click', e => { if (e.target.id === 'g-detect-ok') { S.cfg = {...S.cfg, mode:e.target.dataset.mode}; sauver(); reglages(); rendre(); } });
 $('g-save').onclick = () => {
   const tr = S.cfg.tranches.map((t,i) => ({max: t.max == null ? null : +$('g-max'+i).value, prix: +$('g-prix'+i).value}));
   const ok = tr.every((t,i) => t.prix > 0 && (t.max == null || (t.max > 0 && (i === 0 || t.max > tr[i-1].max))));
@@ -3098,7 +3134,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '28 — ' + B('5 déc. 2026', '5 Dec 2026');
+const VERSION = '29 — ' + B('6 déc. 2026', '6 Dec 2026');
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
