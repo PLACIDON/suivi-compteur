@@ -100,6 +100,8 @@ button.chip.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 #giro::before{content:'';position:absolute;inset:-12px;border-radius:50%;z-index:-1;background:conic-gradient(from 0deg,rgba(255,60,60,0),rgba(255,60,60,.75) 50deg,rgba(255,60,60,0) 100deg,rgba(255,60,60,0) 180deg,rgba(255,60,60,.75) 230deg,rgba(255,60,60,0) 280deg);animation:tourne 1s linear infinite}
 #giro b{position:absolute;top:-6px;right:-6px;background:#fff;color:#b91c1c;border:2px solid #b91c1c;border-radius:12px;font-size:12px;line-height:16px;padding:1px 6px}
 #giro.calme{width:46px;height:46px;line-height:46px;font-size:22px;right:18px;background:#6b7280;animation:none;filter:grayscale(1);opacity:.85}#giro.calme::before,#giro.calme b{display:none}
+#giro.veille{background:#6b7280;animation:none;filter:grayscale(.6)}#giro.veille::before{display:none}#giro.veille::after{content:'💤';position:absolute;left:-8px;bottom:-6px;font-size:20px;line-height:1}
+#giro-veille{margin-top:10px;padding:10px;border-radius:10px;background:rgba(107,114,128,.15)}#giro-veille select{width:auto;display:inline-block;margin:6px 6px 0 0}
 #giro.son{animation-duration:.35s}#giro.son::before{animation-duration:.45s}
 @keyframes giro{0%,100%{filter:brightness(.85);box-shadow:0 0 0 0 rgba(239,68,68,.8)}50%{filter:brightness(1.7);box-shadow:0 0 22px 12px rgba(239,68,68,.6)}}
 @keyframes tourne{to{transform:rotate(360deg)}}
@@ -313,6 +315,10 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <div class="card" id="mn-carte"></div>
 </section>
 
+<section id="p-soutien">
+  <div class="card" id="so-carte"></div>
+</section>
+
 <section id="p-rapports">
   <div class="card" id="pv-carte"></div>
   <div class="card" id="rp-form"></div>
@@ -494,6 +500,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 <button id="giro" type="button" hidden aria-label="Alertes importantes">🚨<b id="giro-n"></b></button>
 <dialog id="giro-dlg"><h2 id="giro-titre"></h2><div id="giro-liste"></div>
   <div class="row"><button id="giro-son" type="button" style="background:#dc2626"></button><button id="giro-stop" type="button" class="sec"></button></div>
+  <div id="giro-veille"></div>
   <button id="giro-ok" type="button" class="sec"></button></dialog>
 <nav>
   <button data-p="coupures" class="on"><span>🚧</span>Coupures</button>
@@ -1618,7 +1625,7 @@ function tensionAlerte(code, v){
   const E = tensionEtat(v), T = tensionReglage();
   if (!E.ko) return;
   // pas de fenêtre alert() : elle bloque la page et coupe la sirène sur iPhone ; on ouvre la liste du gyrophare
-  setTimeout(() => { giroListe(); const d = $('giro-dlg'); if (!d.open) d.showModal ? d.showModal() : d.setAttribute('open', ''); if (!GIRO.sons) sireneJouer(6); }, 80);
+  setTimeout(() => { giroListe(); const d = $('giro-dlg'); if (!d.open) d.showModal ? d.showModal() : d.setAttribute('open', ''); if (!GIRO.sons && !giroEnVeille()) sireneJouer(6); }, 80);
 }
 /* Bandeau d'accueil : dernière tension lue anormale, depuis moins de 24 h. */
 function tensionBandeau(){
@@ -1691,8 +1698,11 @@ function majGiro(C){
   const vus = Array.isArray(DB.giroVus) ? DB.giroVus : [], garder = vus.filter(k => cles.includes(k));
   if (garder.length !== vus.length) { DB.giroVus = garder; sauver(); }
   // sirène pour une alerte grave pas encore vue (ni déjà sonnée pendant cette ouverture)
+  // en veille : ni clignotement ni sirène (une alerte nouvelle réveille la veille « jusqu'à une nouvelle alerte »)
+  const veille = giroEnVeille(cles);
+  $('giro').classList.toggle('veille', !!(veille && L.length));
   const neuves = cles.filter(k => !garder.includes(k) && !GIRO.sonnees.has(k));
-  if (neuves.length) { neuves.forEach(k => GIRO.sonnees.add(k)); sireneJouer(6); }
+  if (neuves.length && !veille) { neuves.forEach(k => GIRO.sonnees.add(k)); sireneJouer(6); }
   GIRO.vus = cles;
   if ($('giro-dlg').open) giroListe();
 }
@@ -1703,6 +1713,32 @@ function giroListe(){
   $('giro-son').textContent = '🔊 ' + B('Sirène', 'Siren');
   $('giro-stop').textContent = '🔇 ' + B('Couper le son', 'Mute');
   $('giro-ok').textContent = B('Fermer', 'Close');
+  const V = giroEnVeille();
+  $('giro-veille').innerHTML = V
+    ? `<b>💤 ${B('Gyrophare et sirène en veille', 'Beacon and siren on standby')}</b><br><span class="mut">${V.fin ? B(`jusqu'à ${dateHeure(new Date(V.fin))}`, `until ${dateHeure(new Date(V.fin))}`) : V.nouvelle ? B("jusqu'à une nouvelle alerte grave", 'until a new serious alert') : B("jusqu'à ce que vous les réveilliez", 'until you wake them')}. ${B('Les alertes restent visibles dans cette liste.', 'Alerts stay visible in this list.')}</span><br><button type="button" id="giro-reveil" class="sec" style="margin-top:8px">🔔 ${B('Réveiller maintenant', 'Wake up now')}</button>`
+    : `<b>💤 ${B('Mettre en veille', 'Standby')}</b> <span class="mut">${B('(le gyrophare cesse de clignoter et la sirène ne sonne plus)', '(the beacon stops flashing and the siren no longer sounds)')}</span><br>
+      <select id="giro-duree"><option value="1">${B('1 heure', '1 hour')}</option><option value="8">${B('8 heures', '8 hours')}</option><option value="24">${B('24 heures', '24 hours')}</option><option value="168">${B('7 jours', '7 days')}</option><option value="nouvelle" selected>${B("Jusqu'à une nouvelle alerte", 'Until a new alert')}</option><option value="0">${B("Jusqu'à ce que je la réveille", 'Until I wake it')}</option></select><button type="button" id="giro-dodo" class="sec">💤 ${B('Mettre en veille', 'Put on standby')}</button>`;
+}
+/* Veille du gyrophare : DB.giroVeille = {fin (heure de réveil, 0 = sans fin), nouvelle (réveil à la prochaine alerte nouvelle), cles (alertes en cours au moment de la veille)}. */
+function giroEnVeille(cles){
+  const V = DB.giroVeille;
+  if (!V) return null;
+  const maj = !!cles;
+  cles = cles || GIRO.liste.map(a => a.k);
+  // une alerte disparue puis revenue compte comme nouvelle
+  if (maj && V.nouvelle && (V.cles || []).some(k => !cles.includes(k))) { V.cles = V.cles.filter(k => cles.includes(k)); sauver(); }
+  if ((V.fin && Date.now() >= V.fin) || (V.nouvelle && cles.some(k => !(V.cles || []).includes(k)))) { delete DB.giroVeille; sauver(); return null; }
+  return V;
+}
+function giroDormir(choix){
+  const h = +choix;
+  DB.giroVeille = {fin:choix === 'nouvelle' || !h ? 0 : Date.now() + h * 3600e3, nouvelle:choix === 'nouvelle', cles:GIRO.liste.map(a => a.k)};
+  sireneStop(); giroVu(); giroReveilPrevu(); majGiro(); giroListe();
+}
+function giroReveilPrevu(){
+  clearTimeout(GIRO.reveil);
+  const V = DB.giroVeille;
+  if (V && V.fin) GIRO.reveil = setTimeout(() => majGiro(), Math.min(Math.max(V.fin - Date.now() + 500, 1000), 2147483000));
 }
 /* Sirène de gyrophare : son montant et descendant (Web Audio), quelques secondes. Sur iPhone, il faut avoir touché l'écran. */
 /* iPhone : par défaut, le son d'une page est coupé par le bouton « silencieux » et n'est permis qu'après un toucher.
@@ -1764,7 +1800,7 @@ function sireneStop(){
   GIRO.sons = null; $('giro').classList.remove('son');
   if (navigator.vibrate) navigator.vibrate(0);
 }
-$('giro').onclick = () => { giroListe(); $('giro-dlg').showModal ? $('giro-dlg').showModal() : $('giro-dlg').setAttribute('open', ''); if (GIRO.liste.length) sireneJouer(8); };
+$('giro').onclick = () => { giroListe(); $('giro-dlg').showModal ? $('giro-dlg').showModal() : $('giro-dlg').setAttribute('open', ''); if (GIRO.liste.length && !giroEnVeille()) sireneJouer(8); };
 $('giro-son').onclick = () => sireneJouer(10);
 const giroVu = () => { DB.giroVus = GIRO.liste.map(a => a.k); GIRO.attente = 0; sauver(); };
 $('giro-stop').onclick = () => { sireneStop(); giroVu(); };
@@ -1772,7 +1808,10 @@ $('giro-ok').onclick = () => { sireneStop(); giroVu(); $('giro-dlg').close ? $('
 $('giro-dlg').addEventListener('click', e => {
   const b = e.target.closest('[data-giro]');
   if (b) { sireneStop(); giroVu(); $('giro-dlg').close(); aller(b.dataset.giro); }
+  if (e.target.id === 'giro-dodo') giroDormir($('giro-duree').value);
+  if (e.target.id === 'giro-reveil') { delete DB.giroVeille; sauver(); clearTimeout(GIRO.reveil); majGiro(); giroListe(); }
 });
+giroReveilPrevu();
 /* ---------- Mesure d'un appareil : tout éteint sauf lui, on lit le compteur au début et à la fin ---------- */
 const MES_BASE = 'base', MES_SIPHON = 'siphon';
 const mesures = () => S.mesures || (S.mesures = []);
@@ -2727,6 +2766,30 @@ function manuelInit(){
   $('mn-pdf').onclick = () => manuelTelecharger(MANUEL.pdf);
   $('mn-docx').onclick = () => manuelTelecharger(MANUEL.docx);
   partageInit();
+  soutienInit();
+}
+/* ---------- Soutenir l'application : dons par Mobile Money ----------
+   Numéros à renseigner ici ; tant qu'aucun n'est rempli, le bouton reste caché. */
+const SOUTIEN = {nom:'', om:'', momo:''};
+function soutienInit(){
+  if (!SOUTIEN.om && !SOUTIEN.momo) return;
+  $('p-plus').querySelector('#partager').insertAdjacentHTML('afterend',
+    `<button data-p="soutien">💚 <b>${B("Soutenir l'application", 'Support the app')}</b><small>${B('Un petit don par Orange Money ou MTN MoMo', 'A small donation by Orange Money or MTN MoMo')}</small></button>`);
+  const ligne = (logo, op, num, ussd, coul) => num ? `<div style="border:1px solid var(--line);border-left:5px solid ${coul};border-radius:10px;padding:12px;margin:10px 0">
+      <b>${logo} ${op}</b><div style="font:700 24px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.04em;margin:4px 0">${num.replace(/(\d{3})(?=\d)/g, '$1 ')}</div>
+      ${SOUTIEN.nom ? `<div class="mut">${B('Au nom de', 'Name')} : ${SOUTIEN.nom}</div>` : ''}
+      <div class="row"><button type="button" class="sec" data-so-copie="${num}">📋 ${B('Copier le numéro', 'Copy the number')}</button><a class="btn sec" style="text-decoration:none;display:inline-block;padding:10px 14px;border:1px solid var(--acc);border-radius:8px;color:var(--acc);font-weight:600" href="tel:${encodeURIComponent(ussd)}">📞 ${B(`Ouvrir ${ussd}`, `Open ${ussd}`)}</a></div></div>` : '';
+  $('so-carte').innerHTML = `<h2>💚 ${B("Soutenir l'application", 'Support the app')}</h2>
+    <p>${B("Alerte Coupure 237 est gratuite, sans publicité et sans inscription. Si elle vous a évité une nuit dans le noir, une recharge mal calculée ou une recharge perdue, vous pouvez aider à la maintenir et à l'améliorer par un petit don.", 'Alerte Coupure 237 is free, with no ads and no sign-up. If it has saved you a night in the dark, a badly planned top-up or a lost top-up, you can help keep it running and improving with a small donation.')}</p>
+    <p class="mut">${B('Le montant est libre : 500 F, 1 000 F, ce que vous voulez. Merci !', 'Any amount is welcome: 500 F, 1,000 F, whatever you like. Thank you!')}</p>
+    ${ligne('🟠', 'Orange Money', SOUTIEN.om, '#150#', '#ff7900')}${ligne('🟡', 'MTN MoMo', SOUTIEN.momo, '*126#', '#ffcc00')}
+    <p class="mut">${B("Copiez le numéro, puis faites un transfert depuis le menu Mobile Money de votre téléphone. Un don n'ouvre droit à aucun service particulier : l'application reste la même pour tous.", 'Copy the number, then make a transfer from the Mobile Money menu on your phone. A donation does not unlock anything: the app stays the same for everyone.')}</p>`;
+  $('so-carte').addEventListener('click', async e => {
+    const b = e.target.closest('[data-so-copie]');
+    if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.soCopie); b.textContent = '✓ ' + B('Copié', 'Copied'); }
+    catch(err) { prompt(B('Copiez le numéro :', 'Copy the number:'), b.dataset.soCopie); }
+  });
 }
 /* ---------- Partager l'application : envoie le lien de la page de présentation ---------- */
 const PRESENTATION = 'https://placidon.github.io/suivi-compteur/presentation.html';
@@ -3029,7 +3092,7 @@ function camBilan(fini){
       return true;
     }
     camEtat(lus.length ? B('Lu et enregistré : ', 'Read and saved: ') + lus.join(' · ') + B(' — tapez un autre code puis ↵, ou touchez « Arrêter ».', ' — type another code then ↵, or tap “Stop”.')
-                       : B("Tapez un code puis ↵ sur le boîtier (006, 813, 814, 815, 816, 817, 819, 820, 870…) et visez l'écran…", 'Type a code then ↵ on the keypad (006, 813, 814, 815, 816, 817, 819, 820, 870…) and aim at the screen…'));
+                       : B("Visez l'écran, puis tapez un code et ↵ sur le boîtier (006, 813, 814, 815, 816, 817, 819, 820, 870…) sans bouger le téléphone : la valeur ne reste affichée que 3 à 4 secondes.", 'Aim at the screen, then type a code and ↵ on the keypad (006, 813, 814, 815, 816, 817, 819, 820, 870…) without moving the phone: the value only stays on screen for 3 to 4 seconds.'));
     return false;
   }
   const morceaux = [];
@@ -3167,7 +3230,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '31 — ' + B('6 déc. 2026', '6 Dec 2026');
+const VERSION = '32 — ' + B('8 déc. 2026', '8 Dec 2026');
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h

@@ -239,7 +239,7 @@
     // et ils ne s'arrêtent pas non plus trop tôt : un vide d'un chiffre à droite veut dire qu'un chiffre n'a pas été vu
     // (le dernier chiffre du total change souvent, et pâlit pendant qu'il change)
     const margeD = (e.w - 1 - xFin) / Hm;
-    if (margeD < 0.27 || margeD > 0.7) return null;
+    if (margeD < 0.18 || margeD > 0.7) return null;
     // l'étiquette : la bande juste au-dessus des grands chiffres
     let code = '?';
     const dessus = bs.slice(0, iMain).filter(b => (b.y1 - b.y0 + 1) > Hm * 0.25).pop();
