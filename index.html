@@ -43,6 +43,18 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .cam-vue video{width:100%;height:100%;object-fit:cover;display:block}
 .cam-cadre{position:absolute;left:12%;right:12%;top:30%;height:26%;border:3px dashed rgba(255,255,255,.85);border-radius:8px;pointer-events:none}
 .cam-etapes{padding-left:20px;margin:10px 0 0}
+.h-lieu{background:none;color:var(--mut);padding:0;margin:0 0 10px;font-size:14px;font-weight:600;width:auto;border:0}
+.h-etat{border-radius:16px;padding:22px 16px;text-align:center;cursor:pointer}
+.h-etat .i{font-size:34px;line-height:1}
+.h-etat b{display:block;font-size:24px;line-height:1.25;margin-top:6px}
+.h-etat span{display:block;font-size:15px;margin-top:6px;line-height:1.4}
+.h-ok{background:#dcfce7;color:#14532d}.h-prevu{background:#fef3c7;color:#713f12}.h-coupe{background:#1f2937;color:#f9fafb}.h-neutre{background:var(--card);color:var(--txt);border:1px solid var(--line)}
+.h-credit{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:14px 16px;border-radius:14px;background:var(--card);color:var(--txt);border:1px solid var(--line);text-align:left}
+.h-credit small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.h-credit b{font-size:21px}
+.h-credit .d{text-align:right;color:var(--mut);font-size:13px;font-weight:400}
+.h-gros{width:100%;margin:14px 0 0;padding:18px;font-size:19px;font-weight:700;border-radius:14px}
+.h-detail{display:block;width:100%;margin:12px 0 0;background:none;color:var(--acc);border:0;font-weight:600;font-size:14px}
 #cam.film video{object-fit:contain}
 #cam.film .cam-cadre,#cam.film .cam-etapes{display:none}
 .cam-etat{font-weight:600;min-height:1.4em;margin:10px 0 0}
@@ -167,6 +179,8 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 
 <div id="pa-bandeau" hidden style="position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;background:#1f2937;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)"></div>
 <div id="jt-gros" hidden style="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);padding:12px;overflow:auto"></div>
+<section id="p-home" class="on"><div id="h-carte"></div></section>
+
 <section id="p-accueil">
   <div id="d-alerte"></div>
   <div id="d-notif"></div>
@@ -304,6 +318,8 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 
 <section id="p-plus">
   <div class="menu">
+    <button data-p="coupures">🚧 Coupures et cartes<small>Programme du quartier, signalements, carte lumière, mes coupures</small></button>
+    <button data-p="accueil">⚡ Compteur<small>Consommation, dépenses du mois, bilan, conseils</small></button>
     <button data-p="alertes">🔔 Notifications et rappels<small>Activer, régler, journal</small></button>
     <button data-p="appareils">🔌 Appareils<small>Estimer la consommation de chaque appareil</small></button>
     <button data-p="rapports">📄 Rapports PDF<small>Du jour à l'année, ou la période de votre choix, à imprimer</small></button>
@@ -342,7 +358,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <div class="card" id="me-carte"><h2>Mesurer avec le compteur</h2><div id="me-zone"></div><div id="me-res"></div></div>
 </section>
 
-<section id="p-coupures" class="on">
+<section id="p-coupures">
   <div class="card"><h2>Mon quartier maintenant</h2>
     <p class="mut" id="f-etat"></p>
     <div id="f-sit"></div>
@@ -506,8 +522,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <div id="giro-veille"></div>
   <button id="giro-ok" type="button" class="sec"></button></dialog>
 <nav>
-  <button data-p="coupures" class="on"><span>🚧</span>Coupures</button>
-  <button data-p="accueil"><span>⚡</span>Compteur</button>
+  <button data-p="home" class="on"><span>🏠</span>Accueil</button>
   <button data-p="recharges"><span>💳</span>Recharges</button>
   <button data-p="releves"><span>📟</span>Relevés</button>
   <button data-p="plus"><span>☰</span>Plus</button>
@@ -611,7 +626,7 @@ const D = {
   "Appareil":"Appliance", "h/jour":"h/day", "kWh/mois":"kWh/month", "FCFA/mois":"FCFA/month", "Aucun appareil enregistré.":"No appliance recorded.", "Horaire":"Time", "Remarque":"Note", "Aucune coupure notée.":"No outage recorded.", "Lieux":"Places", "Motif":"Reason",
   "Cherchez votre quartier ci-dessous, puis touchez « Choisir comme mon quartier » : sa situation s'affichera ici à chaque ouverture.":"Search for your neighbourhood below, then tap “Set as my neighbourhood”: its status will show here each time you open the app.",
   "Signalements des habitants":"Residents' reports", "Coupé chez moi":"Power cut here", "Le courant est revenu":"Power is back", "Signalement anonyme : seuls le quartier, l'état et l'heure sont envoyés. Une coupure est indiquée comme confirmée à partir de 3 signalements.":"Anonymous report: only the neighbourhood, the status and the time are sent. An outage is shown as confirmed from 3 reports.",
-  "Coupures par quartier et suivi du compteur prépayé":"Outages by neighbourhood and prepaid meter tracking", "Mon quartier maintenant":"My neighbourhood now", "À savoir":"Good to know", "Coupures":"Outages", "Compteur":"Meter", "🧮 Simulateur":"🧮 Simulator", "Combien de kWh pour une somme donnée":"How many kWh for a given amount", "Chargement du programme…":"Loading the schedule…", "Programme pas encore chargé.":"Schedule not loaded yet.", "Aucune coupure programmée pour ce quartier. Vérifiez l'orthographe du quartier si cela vous étonne.":"No outage scheduled for this neighbourhood. Check the spelling if this surprises you.",
+  "Coupures par quartier et suivi du compteur prépayé":"Outages by neighbourhood and prepaid meter tracking", "Mon quartier maintenant":"My neighbourhood now", "À savoir":"Good to know", "Coupures":"Outages", "Accueil":"Home", "Coupures et cartes":"Outages and maps", "Programme du quartier, signalements, carte lumière, mes coupures":"Neighbourhood schedule, reports, light map, my outages", "Consommation, dépenses du mois, bilan, conseils":"Use, monthly spending, summary, tips", "Compteur":"Meter", "🧮 Simulateur":"🧮 Simulator", "Combien de kWh pour une somme donnée":"How many kWh for a given amount", "Chargement du programme…":"Loading the schedule…", "Programme pas encore chargé.":"Schedule not loaded yet.", "Aucune coupure programmée pour ce quartier. Vérifiez l'orthographe du quartier si cela vous étonne.":"No outage scheduled for this neighbourhood. Check the spelling if this surprises you.",
   "Tapez le nom de n'importe quel quartier pour voir son programme de coupures, lu en direct sur le site officiel.":"Type any neighbourhood name to see its outage schedule, read live from the official site.", "Recherche en cours…":"Searching…", "Impossible de joindre le site officiel. Vérifiez votre connexion et réessayez.":"Cannot reach the official site. Check your connection and try again.", "Choisir comme mon quartier":"Set as my neighbourhood", "Chargement des suggestions…":"Loading suggestions…", "Aucun lieu ressemblant dans le programme actuel de cette zone.":"No similar place in the current schedule for this area.", "Aucune coupure programmée à venir.":"No upcoming outage scheduled.",
   "Commencez par enregistrer vos recharges (onglet Recharges), avec les kWh indiqués sur le reçu.":"Start by recording your top-ups (Top-ups tab), with the kWh shown on the receipt.", "Faites un relevé du code 801 de temps en temps (onglet Relevés) : avec deux relevés, l'application calcule votre consommation par jour et les jours restants.":"Take a reading with code 801 from time to time (Readings tab): with two readings, the app computes your daily consumption and the days left.", "Votre énergie disponible suffit jusqu'à la fin du mois.":"Your available energy will last until the end of the month.", "Attention : il reste moins de 3 jours d'énergie.":"Warning: less than 3 days of energy left.",
   "Tout le pays":"Whole country", "Adamaoua":"Adamawa", "Est":"East", "Extrême-Nord":"Far North", "Nord":"North", "Nord-Ouest":"North-West", "Ouest":"West", "Sud":"South", "Sud-Ouest":"South-West", "Autre appareil":"Other appliance",
@@ -969,6 +984,35 @@ function pannesBilan(d0, d1){
   const L = pannes().filter(x => x.deb.slice(0,10) >= d0 && x.deb.slice(0,10) <= d1).sort((a,b) => a.deb.localeCompare(b.deb));
   const ms = L.map(panneMs);
   return {L, n:L.length, total:ms.reduce((a,b) => a + b, 0), max:ms.length ? Math.max(...ms) : 0};
+}
+/* ---------- Accueil : la réponse en un coup d'œil (état du courant, jours de crédit, un seul gros bouton) ---------- */
+function rendreHome(){
+  const el = $('h-carte');
+  if (!el) return;
+  const q = S.quartier.trim(), o = panneOuverte(), n = maintenant(), auj = n.slice(0,10), h = n.slice(11,16);
+  const demain = new Date(Date.now() + JOUR - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0,10);
+  const pret = q && offValide(), G = pret ? officielGroupes() : [];
+  const plage = g => B(`de ${esc(g.deb)} à ${esc(g.fin)}`, `from ${esc(g.deb)} to ${esc(g.fin)}`);
+  let cl, ico, titre, sous;
+  const enCours = G.find(g => g.date === auj && g.deb <= h && (g.fin > h || g.fin <= g.deb));
+  const suivante = G.find(g => g.date > auj || (g.date === auj && g.deb > h));
+  if (o) { cl = 'h-coupe'; ico = '⚫'; titre = B('Coupure en cours', 'Outage right now'); sous = B(`Depuis ${o.deb.slice(11,16)} (${dureeTxt(panneMs(o))}).`, `Since ${o.deb.slice(11,16)} (${dureeTxt(panneMs(o))}).`) + (enCours ? B(` ENEO annonçait une coupure ${plage(enCours)}.`, ` ENEO announced an outage ${plage(enCours)}.`) : ''); }
+  else if (!q) { cl = 'h-neutre'; ico = '📍'; titre = B('Choisissez votre quartier', 'Choose your neighbourhood'); sous = B("Touchez ici : l'application vous dira ensuite, à chaque ouverture, si une coupure est annoncée chez vous.", 'Tap here: the app will then tell you, each time you open it, whether an outage is announced for you.'); }
+  else if (!pret) { cl = 'h-neutre'; ico = '⏳'; titre = chargeOff ? B('Lecture du programme…', 'Reading the schedule…') : B('Programme non chargé', 'Schedule not loaded'); sous = errOff ? B('Impossible de joindre le site officiel. Vérifiez votre connexion, puis touchez ici.', 'Cannot reach the official site. Check your connection, then tap here.') : B('Le programme officiel des coupures se charge.', 'The official outage schedule is loading.'); }
+  else if (enCours) { cl = 'h-prevu'; ico = '⚠️'; titre = B('Coupure annoncée en ce moment', 'Outage announced right now'); sous = B(`Plage ${plage(enCours)}, annoncée par ENEO.`, `Window ${plage(enCours)}, announced by ENEO.`); }
+  else if (suivante && suivante.date <= demain) { cl = 'h-prevu'; ico = '⚠️'; titre = suivante.date === auj ? B("Coupure prévue aujourd'hui", 'Outage planned today') : B('Coupure prévue demain', 'Outage planned tomorrow'); sous = B(`${plage(suivante)[0].toUpperCase() + plage(suivante).slice(1)}, annoncée par ENEO.`, `${plage(suivante)[0].toUpperCase() + plage(suivante).slice(1)}, announced by ENEO.`); }
+  else { cl = 'h-ok'; ico = '💡'; titre = B('Courant normal', 'Power is normal'); sous = suivante ? B(`Prochaine coupure annoncée : ${jourFr(suivante.date)} ${plage(suivante)}.`, `Next announced outage: ${jourFr(suivante.date)} ${plage(suivante)}.`) : B("Aucune coupure annoncée aujourd'hui ni les jours suivants.", 'No outage announced today or in the coming days.'); }
+  const C = conso(rechargesCalc()), P = prevision(C);
+  const credit = P ? `<div><small>${B('Crédit du compteur', 'Meter credit')}</small><b>${P.jours < 1 ? B("Moins d'un jour", 'Less than a day') : B(`Environ ${f(P.jours,0)} jour(s)`, `About ${f(P.jours,0)} day(s)`)}</b></div><div class="d">${f(C.dispo,1)} kWh<br>${B('fin vers le ', 'ends around ')}${P.coupure.toLocaleDateString(LOC, {day:'numeric', month:'short'})}</div>`
+    : `<div><small>${B('Crédit du compteur', 'Meter credit')}</small><b style="font-size:16px">${B('Pas encore de prévision', 'No forecast yet')}</b></div><div class="d">${B('Faites deux relevés', 'Take two readings')}<br>${B('à quelques heures d\'écart', 'a few hours apart')}</div>`;
+  el.innerHTML = (q ? `<button type="button" class="h-lieu" data-p="coupures">📍 ${esc(q)}${esc(nomZone(S.zone))} ▾</button>` : '') +
+    `<div class="h-etat ${cl}" data-p="coupures" role="button"><div class="i">${ico}</div><b>${titre}</b><span>${sous}</span></div>
+    <button type="button" class="h-credit" data-p="${P ? 'accueil' : 'releves'}">${credit}</button>` +
+    (o ? `<button type="button" class="h-gros" id="h-fin" style="background:#fde68a;color:#422006;border:1px solid #f5c542">💡 ${B('Le courant est revenu', 'Power is back')}</button>`
+       : `<button type="button" class="h-gros" id="h-deb" style="background:#b91c1c;color:#fff">⚫ ${B('Coupé chez moi', 'Power cut at home')}</button>`) +
+    `<button type="button" class="h-detail" data-p="coupures">${B('Programme détaillé, signalements et cartes ›', 'Detailed schedule, reports and maps ›')}</button>`;
+  $('h-deb') && ($('h-deb').onclick = () => panneDebut('bouton'));
+  $('h-fin') && ($('h-fin').onclick = () => panneFin());
 }
 const BATT = {ok:false, charge:null, bat:null};
 function rendrePannes(){
@@ -2733,7 +2777,7 @@ function extras(C){
   const pret = q && offValide();
   $('f-sit').innerHTML = pret && G.length ? situation(G) : '';
   $('f-tab').innerHTML = !pret ? '' : G.length ? tableProg(G) : '<p class="mut">Aucune coupure programmée pour ce quartier. Vérifiez l\'orthographe du quartier si cela vous étonne.</p>';
-  rendreRech(); rendreSig(); rendreSuivis(); rendrePannes();
+  rendreRech(); rendreSig(); rendreSuivis(); rendrePannes(); rendreHome();
   const auj = maintenant().slice(0,10), K = [...S.coupures].sort((a,b) => b.date.localeCompare(a.date));
   $('k-tab').innerHTML = '<tr><th>Date</th><th>Horaire</th><th class="l">Remarque</th><th></th></tr>' +
     (K.length ? K.map(k => `<tr class="${k.date < auj ? 'passe' : ''}"><td>${new Date(k.date).toLocaleDateString(LOC)}</td><td>${esc(k.deb || '?')} – ${esc(k.fin || '?')}</td><td class="l">${esc(k.note)}</td><td><button class="del" data-del="coupures" data-id="${k.id}" title="Supprimer">×</button></td></tr>`).join('') : '<tr><td colspan="4" class="mut">Aucune coupure notée.</td></tr>');
@@ -3325,7 +3369,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '36 — ' + B('8 déc. 2026', '8 Dec 2026');
+const VERSION = '37 — ' + B('8 déc. 2026', '8 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
