@@ -1,18 +1,25 @@
-// Mode hors ligne : réseau d'abord, cache en secours.
-const CACHE = 'suivi-compteur-v35';
+// Réseau d'abord, mais sans jamais faire attendre : si le réseau ne répond pas en 3 secondes,
+// la copie gardée dans le téléphone s'affiche tout de suite (plus de page blanche sur un réseau lent),
+// et la nouvelle version, une fois arrivée, remplace la copie pour l'ouverture suivante.
+const CACHE = 'suivi-compteur-v36';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'lecteur.js', 'pdf.js'])).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys().then(L => Promise.all(L.filter(k => k.startsWith('suivi-compteur-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
+));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    fetch(e.request, e.request.mode === 'navigate' ? { cache: 'no-cache' } : undefined).then(r => {
-      const copie = r.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copie));
-      return r;
-    }).catch(() => caches.match(e.request))
-  );
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
+  const reseau = fetch(e.request, e.request.mode === 'navigate' ? { cache: 'no-cache' } : undefined).then(r => {
+    if (r.ok) { const copie = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copie)); }
+    return r;
+  });
+  e.respondWith(caches.match(e.request).then(garde => {
+    if (!garde) return reseau;                                  // rien en réserve : on attend le réseau
+    const attente = new Promise(ok => setTimeout(() => ok(garde), 3000));
+    return Promise.race([reseau.catch(() => garde), attente]);
+  }));
+  e.waitUntil(reseau.catch(() => {}));                          // la copie se met à jour même si l'on a déjà répondu
 });
 
 // Notifications (rappel de relevé, alerte crédit), envoyées par le serveur même application fermée.

@@ -311,6 +311,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <button data-p="codes">🔢 Codes du compteur<small>Recharge, crédit disponible, totaux</small></button>
     <button data-p="reglages">⚙️ Réglages<small>Compteurs, tarifs, sauvegarde</small></button>
   </div>
+  <p class="mut" id="version2" style="text-align:center;margin-top:14px"></p>
 </section>
 
 <section id="p-manuel">
@@ -3324,8 +3325,8 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '35 — ' + B('8 déc. 2026', '8 Dec 2026');
-$('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
+const VERSION = '36 — ' + B('8 déc. 2026', '8 Dec 2026');
+$('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoOfficiel(); chargerSuivis(false); } });
