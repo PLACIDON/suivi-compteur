@@ -1743,7 +1743,10 @@ function giroReveilPrevu(){
 /* Sirène de gyrophare : son montant et descendant (Web Audio), quelques secondes. Sur iPhone, il faut avoir touché l'écran. */
 /* iPhone : par défaut, le son d'une page est coupé par le bouton « silencieux » et n'est permis qu'après un toucher.
    On demande une session audio de type « lecture » (iOS 17 et plus) et on prépare le son dès le premier toucher. */
+const camActive = () => typeof CAM !== 'undefined' && !!CAM.flux;
 function sonPret(){
+  // pendant la caméra, pas de son ni de session « lecture » : sur iPhone elles empêchent la caméra de donner des images
+  if (camActive()) return null;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e) {}
   const A = window.AudioContext || window.webkitAudioContext;
   if (!A) return null;
@@ -1759,7 +1762,7 @@ function sonPret(){
   if (GIRO.attente) (C.state === 'running' ? Promise.resolve() : C.resume()).then(() => { if (GIRO.attente && C.state === 'running') { const d = GIRO.attente; GIRO.attente = 0; sireneJouer(d); } }).catch(() => {});
 }, true));
 /* Retour dans l'application (iPhone) : le son est souvent suspendu ; une sirène due attendra le premier toucher. */
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && GIRO.ctx && GIRO.ctx.state !== 'running') GIRO.ctx.resume().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !camActive() && GIRO.ctx && GIRO.ctx.state !== 'running') GIRO.ctx.resume().catch(() => {}); });
 /* Sirène : 4 séquences de 5 secondes, séparées de 1,5 seconde de silence (environ 25 secondes en tout). */
 const SIRENE = {n:4, duree:5, pause:1.5};
 function sireneJouer(sec){
@@ -3064,7 +3067,7 @@ $('v-add').onclick = () => {
 const CAM = {flux:null, minuterie:null, acc:null, fin:0, mode:'releve', vus:{}};
 function camEtat(t){ $('cam-etat').textContent = t; }
 function camArreter(){
-  clearTimeout(CAM.minuterie); CAM.minuterie = null;
+  clearTimeout(CAM.minuterie); CAM.minuterie = null; clearTimeout(CAM.garde);
   if (CAM.flux) CAM.flux.getTracks().forEach(t => t.stop());
   CAM.flux = null; $('cam-v').srcObject = null;
 }
@@ -3151,10 +3154,16 @@ async function camDemarrer(mode){
   CAM.acc = window.LecteurCIU.Accumulateur(3); CAM.fin = Date.now() + (mode === 'codes' ? 120000 : 30000);
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camEtat(B('Caméra indisponible ici : choisissez plutôt une vidéo ou une photo du boîtier.', 'Camera unavailable here: choose a video or photo of the keypad instead.')); return; }
   try {
+    // iPhone : la session audio « lecture » (sirène en mode silencieux) empêche la caméra de donner des images : on la neutralise pendant la lecture
+    sireneStop(); GIRO.attente = 0;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch(e) {}
+    if (GIRO.ctx && GIRO.ctx.state === 'running') await GIRO.ctx.suspend().catch(() => {});
     CAM.flux = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
     const v = $('cam-v'); v.srcObject = CAM.flux; await v.play();
     camEtat(B('Recherche de l\'écran du boîtier…', 'Looking for the keypad screen…'));
     camBoucle();
+    // aucune image au bout de 4 secondes : on le dit au lieu de laisser un écran noir
+    CAM.garde = setTimeout(() => { if (CAM.flux && !(v.videoWidth && v.readyState >= 2)) camEtat(B("La caméra ne donne pas d'image. Touchez « Arrêter », fermez complètement l'application, rouvrez-la et réessayez ; sinon, choisissez une vidéo ou une photo du boîtier.", 'The camera gives no picture. Tap “Stop”, fully close the app, reopen it and try again; otherwise choose a video or photo of the keypad.')); }, 4000);
   } catch (e) {
     camArreter();
     camEtat(B('La caméra est refusée ou occupée. Autorisez-la dans le navigateur, ou choisissez une vidéo ou une photo du boîtier.', 'The camera is blocked or busy. Allow it in the browser, or choose a video or photo of the keypad.'));
@@ -3230,7 +3239,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '32 — ' + B('8 déc. 2026', '8 Dec 2026');
+const VERSION = '33 — ' + B('8 déc. 2026', '8 Dec 2026');
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h

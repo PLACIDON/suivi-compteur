@@ -316,10 +316,21 @@
         // si des valeurs ont été lues avec l'étiquette C.50.0 ou 15.8.0, seules celles-là comptent
         // (une valeur sans étiquette peut venir d'un autre code affiché entre-temps)
         let cand = [...vus.values()].filter(v => v.n >= seuil);
-        const etiq = cand.filter(v => v.codes.credit || v.codes.total);
-        if (etiq.length) cand = etiq;
-        const surs = cand.sort((a, b) => b.n - a.n).slice(0, 2);
         const score = v => (v.codes.credit || 0) - (v.codes.total || 0);   // > 0 : plutôt lu « C.50.0 »
+        const etiq = cand.filter(v => v.codes.credit || v.codes.total);
+        if (etiq.length) {
+          // une seule des deux étiquettes lue (souvent « 15.8.0 ») : l'autre valeur, lue sans étiquette, complète
+          // (le crédit est plus petit que le total consommé, le total plus grand que le crédit)
+          const aC = etiq.some(v => score(v) > 0), aT = etiq.some(v => score(v) < 0);
+          if (aC !== aT) {
+            // une valeur déjà lue avec l'étiquette d'un autre code (870, 813…) n'est jamais prise pour le crédit ou le total
+            const dejaCode = new Set([...autres.values()].map(v => v.texte));
+            const ref = etiq.sort((a, b) => b.n - a.n)[0];
+            const autre = cand.filter(v => !etiq.includes(v) && v.n > seuil && !dejaCode.has(v.texte) && (aT ? v.valeur < ref.valeur : v.valeur > ref.valeur)).sort((a, b) => b.n - a.n)[0];
+            cand = autre ? [ref, autre] : etiq;
+          } else cand = etiq;
+        }
+        const surs = cand.sort((a, b) => b.n - a.n).slice(0, 2);
         let credit = null, total = null;
         if (surs.length === 2) {
           const [a, b] = surs;
