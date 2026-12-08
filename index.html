@@ -54,6 +54,10 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .h-credit b{font-size:21px}
 .h-credit .d{text-align:right;color:var(--mut);font-size:13px;font-weight:400}
 .h-gros{width:100%;margin:14px 0 0;padding:18px;font-size:19px;font-weight:700;border-radius:14px}
+.h-geo p{margin:12px 0 0;text-align:center;font-weight:600}
+.h-choix{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.h-choix button{margin:0;padding:12px 8px;font-size:15px}
+.h-choix small{display:block;font-weight:400;color:var(--mut);font-size:12px}
 .h-detail{display:block;width:100%;margin:12px 0 0;background:none;color:var(--acc);border:0;font-weight:600;font-size:14px}
 #cam.film video{object-fit:contain}
 #cam.film .cam-cadre,#cam.film .cam-etapes{display:none}
@@ -985,6 +989,55 @@ function pannesBilan(d0, d1){
   const ms = L.map(panneMs);
   return {L, n:L.length, total:ms.reduce((a,b) => a + b, 0), max:ms.length ? Math.max(...ms) : 0};
 }
+/* ---------- Me localiser : le téléphone trouve les quartiers les plus proches ; la position n'est jamais envoyée ---------- */
+const GEO = {msg:'', choix:null, zone:'', cours:false};
+const geoKm = (lon1, lat1, lon2, lat2) => Math.hypot((lon2 - lon1) * 111.32 * Math.cos((lat1 + lat2) / 2 * Math.PI / 180), (lat2 - lat1) * 110.57);
+function geoTrouver(lon, lat){
+  // 1. une des villes cartographiées (avec une petite marge autour de son cadre)
+  for (const [cle, V] of Object.entries(VILLES)) {
+    if (lon < V.lon[0] - 0.02 || lon > V.lon[1] + 0.02 || lat < V.lat[0] - 0.02 || lat > V.lat[1] + 0.02) continue;
+    // les repères (carrefours, commerces, écoles…) ne sont pas des noms de quartier du programme ENEO : les quartiers d'abord
+    const repere = /^(carrefour|rond|mont[ée]e|descente|entr[ée]e|mini|super|station|total|pharmacie|h[oô]tel|[ée]cole|lyc[ée]e|coll[èe]ge|march[ée]|chapelle|[ée]glise|mosqu[ée]e|h[oô]pital|immeuble|rue|avenue|boulevard|bar|snack|boulangerie|pont|stade|camp)\b|\b(bar|market|shop)$/i;
+    const vus = new Set(), T = V.lieux.map(l => ({nom:l[0], km:geoKm(lon, lat, l[1], l[2])}))
+      .filter(l => norm(l.nom) !== norm(V.nom)).sort((a,b) => a.km - b.km)
+      .filter(l => !vus.has(norm(l.nom)) && vus.add(norm(l.nom)));
+    let L = T.filter(l => !repere.test(l.nom)).slice(0, 6);
+    if (L.length < 3) L = T.slice(0, 6);
+    return {ville:V.nom, zone:cle[0] === 'c' ? V.sig : cle, choix:L};
+  }
+  // 2. sinon, la région dont le centre est le plus proche (approximatif)
+  const R = AMPOULES.filter(a => a[0][0] === 'r').map(a => ({zone:a[0], km:geoKm(lon, lat, a[1], a[2])})).sort((a,b) => a.km - b.km)[0];
+  return R && R.km < 450 ? {zone:R.zone, choix:[]} : null;
+}
+function meLocaliser(){
+  if (!navigator.geolocation) { GEO.msg = B("Ce téléphone ne donne pas sa position à l'application. Cherchez votre quartier à la main.", 'This phone does not give its position to the app. Search for your neighbourhood by hand.'); return rendreHome(); }
+  GEO.cours = true; GEO.choix = null; GEO.msg = B('Recherche de votre position…', 'Finding your position…'); rendreHome();
+  navigator.geolocation.getCurrentPosition(p => {
+    GEO.cours = false;
+    const T = geoTrouver(p.coords.longitude, p.coords.latitude);
+    if (!T) GEO.msg = B("Votre position est hors du Cameroun : cherchez votre quartier à la main.", 'Your position is outside Cameroon: search for your neighbourhood by hand.');
+    else if (!T.choix.length) { GEO.zone = T.zone; GEO.choix = []; GEO.msg = B(`Vous êtes hors des villes cartographiées, sans doute dans la région ${nomZone(T.zone).slice(3)}. Cherchez votre quartier dans cette région.`, `You are outside the mapped towns, probably in the ${nomZone(T.zone).slice(3)} region. Search for your neighbourhood in that region.`); }
+    else { GEO.zone = T.zone; GEO.choix = T.choix; GEO.msg = B(`Vous êtes à ${T.ville}. Touchez le nom de votre quartier :`, `You are in ${T.ville}. Tap the name of your neighbourhood:`); }
+    rendreHome();
+  }, e => {
+    GEO.cours = false;
+    GEO.msg = e.code === 1 ? B("La localisation est refusée. Sur iPhone : Réglages → Confidentialité et sécurité → Service de localisation → Sites web Safari → « Lorsque l'app est active ». Sinon, cherchez votre quartier à la main.", 'Location is blocked. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → “While Using the App”. Otherwise, search for your neighbourhood by hand.')
+      : B('Position introuvable pour le moment. Réessayez près d\'une fenêtre ou dehors, ou cherchez votre quartier à la main.', 'Position not found right now. Try again near a window or outside, or search for your neighbourhood by hand.');
+    rendreHome();
+  }, {enableHighAccuracy:true, timeout:20000, maximumAge:120000});
+}
+function geoChoisir(nom){
+  S.quartier = nom; S.zone = GEO.zone; GEO.msg = ''; GEO.choix = null;
+  sauver(); rendre(); chargerOfficiel(false); chargerSig();
+}
+function geoHtml(q){
+  const km = k => k < 1 ? B(`${Math.round(k * 100) * 10} m`, `${Math.round(k * 100) * 10} m`) : `${f(k,1)} km`;
+  return `<div class="h-geo">` + (GEO.msg ? `<p>${GEO.msg}</p>` : '') +
+    (GEO.choix && GEO.choix.length ? `<div class="h-choix">${GEO.choix.map((c, i) => `<button type="button" class="sec" data-geo="${i}">${esc(c.nom)} <small>${km(c.km)}</small></button>`).join('')}</div>` : '') +
+    (GEO.choix && !GEO.choix.length ? `<button type="button" class="sec" id="h-region">${B('Chercher dans cette région', 'Search in this region')}</button>` : '') +
+    (GEO.cours ? '' : `<button type="button" class="${q ? 'h-detail' : ''}" id="h-loc"${q ? '' : ' style="width:100%;margin-top:12px"'}>📍 ${q ? B('Changer de quartier : me localiser', 'Change neighbourhood: locate me') : GEO.msg ? B('Me localiser à nouveau', 'Locate me again') : B('Me localiser', 'Locate me')}</button>`) +
+    (GEO.msg || !q ? `<p class="mut" style="text-align:center;margin:8px 0 0">${B("Votre position reste dans le téléphone : elle n'est pas envoyée.", 'Your position stays on the phone: it is not sent.')}</p>` : '') + '</div>';
+}
 /* ---------- Accueil : la réponse en un coup d'œil (état du courant, jours de crédit, un seul gros bouton) ---------- */
 function rendreHome(){
   const el = $('h-carte');
@@ -997,7 +1050,7 @@ function rendreHome(){
   const enCours = G.find(g => g.date === auj && g.deb <= h && (g.fin > h || g.fin <= g.deb));
   const suivante = G.find(g => g.date > auj || (g.date === auj && g.deb > h));
   if (o) { cl = 'h-coupe'; ico = '⚫'; titre = B('Coupure en cours', 'Outage right now'); sous = B(`Depuis ${o.deb.slice(11,16)} (${dureeTxt(panneMs(o))}).`, `Since ${o.deb.slice(11,16)} (${dureeTxt(panneMs(o))}).`) + (enCours ? B(` ENEO annonçait une coupure ${plage(enCours)}.`, ` ENEO announced an outage ${plage(enCours)}.`) : ''); }
-  else if (!q) { cl = 'h-neutre'; ico = '📍'; titre = B('Choisissez votre quartier', 'Choose your neighbourhood'); sous = B("Touchez ici : l'application vous dira ensuite, à chaque ouverture, si une coupure est annoncée chez vous.", 'Tap here: the app will then tell you, each time you open it, whether an outage is announced for you.'); }
+  else if (!q) { cl = 'h-neutre'; ico = '📍'; titre = B('Choisissez votre quartier', 'Choose your neighbourhood'); sous = B("L'application vous dira ensuite, à chaque ouverture, si une coupure est annoncée chez vous. Touchez « Me localiser », ou touchez ici pour le chercher à la main.", 'The app will then tell you, each time you open it, whether an outage is announced for you. Tap “Locate me”, or tap here to search by hand.'); }
   else if (!pret) { cl = 'h-neutre'; ico = '⏳'; titre = chargeOff ? B('Lecture du programme…', 'Reading the schedule…') : B('Programme non chargé', 'Schedule not loaded'); sous = errOff ? B('Impossible de joindre le site officiel. Vérifiez votre connexion, puis touchez ici.', 'Cannot reach the official site. Check your connection, then tap here.') : B('Le programme officiel des coupures se charge.', 'The official outage schedule is loading.'); }
   else if (enCours) { cl = 'h-prevu'; ico = '⚠️'; titre = B('Coupure annoncée en ce moment', 'Outage announced right now'); sous = B(`Plage ${plage(enCours)}, annoncée par ENEO.`, `Window ${plage(enCours)}, announced by ENEO.`); }
   else if (suivante && suivante.date <= demain) { cl = 'h-prevu'; ico = '⚠️'; titre = suivante.date === auj ? B("Coupure prévue aujourd'hui", 'Outage planned today') : B('Coupure prévue demain', 'Outage planned tomorrow'); sous = B(`${plage(suivante)[0].toUpperCase() + plage(suivante).slice(1)}, annoncée par ENEO.`, `${plage(suivante)[0].toUpperCase() + plage(suivante).slice(1)}, announced by ENEO.`); }
@@ -1006,11 +1059,14 @@ function rendreHome(){
   const credit = P ? `<div><small>${B('Crédit du compteur', 'Meter credit')}</small><b>${P.jours < 1 ? B("Moins d'un jour", 'Less than a day') : B(`Environ ${f(P.jours,0)} jour(s)`, `About ${f(P.jours,0)} day(s)`)}</b></div><div class="d">${f(C.dispo,1)} kWh<br>${B('fin vers le ', 'ends around ')}${P.coupure.toLocaleDateString(LOC, {day:'numeric', month:'short'})}</div>`
     : `<div><small>${B('Crédit du compteur', 'Meter credit')}</small><b style="font-size:16px">${B('Pas encore de prévision', 'No forecast yet')}</b></div><div class="d">${B('Faites deux relevés', 'Take two readings')}<br>${B('à quelques heures d\'écart', 'a few hours apart')}</div>`;
   el.innerHTML = (q ? `<button type="button" class="h-lieu" data-p="coupures">📍 ${esc(q)}${esc(nomZone(S.zone))} ▾</button>` : '') +
-    `<div class="h-etat ${cl}" data-p="coupures" role="button"><div class="i">${ico}</div><b>${titre}</b><span>${sous}</span></div>
+    `<div class="h-etat ${cl}" data-p="coupures" role="button"><div class="i">${ico}</div><b>${titre}</b><span>${sous}</span></div>` + (q ? '' : geoHtml(q)) + `
     <button type="button" class="h-credit" data-p="${P ? 'accueil' : 'releves'}">${credit}</button>` +
     (o ? `<button type="button" class="h-gros" id="h-fin" style="background:#fde68a;color:#422006;border:1px solid #f5c542">💡 ${B('Le courant est revenu', 'Power is back')}</button>`
        : `<button type="button" class="h-gros" id="h-deb" style="background:#b91c1c;color:#fff">⚫ ${B('Coupé chez moi', 'Power cut at home')}</button>`) +
-    `<button type="button" class="h-detail" data-p="coupures">${B('Programme détaillé, signalements et cartes ›', 'Detailed schedule, reports and maps ›')}</button>`;
+    `<button type="button" class="h-detail" data-p="coupures">${B('Programme détaillé, signalements et cartes ›', 'Detailed schedule, reports and maps ›')}</button>` + (q ? geoHtml(q) : '');
+  $('h-loc') && ($('h-loc').onclick = meLocaliser);
+  $('h-region') && ($('h-region').onclick = () => { aller('coupures'); $('x-zone').value = GEO.zone; $('x-q').focus(); });
+  el.querySelectorAll('[data-geo]').forEach(b => b.onclick = () => geoChoisir(GEO.choix[+b.dataset.geo].nom));
   $('h-deb') && ($('h-deb').onclick = () => panneDebut('bouton'));
   $('h-fin') && ($('h-fin').onclick = () => panneFin());
 }
@@ -3369,7 +3425,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '37 — ' + B('8 déc. 2026', '8 Dec 2026');
+const VERSION = '38 — ' + B('8 déc. 2026', '8 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
