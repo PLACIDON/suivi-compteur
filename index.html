@@ -222,6 +222,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   </div>
   <div id="r-verif"></div>
   <div class="card"><h2>Nouvelle recharge</h2>
+    <div id="r-smsbloc"></div>
     <label>Date et heure</label><input type="datetime-local" id="r-dt">
     <label>Montant payé (FCFA)</label><input type="number" id="r-m" inputmode="numeric" min="0" placeholder="ex. 10000">
     <label>kWh reçus (sur le reçu — facultatif mais recommandé)</label><input type="number" id="r-k" inputmode="decimal" min="0" step="0.1" placeholder="ex. 166.9">
@@ -2384,9 +2385,17 @@ function smsLire(t){
   return o;
 }
 function jtInit(){
-  $('r-plus').innerHTML = `<label>${B('Code de recharge (20 chiffres, sur le SMS ou le reçu — conseillé)', 'Top-up code (20 digits, on the SMS or receipt — advised)')}</label><input id="r-tok" inputmode="numeric" placeholder="1234 5678 9012 3456 7890">
-    <details class="mut"><summary>${B('Coller le SMS ou le texte du reçu', 'Paste the SMS or receipt text')}</summary><textarea id="r-sms" rows="3" placeholder="${B('Collez ici le SMS de recharge', 'Paste the top-up SMS here')}"></textarea>
-    <button type="button" class="sec" id="r-smsgo">${B('Remplir depuis ce texte', 'Fill in from this text')}</button></details>`;
+  $('r-plus').innerHTML = `<label>${B('Code de recharge (20 chiffres, sur le SMS ou le reçu — conseillé)', 'Top-up code (20 digits, on the SMS or receipt — advised)')}</label><input id="r-tok" inputmode="numeric" placeholder="1234 5678 9012 3456 7890">`;
+  $('r-smsbloc').innerHTML = `<div style="border:2px solid var(--acc);border-radius:12px;padding:10px;margin-bottom:12px">
+    <b>📩 ${B('Vous avez le SMS de la SOCADEL ?', 'Do you have the SOCADEL SMS?')}</b>
+    <p class="mut" style="margin:4px 0 8px">${B('Copiez-le dans Messages (appui long, puis « Copier »), collez-le ici : les champs se remplissent tout seuls.', 'Copy it in Messages (long press, then “Copy”), paste it here: the fields fill in by themselves.')}</p>
+    <textarea id="r-sms" rows="3" placeholder="${B('Collez ici le SMS de recharge', 'Paste the top-up SMS here')}"></textarea>
+    <div class="row"><button type="button" id="r-smscoller">📋 ${B('Coller', 'Paste')}</button><button type="button" class="sec" id="r-smsgo">${B('Remplir depuis ce texte', 'Fill in from this text')}</button></div></div>`;
+  $('r-smscoller').hidden = !(navigator.clipboard && navigator.clipboard.readText);
+  $('r-smscoller').onclick = async () => {
+    try { const t = await navigator.clipboard.readText(); if (t && t.trim()) { $('r-sms').value = t; $('r-smsgo').click(); } else alert(B('Rien à coller : copiez d\'abord le SMS.', 'Nothing to paste: copy the SMS first.')); }
+    catch(e) { $('r-sms').focus(); alert(B('Collage automatique refusé. Touchez la case, puis « Coller ».', 'Automatic paste refused. Tap the box, then “Paste”.')); }
+  };
   $('r-smsgo').onclick = () => {
     const o = smsLire($('r-sms').value), lus = [];
     if (o.token) { $('r-tok').value = jetonTxt(o.token); lus.push(B('code', 'code')); }
@@ -3433,7 +3442,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '40 — ' + B('8 déc. 2026', '8 Dec 2026');
+const VERSION = '41 — ' + B('8 déc. 2026', '8 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
