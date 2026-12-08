@@ -342,7 +342,8 @@
         }
         // autres codes : pour chacun, la valeur la plus souvent lue
         const best = {};
-        for (const v of autres.values()) if (v.n >= seuil && (!best[v.code] || v.n > best[v.code].n)) best[v.code] = v;
+        // un autre code n'est affiché que 2 à 3 secondes : deux lectures identiques, avec son étiquette, suffisent
+        for (const v of autres.values()) if (v.n >= Math.min(seuil, 2) && (!best[v.code] || v.n > best[v.code].n)) best[v.code] = v;
         const codes = {};
         Object.keys(best).forEach(c => { codes[c] = best[c].valeur; });
         return { credit: credit && credit.valeur, total: total && total.valeur, codes, lectures: [...vus.values()] };
