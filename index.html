@@ -2370,11 +2370,16 @@ function smsLire(t){
   const o = {}, tx = String(t || '');
   const tk = tx.match(/\d(?:[\s-]?\d){19}(?!\d)/);
   if (tk) o.token = jetonNorm(tk[0]);
-  const k = tx.match(/(\d+(?:[.,]\d+)?)\s*kwh/i);
+  const k = tx.match(/(\d+(?:[.,]\d+)?)\s*kwh/i) || tx.match(/kwh\s*[:=]\s*(\d+(?:[.,]\d+)?)/i);
   if (k) o.kwh = parseFloat(k[1].replace(',', '.'));
   const m = tx.replace(/\d(?:[\s-]?\d){19}/, ' ').match(/(\d[\d\s.]{0,9}\d|\d)\s*(?:fcfa|f\s*cfa|xaf|frs?\b|f\b)/i) || tx.match(/(?:montant|amount|mnt)\D{0,12}(\d[\d\s.]*\d)/i);
   if (m) o.montant = +m[1].replace(/[\s.]/g, '');
   const d = tx.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})(?:\D{1,4}(\d{1,2})[:hH](\d{2}))?/);
+  /* SMS Socadel : la date est dans l'identifiant de transaction, « PS261123.2037 » = 23/11/2026 à 20 h 37. */
+  const ps = !d && tx.match(/\bPS(\d{2})(\d{2})(\d{2})\.(\d{2})(\d{2})\b/i);
+  if (ps && +ps[2] >= 1 && +ps[2] <= 12 && +ps[3] >= 1 && +ps[3] <= 31 && +ps[4] < 24 && +ps[5] < 60) o.dt = `20${ps[1]}-${ps[2]}-${ps[3]}T${ps[4]}:${ps[5]}`;
+  const c = tx.match(/compteur\D{0,6}(\d{8,14})/i) || tx.match(/meter\D{0,10}(\d{8,14})/i);
+  if (c) o.compteur = c[1];
   if (d) { const an = d[3].length === 2 ? '20' + d[3] : d[3]; o.dt = `${an}-${d[2].padStart(2,'0')}-${d[1].padStart(2,'0')}T${d[4] ? d[4].padStart(2,'0') + ':' + d[5] : '12:00'}`; }
   return o;
 }
@@ -2389,6 +2394,8 @@ function jtInit(){
     if (o.montant) { $('r-m').value = o.montant; lus.push(B('montant', 'amount')); }
     if (o.dt && !isNaN(new Date(o.dt))) { $('r-dt').value = o.dt; lus.push('date'); }
     estimer();
+    const moi = String(S.num || '').replace(/\D/g, '');
+    if (o.compteur && moi && o.compteur.replace(/^0+/, '') !== moi.replace(/^0+/, '')) alert(B(`Attention : ce SMS concerne le compteur ${o.compteur}, pas le compteur affiché (${moi}).`, `Warning: this SMS is for meter ${o.compteur}, not the meter shown (${moi}).`));
     alert(lus.length ? B(`Trouvé : ${lus.join(', ')}. Vérifiez chaque champ avant d'enregistrer.`, `Found: ${lus.join(', ')}. Check each field before saving.`) : B('Rien de reconnu dans ce texte. Saisissez les valeurs à la main.', 'Nothing recognised in this text. Type the values by hand.'));
   };
 }
@@ -3426,7 +3433,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '39 — ' + B('8 déc. 2026', '8 Dec 2026');
+const VERSION = '40 — ' + B('8 déc. 2026', '8 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
