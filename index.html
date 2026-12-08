@@ -43,6 +43,8 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .cam-vue video{width:100%;height:100%;object-fit:cover;display:block}
 .cam-cadre{position:absolute;left:12%;right:12%;top:30%;height:26%;border:3px dashed rgba(255,255,255,.85);border-radius:8px;pointer-events:none}
 .cam-etapes{padding-left:20px;margin:10px 0 0}
+#cam.film video{object-fit:contain}
+#cam.film .cam-cadre,#cam.film .cam-etapes{display:none}
 .cam-etat{font-weight:600;min-height:1.4em;margin:10px 0 0}
 .cam-fichier{display:inline-block;padding:11px 14px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;margin-top:12px;color:var(--acc);border:1px solid var(--acc)}
 .cam-codes{margin-top:14px}.cam-codes summary{cursor:pointer;color:var(--acc);font-weight:600}
@@ -2639,7 +2641,8 @@ function ckInit(){
   const opts = Object.keys(CODES_INFO).filter(c => !['802','803','815','816','817'].includes(c)).map(c => `<option value="${c}">${c} — ${esc(CODES_INFO[c].d())}</option>`).join('');
   $('ck-zone').innerHTML = `<p class="mut">${B('Le boîtier connaît d\'autres chiffres utiles : énergie rechargée (006), consommation d\'hier (813), du mois (814), des mois passés (820 à 825), nombre de coupures (819), tension (870). Tapez le code puis ↵ sur le boîtier, attendez que la valeur s\'affiche (avec le symbole T1), puis lisez-la.', 'The keypad knows other useful figures: energy topped up (006), yesterday\'s use (813), this month (814), past months (820 to 825), number of power cuts (819), voltage (870). Type the code then ↵ on the keypad, wait for the value to show (with the T1 symbol), then read it.')}</p>
     <label class="cam-fichier" style="display:block;text-align:center;background:var(--acc);color:#fff;margin-top:6px">🎥 ${B('Filmer les codes (le plus sûr)', 'Film the codes (most reliable)')}<input type="file" id="ck-film" accept="video/*" capture="environment" hidden></label>
-    <p class="mut">${B("Filmez l'écran du boîtier, sans bouger, pendant que vous tapez les codes l'un après l'autre : le code puis ↵, attendez que la valeur s'affiche, puis le code suivant. Arrêtez le film : l'application le lit image par image et enregistre chaque valeur.", 'Film the keypad screen, holding still, while you type the codes one after the other: the code then ↵, wait for the value, then the next code. Stop filming: the app reads it frame by frame and saves each value.')}</p>
+    <label class="cam-fichier sec" style="display:block;text-align:center;margin-top:6px">🎞️ ${B('Choisir un film ou une photo déjà dans le téléphone', 'Choose a film or photo already on the phone')}<input type="file" id="ck-choix" accept="video/*,image/*" hidden></label>
+    <p class="mut">${B("Filmez l'écran du boîtier, sans bouger, pendant que vous tapez les codes l'un après l'autre : le code puis ↵, attendez que la valeur s'affiche, puis le code suivant. Arrêtez le film et validez-le : l'application le rejoue en accéléré, lit chaque valeur et l'enregistre (comptez environ la moitié de la durée du film).", 'Film the keypad screen, holding still, while you type the codes one after the other: the code then ↵, wait for the value, then the next code. Stop filming and confirm: the app replays it at double speed, reads each value and saves it (allow about half the length of the film).')}</p>
     <button id="ck-cam" type="button" class="sec">📷 ${B('Lire en direct avec la caméra', 'Read live with the camera')}</button>
     <p class="mut">${B("En direct : visez l'écran avant de taper le code et ↵, puis ne bougez plus jusqu'à « Lu et enregistré ».", 'Live: aim at the screen before typing the code and ↵, then hold still until “Read and saved”.')}</p>
     <div class="tr"><div><label>${B('Code', 'Code')}</label><select id="ck-code">${opts}</select></div><div><label>${B('Valeur affichée', 'Value shown')}</label><input type="number" id="ck-v" inputmode="decimal" step="0.01" min="0"></div></div>
@@ -2659,7 +2662,7 @@ function ckInit(){
     codeEnregistrer($('ck-code').value, v); $('ck-v').value = ''; rendre();
   };
   $('ck-cam').onclick = () => camDemarrer('codes');
-  $('ck-film').onchange = e => { const fi = e.target.files[0]; e.target.value = ''; camFichier(fi, 'codes'); };
+  $('ck-film').onchange = $('ck-choix').onchange = e => { const fi = e.target.files[0]; e.target.value = ''; camFichier(fi, 'codes'); };
   $('ck-hadd').onclick = () => {
     const d = $('ck-hd').value, h = $('ck-hh').value;
     if (!d || !h) return alert(B("Saisissez la date et l'heure affichées par le boîtier.", 'Enter the date and time shown on the keypad.'));
@@ -3072,7 +3075,17 @@ function camEtat(t){ $('cam-etat').textContent = t; }
 function camArreter(){
   clearTimeout(CAM.minuterie); CAM.minuterie = null; clearTimeout(CAM.garde);
   if (CAM.flux) CAM.flux.getTracks().forEach(t => t.stop());
-  CAM.flux = null; $('cam-v').srcObject = null;
+  CAM.flux = null; CAM.film = 0; $('cam').classList.remove('film');
+  const v = $('cam-v'); v.srcObject = null;
+  if (v.getAttribute('src')) { try { v.pause(); } catch(e) {} v.removeAttribute('src'); try { v.load(); } catch(e) {} }
+}
+/* Ce que le lecteur voit en ce moment, dit en clair (au lieu d'un « recherche… » muet). */
+function camVoit(){
+  const n = window.LecteurCIU.lire.niveau || 0;
+  return n >= 3 ? B("Écran du boîtier lu ✓ — j'attends la valeur (pas « 0.00 » ni un code en cours de saisie)…", 'Keypad screen read ✓ — waiting for the value (not “0.00” or a code being typed)…')
+       : n === 2 ? B("Écran vu ✓, chiffres vus ✓ — l'étiquette en haut à gauche n'est pas encore nette : ne bougez plus.", 'Screen seen ✓, digits seen ✓ — the label at the top left is not sharp yet: hold still.')
+       : n === 1 ? B("Écran du boîtier vu ✓ — chiffres pas encore nets : tenez le téléphone immobile, bien en face, sans reflet.", 'Keypad screen seen ✓ — digits not sharp yet: hold the phone still, straight on, without glare.')
+       : B("Je ne vois pas l'écran du boîtier. Placez-le en entier dans le cadre, à 15–25 cm, écran allumé.", 'I cannot see the keypad screen. Put all of it inside the frame, 15–25 cm away, with the screen lit.');
 }
 function camFermer(){ camArreter(); $('cam').hidden = true; $('cam-go').hidden = false; $('ck-cam').hidden = false; }
 function camImage(source, w, h){
@@ -3098,7 +3111,7 @@ function camBilan(fini){
       return true;
     }
     camEtat(lus.length ? B('Lu et enregistré : ', 'Read and saved: ') + lus.join(' · ') + B(' — tapez un autre code puis ↵, ou touchez « Arrêter ».', ' — type another code then ↵, or tap “Stop”.')
-                       : B("Visez l'écran, puis tapez un code et ↵ sur le boîtier (006, 813, 814, 815, 816, 817, 819, 820, 870…) sans bouger le téléphone : la valeur ne reste affichée que 3 à 4 secondes.", 'Aim at the screen, then type a code and ↵ on the keypad (006, 813, 814, 815, 816, 817, 819, 820, 870…) without moving the phone: the value only stays on screen for 3 to 4 seconds.'));
+                       : camVoit() + B(' Tapez un code puis ↵ sur le boîtier (006, 813, 814, 819, 820, 870…).', ' Type a code then ↵ on the keypad (006, 813, 814, 819, 820, 870…).'));
     return false;
   }
   const morceaux = [];
@@ -3111,7 +3124,7 @@ function camBilan(fini){
               'Could not read. Type 801 ↵ to light the screen again, avoid glare and move closer, then try again. You can also type the value by hand.'));
     return false;
   }
-  camEtat(morceaux.length ? B('Lu : ', 'Read: ') + morceaux.join(' · ') + B(' — continuez…', ' — keep going…') : B('Recherche de l\'écran du boîtier…', 'Looking for the keypad screen…'));
+  camEtat(morceaux.length ? B('Lu : ', 'Read: ') + morceaux.join(' · ') + B(' — continuez…', ' — keep going…') : camVoit());
   return false;
 }
 function camRemplir(r){
@@ -3154,7 +3167,7 @@ async function camDemarrer(mode){
   CAM.mode = mode; CAM.vus = {}; $('ck-etat').textContent = '';
   (mode === 'codes' ? $('ck-cam') : $('cam-go')).after($('cam'));   // la vue caméra se place sous le bouton touché
   $('cam').hidden = false; $('cam-go').hidden = mode === 'releve'; $('ck-cam').hidden = mode === 'codes';
-  CAM.acc = window.LecteurCIU.Accumulateur(3); CAM.fin = Date.now() + (mode === 'codes' ? 120000 : 30000);
+  CAM.acc = window.LecteurCIU.Accumulateur(3); CAM.fin = Date.now() + (mode === 'codes' ? 240000 : 40000);
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camEtat(B('Caméra indisponible ici : choisissez plutôt une vidéo ou une photo du boîtier.', 'Camera unavailable here: choose a video or photo of the keypad instead.')); return; }
   try {
     // iPhone : la session audio « lecture » (sirène en mode silencieux) empêche la caméra de donner des images : on la neutralise pendant la lecture
@@ -3175,7 +3188,24 @@ async function camDemarrer(mode){
 $('cam-go').onclick = () => camDemarrer('releve');
 $('cam-stop').onclick = camFermer;
 $('cam-f').onchange = e => { const fi = e.target.files[0]; e.target.value = ''; camFichier(fi); };
-/* Vidéo filmée avec l'appareil photo (ou photo) : lue image par image, rien n'est manqué même si la valeur ne reste que 2 s. */
+/* Film tourné avec l'appareil photo (ou photo) : le film est rejoué à l'écran, en accéléré, et chaque image affichée est lue.
+   (Sur iPhone, un film qui n'est ni affiché ni en lecture ne donne pas ses images : l'ancienne méthode, image par image
+   sur une vidéo cachée, restait bloquée sur « Ouverture de la vidéo… ».) */
+const camPause = ms => new Promise(ok => setTimeout(ok, ms));
+function camAttendre(v, evts, ms){
+  return new Promise((ok, ko) => {
+    const fin = setTimeout(() => ok(false), ms);
+    evts.forEach(e => v.addEventListener(e, () => { clearTimeout(fin); ok(true); }, {once:true}));
+    v.addEventListener('error', () => { clearTimeout(fin); ko(new Error('video')); }, {once:true});
+  });
+}
+// prochaine image affichée (iPhone 15.4+, Chrome) ; sinon un court délai
+function camProchaine(v){
+  return new Promise(ok => {
+    const fin = setTimeout(ok, 250);
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => { clearTimeout(fin); ok(); });
+  });
+}
 async function camFichier(fichier, mode){
   if (!fichier) return;
   if (!window.LecteurCIU) return alert(B('Le lecteur n\'est pas chargé : rechargez la page avec une connexion.', 'The reader is not loaded: reload the page while online.'));
@@ -3183,34 +3213,76 @@ async function camFichier(fichier, mode){
   if (mode) {
     CAM.mode = mode; CAM.vus = {}; $('ck-etat').textContent = '';
     (mode === 'codes' ? $('ck-cam') : $('cam-go')).after($('cam'));
-    $('cam').hidden = false;
-    camEtat(B('Ouverture de la vidéo…', 'Opening the video…'));
+    $('cam-go').hidden = mode === 'releve'; $('ck-cam').hidden = mode === 'codes';
   }
-  const url = URL.createObjectURL(fichier);
+  $('cam').hidden = false;
+  const url = URL.createObjectURL(fichier), image = (fichier.type || '').startsWith('image/') || /\.(jpe?g|png|heic|webp)$/i.test(fichier.name || '');
+  const jeton = CAM.film = Date.now();           // « Arrêter » ou un autre fichier annule cette analyse
+  const actif = () => CAM.film === jeton;
   try {
-    if (fichier.type.startsWith('image/')) {
+    if (image) {
+      camEtat(B('Lecture de la photo…', 'Reading the photo…'));
       CAM.acc = window.LecteurCIU.Accumulateur(1);
       const im = new Image(); im.src = url; await im.decode();
       CAM.acc.ajouter(camImage(im, im.naturalWidth, im.naturalHeight));
-      camBilan(true);
-    } else {
-      CAM.acc = window.LecteurCIU.Accumulateur(3);
-      const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = url;
-      await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = ko; });
-      // iPhone : une vidéo jamais lancée ne donne pas ses images ; on la lance puis l'arrête aussitôt
-      try { await v.play(); v.pause(); } catch(e2) {}
-      const duree = Math.min(isFinite(v.duration) ? v.duration : 240, CAM.mode === 'codes' ? 300 : 60);
-      for (let t = 0.05; t < duree; t += 0.2) {
-        await new Promise(ok => { const fin = setTimeout(ok, 1500); v.onseeked = () => { clearTimeout(fin); ok(); }; v.currentTime = t; });
-        CAM.acc.ajouter(camImage(v, v.videoWidth, v.videoHeight));
-        camEtat(B(`Analyse de la vidéo… ${Math.round(100 * t / duree)} %`, `Reading the video… ${Math.round(100 * t / duree)} %`));
-        if (CAM.mode === 'releve' && CAM.acc.resultat().credit != null && CAM.acc.resultat().total != null) break;
-      }
-      camBilan(true);
+      if (!camBilan(true) && CAM.mode !== 'codes') camEtat(B('Photo : ', 'Photo: ') + camVoit());
+      return;
     }
+    $('cam').classList.add('film');   // le film est montré en entier, sans le cadre de visée
+    camEtat(B('Ouverture du film…', 'Opening the film…'));
+    CAM.acc = window.LecteurCIU.Accumulateur(CAM.mode === 'codes' ? 2 : 3);
+    const v = $('cam-v');
+    v.muted = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'auto'; v.loop = false;
+    v.src = url; v.load();
+    await camAttendre(v, ['loadedmetadata', 'loadeddata', 'canplay'], 10000);
+    if (!actif()) return;
+    const duree = () => isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+    const max = CAM.mode === 'codes' ? 420 : 120;   // secondes de film analysées au plus
+    let images = 0, lues = 0, fini = false;
+    const dire = t => {
+      const r = CAM.acc.resultat(), d = Math.min(duree() || t || 1, max);
+      const deja = CAM.mode === 'codes' ? Object.keys(r.codes).join(', ') : [r.credit != null && B('crédit', 'credit'), r.total != null && 'total'].filter(Boolean).join(', ');
+      camEtat(B(`Lecture du film… ${Math.min(100, Math.round(100 * t / d))} %`, `Reading the film… ${Math.min(100, Math.round(100 * t / d))} %`) + (deja ? B(' — déjà lu : ', ' — read so far: ') + deja : images > 5 && !lues ? ' — ' + camVoit() : ''));
+    };
+    const une = () => {
+      if (!(v.videoWidth && v.readyState >= 2)) return;
+      const r = camImage(v, v.videoWidth, v.videoHeight); images++;
+      if (r) { lues++; CAM.acc.ajouter(r); }
+      if (CAM.mode === 'releve') { const x = CAM.acc.resultat(); if (x.credit != null && x.total != null) fini = true; }
+    };
+    // a) le film est rejoué en accéléré
+    let lance = false;
+    try { v.playbackRate = 2; } catch(e) {}
+    try { await v.play(); lance = true; } catch(e) {}
+    let tPrec = -1, bouge = Date.now();
+    while (lance && actif() && !fini) {
+      await camProchaine(v);
+      if (!actif()) return;
+      une(); dire(v.currentTime);
+      if (v.currentTime !== tPrec) { tPrec = v.currentTime; bouge = Date.now(); }
+      if (v.ended || (duree() && v.currentTime >= duree() - 0.05) || v.currentTime > max) break;
+      if (v.paused && !v.ended) { try { await v.play(); } catch(e) { break; } }
+      if (Date.now() - bouge > 4000) break;           // le film n'avance plus : on continue image par image
+    }
+    // b) secours, image par image, à partir de l'endroit atteint (ou du début si la lecture n'a pas démarré)
+    if (actif() && !fini && !v.ended && !(duree() && v.currentTime >= duree() - 0.3)) {
+      try { v.pause(); } catch(e) {}
+      const fin = Math.min(duree() || 240, max);
+      for (let t = Math.max(0.05, v.currentTime); t < fin && actif() && !fini; t += 0.25) {
+        await new Promise(ok => { const g = setTimeout(ok, 1500); v.onseeked = () => { clearTimeout(g); ok(); }; try { v.currentTime = t; } catch(e) { clearTimeout(g); ok(); } });
+        await camPause(30);
+        une(); dire(t);
+      }
+      v.onseeked = null;
+    }
+    if (!actif()) return;
+    if (!images) { camEtat(B("Ce film ne donne aucune image dans l'application. Essayez « Lire en direct avec la caméra », ou prenez une photo de l'écran quand la valeur est affichée.", 'This film gives no picture inside the app. Try “Read live with the camera”, or take a photo of the screen while the value is shown.')); return; }
+    const vu = camVoit();
+    if (!camBilan(true) && !lues && CAM.mode !== 'codes') camEtat(B(`Film lu (${images} images), mais aucune valeur sûre. `, `Film read (${images} frames), but no reliable value. `) + vu);
+    else if (CAM.mode === 'codes' && !Object.keys(CAM.vus).length) $('ck-etat').textContent = B(`Film lu (${images} images), aucun code sûr. `, `Film read (${images} frames), no reliable code. `) + vu + B(' Filmez de plus près, bien en face, et laissez chaque valeur 2 secondes à l\'écran.', ' Film closer, straight on, and leave each value on screen for 2 seconds.');
   } catch (err) {
-    camEtat(B('Ce fichier n\'a pas pu être lu.', 'This file could not be read.'));
-  } finally { URL.revokeObjectURL(url); }
+    if (actif()) camEtat(B('Ce fichier n\'a pas pu être lu.', 'This file could not be read.'));
+  } finally { if (actif() || image) { if (!image) { const v = $('cam-v'); if (v.getAttribute('src')) { try { v.pause(); } catch(e) {} v.removeAttribute('src'); try { v.load(); } catch(e) {} } } CAM.film = 0; $('cam').classList.remove('film'); } URL.revokeObjectURL(url); }
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-del]');
@@ -3252,7 +3324,7 @@ $('g-file').onchange = async e => {
 $('g-clr').onclick = () => { if (confirm(B(`Effacer les recharges et les relevés du compteur « ${S.nom} » ? Cette action est définitive.`, `Erase the top-ups and readings of the meter “${S.nom}”? This cannot be undone.`))) { S.recharges = []; S.releves = []; sauver(); rendre(); } };
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '34 — ' + B('8 déc. 2026', '8 Dec 2026');
+const VERSION = '35 — ' + B('8 déc. 2026', '8 Dec 2026');
 $('version').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout(); autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h

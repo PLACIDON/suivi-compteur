@@ -1,298 +1,280 @@
 /* Lecteur de l'écran du boîtier de recharge (CIU ENEO / SOCADEL).
    Tout se passe dans le téléphone : aucune image n'est envoyée.
-   Entrée : une image (ImageData : width, height, data RGBA) où l'écran du boîtier est allumé (après 801 ↵).
-   Sortie : { texte:'54.46', valeur:54.46, code:'credit'|'total'|'c813'|…|'?' } ou null si rien de lisible.
-   Le boîtier alterne deux affichages : C.50.0 (crédit restant, kWh) et 15.8.0 (total consommé, kWh).
-   Après un autre code (006, 813, 814, 819, 820 à 825, 870 à 872), l'étiquette en haut à gauche est ce code.
-   Tant que le compteur n'a pas répondu, le boîtier affiche « 0.00 » : ces valeurs d'attente sont ignorées. */
+   Entrée : une image (ImageData : width, height, data RGBA) où l'écran du boîtier est allumé.
+   Sortie : { texte:'54.46', valeur:54.46, code:'credit'|'total'|'c813'|… } ou null si rien de sûr.
+   Méthode (version 2) :
+   1. trouver l'écran (zone bleutée ou grise entourée du boîtier blanc) et ses quatre coins ;
+   2. le redresser en un rectangle, même si le téléphone est penché ou couché ;
+   3. poser la grille des 8 grands chiffres et des 4 petits chiffres de l'étiquette : sur un écran à cristaux
+      liquides, chaque segment est toujours à la même place ; on regarde s'il est sombre (allumé) ou clair ;
+   4. ne rien retenir sans étiquette lue (C.50.0, 15.8.0, 813…), ni si un seul segment est douteux.
+   Le boîtier alterne C.50.0 (crédit restant) et 15.8.0 (total consommé) ; « 0.00 » et les tirets sont l'attente. */
 (function (racine) {
   'use strict';
 
-  /* 1. Trouver l'écran : la plus grande zone claire et bleutée (l'écran rétroéclairé). */
-  function trouverEcran(img) {
-    // d'abord un bleu net ; sous un éclairage chaud (ampoule jaune), l'écran paraît gris-bleu : seuil plus souple
-    return chercherEcran(img, (r, g, b) => b > 135 && g > 115 && b - r > 12)
-        || chercherEcran(img, (r, g, b) => b > 85 && g > 80 && b - r > 6 && b >= g - 4, true);
-  }
-  function chercherEcran(img, bleu, rogner) {
+  /* 1. Trouver l'écran : zones de la bonne couleur, de forme allongée ; on garde leurs quatre coins. */
+  function masque(img, bleu) {
     const W = img.width, H = img.height, d = img.data;
     const pas = Math.max(1, Math.round(Math.max(W, H) / 320));
-    const w = Math.floor(W / pas), h = Math.floor(H / pas);
-    const m = new Uint8Array(w * h);
+    const w = Math.floor(W / pas), h = Math.floor(H / pas), m = new Uint8Array(w * h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = ((y * pas) * W + x * pas) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
-      m[y * w + x] = bleu(r, g, b) ? 1 : 0;
+      const i = ((y * pas) * W + x * pas) * 4;
+      m[y * w + x] = bleu(d[i], d[i + 1], d[i + 2]) ? 1 : 0;
     }
-    const vu = new Int32Array(w * h).fill(-1), pile = [];
-    let meilleur = null;
+    return { m, w, h, pas };
+  }
+  function composante(M) {
+    const { m, w, h, pas } = M, vu = new Uint8Array(w * h), pile = [];
+    const tous = [];
     for (let s = 0; s < w * h; s++) {
-      if (!m[s] || vu[s] >= 0) continue;
+      if (!m[s] || vu[s]) continue;
       let n = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
-      pile.push(s); vu[s] = s;
+      // coins : extrêmes de x+y et x−y
+      let a = 1e9, b = -1e9, c = -1e9, e = 1e9, pa, pb, pc, pe;
+      pile.push(s); vu[s] = 1;
       while (pile.length) {
         const p = pile.pop(), x = p % w, y = (p / w) | 0; n++;
         if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        const v = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1];
-        for (const q of v) if (q >= 0 && m[q] && vu[q] < 0) { vu[q] = s; pile.push(q); }
+        if (x + y < a) { a = x + y; pa = [x, y]; } if (x + y > b) { b = x + y; pb = [x, y]; }
+        if (x - y > c) { c = x - y; pc = [x, y]; } if (x - y < e) { e = x - y; pe = [x, y]; }
+        if (x > 0 && m[p - 1] && !vu[p - 1]) { vu[p - 1] = 1; pile.push(p - 1); }
+        if (x < w - 1 && m[p + 1] && !vu[p + 1]) { vu[p + 1] = 1; pile.push(p + 1); }
+        if (y > 0 && m[p - w] && !vu[p - w]) { vu[p - w] = 1; pile.push(p - w); }
+        if (y < h - 1 && m[p + w] && !vu[p + w]) { vu[p + w] = 1; pile.push(p + w); }
       }
-      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, ratio = bw / bh;
-      if (n < 150 || ratio < 1.3 || ratio > 4.5 || n / (bw * bh) < 0.45) continue;
-      if (!meilleur || n > meilleur.n) meilleur = { n, x0, y0, x1, y1, s };
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, r = Math.max(bw, bh) / Math.min(bw, bh);
+      if (n < 150 || r < 1.3 || r > 4.5 || n / (bw * bh) < 0.4) continue;
+      tous.push({ n, couche: bw < bh, bord: x0 <= 0 || y0 <= 0 || x1 >= w - 1 || y1 >= h - 1,
+        tl: [pa[0] * pas, pa[1] * pas], tr: [(pc[0] + 1) * pas, pc[1] * pas], br: [(pb[0] + 1) * pas, (pb[1] + 1) * pas], bl: [pe[0] * pas, (pe[1] + 1) * pas] });
     }
-    if (!meilleur) return null;
-    if (rogner) {
-      // seuil souple : la zone déborde sur le cadre gris de l'écran ; on retire les bords peu remplis
-      const M = meilleur, lig = y => { let n = 0; for (let x = M.x0; x <= M.x1; x++) n += vu[y * w + x] === M.s; return n / (M.x1 - M.x0 + 1); };
-      const col = x => { let n = 0; for (let y = M.y0; y <= M.y1; y++) n += vu[y * w + x] === M.s; return n / (M.y1 - M.y0 + 1); };
-      for (let i = 0; i < 4; i++) {
-        while (M.x1 - M.x0 > 10 && col(M.x0) < 0.35) M.x0++;
-        while (M.x1 - M.x0 > 10 && col(M.x1) < 0.35) M.x1--;
-        while (M.y1 - M.y0 > 6 && lig(M.y0) < 0.35) M.y0++;
-        while (M.y1 - M.y0 > 6 && lig(M.y1) < 0.35) M.y1--;
+    return tous.sort((a, b) => b.n - a.n).slice(0, 2);
+  }
+  function quads(img) {
+    const L = [];
+    // écran allumé (bleu net), sous lumière chaude (gris-bleu), peu éclairé (gris neutre) :
+    for (const f of [(r, g, b) => b > 135 && g > 115 && b - r > 12, (r, g, b) => b > 85 && g > 80 && b - r > 6 && b >= g - 4, (r, g, b) => r - b < 9 && r + g + b > 150 && r + g + b < 700])
+      for (const c of composante(masque(img, f))) if (!L.some(o => Math.abs(o.tl[0] - c.tl[0]) + Math.abs(o.tl[1] - c.tl[1]) + Math.abs(o.br[0] - c.br[0]) + Math.abs(o.br[1] - c.br[1]) < 12)) L.push(c);
+    return L;
+  }
+  /* 2. Redresser l'écran. */
+  // homographie carré unité -> quadrilatère (tl, tr, br, bl)
+  function homographie(q) {
+    const [x0, y0] = q.tl, [x1, y1] = q.tr, [x2, y2] = q.br, [x3, y3] = q.bl;
+    const dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3;
+    const den = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / den, h = (dx1 * sy - sx * dy1) / den;
+    return [x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0, g, h];
+  }
+  // image grise redressée (w × h) ; RGBA si couleur
+  function redresser(img, q, w, h, gris) {
+    const M = homographie(q), W = img.width, H = img.height, d = img.data;
+    const out = gris ? new Float32Array(w * h) : new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = (x + 0.5) / w, v = (y + 0.5) / h, k = M[6] * u + M[7] * v + 1;
+      const X = (M[0] * u + M[1] * v + M[2]) / k, Y = (M[3] * u + M[4] * v + M[5]) / k;
+      const xi = Math.max(0, Math.min(W - 2, X | 0)), yi = Math.max(0, Math.min(H - 2, Y | 0)), fx = Math.max(0, Math.min(1, X - xi)), fy = Math.max(0, Math.min(1, Y - yi));
+      const i = (yi * W + xi) * 4, o = y * w + x;
+      for (let c = 0; c < 3; c++) {
+        const val = (d[i + c] * (1 - fx) + d[i + 4 + c] * fx) * (1 - fy) + (d[i + W * 4 + c] * (1 - fx) + d[i + W * 4 + 4 + c] * fx) * fy;
+        if (gris) out[o] += val * (c === 0 ? 0.3 : c === 1 ? 0.55 : 0.15); else out[o * 4 + c] = val;
       }
-      M.x0++; M.x1 -= 2; M.y0++; M.y1--;   // une case de plus vers l'intérieur : le bord exact est souvent flou
+      if (!gris) out[o * 4 + 3] = 255;
     }
-    return { x0: meilleur.x0 * pas, y0: meilleur.y0 * pas, x1: Math.min(W - 1, (meilleur.x1 + 1) * pas), y1: Math.min(H - 1, (meilleur.y1 + 1) * pas) };
+    return gris ? out : { width: w, height: h, data: out };
+  }
+  function tourner(q, sens) { // l'écran est couché : on renomme les coins
+    return sens > 0 ? { tl: q.bl, tr: q.tl, br: q.tr, bl: q.br } : { tl: q.tr, tr: q.br, br: q.bl, bl: q.tl };
+  }
+  /* 3. Lecture de l'écran redressé.
+     Les chiffres d'un écran à cristaux liquides sont gravés dans la vitre : ils sont toujours à la même place.
+     On repère la rangée des grands chiffres, on pose la grille des 8 cases dessus, et on regarde, segment par
+     segment, s'il est allumé (sombre) ou éteint. Toutes les mesures sont en hauteurs de grand chiffre. */
+  const P = {
+    pas: 0.675, larg: 0.5, trait: 0.11, pente: 0.10,          // grands chiffres
+    eH: 0.45, eBas: -0.18, eX: -5.22, ePas: 0.338, eLarg: 0.24, // étiquette (4 petites cases en haut à gauche)
+    on: 0.5, off: 0.32
+  };
+  const CW = 440, CH = 200;
+  const MOTIFS = { // a b c d e f g
+    '1111110': '0', '0110000': '1', '1101101': '2', '1111001': '3', '0110011': '4', '1011011': '5', '1011111': '6',
+    '1110000': '7', '1111111': '8', '1111011': '9', '1110010': '7', '1110011': '9', '0011111': '6',
+    '1001110': 'C', '0000001': '-', '0000000': ' '
+  };
+
+  function integrale(g, w, h) {
+    const I = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += g[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; } }
+    return I;
+  }
+  // moyenne sur le pavé centré (cx, cy), demi-largeur hw, demi-hauteur hh (au moins un pixel)
+  function pave(I, w, h, cx, cy, hw, hh) {
+    let x0 = Math.round(cx - hw), x1 = Math.round(cx + hw) + 1, y0 = Math.round(cy - hh), y1 = Math.round(cy + hh) + 1;
+    if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > w) x1 = w; if (y1 > h) y1 = h;
+    if (x1 <= x0 || y1 <= y0) return -1;
+    return (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0));
   }
 
-  /* 2. Encre : pixels nettement plus sombres que leur voisinage (seuil local, résiste aux reflets). */
-  function encre(img, z) {
-    const W = img.width, d = img.data, w = z.x1 - z.x0 + 1, h = z.y1 - z.y0 + 1;
-    const gris = new Float32Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = ((z.y0 + y) * W + z.x0 + x) * 4;
-      gris[y * w + x] = 0.3 * d[i] + 0.55 * d[i + 1] + 0.15 * d[i + 2];
+  // noirceur des 7 segments d'une case : (xr, yb) = coin bas droit, H = hauteur, L = largeur ; null si la case sort de l'image
+  function segments(I, w, h, xr, yb, H, L, pente) {
+    const t = P.trait * H, yT = yb - H, sh = y => pente * H * (1 - y);
+    if (xr - L < 1 || xr + sh(0) > w - 1 || yT < 0 || yb > h) return null;
+    const xc = xr - L / 2, xl = xr - L + t / 2, xd = xr - t / 2;
+    const m = (cx, y, hw, hh) => pave(I, w, h, cx + sh(y), yT + y * H, hw, hh);
+    const t1 = pave(I, w, h, xc + sh(0.27), yT + 0.27 * H, L * 0.1, H * 0.05), t2 = pave(I, w, h, xc + sh(0.73), yT + 0.73 * H, L * 0.1, H * 0.05);
+    const fond = Math.max(t1, t2), eh = P.trait / 2, hh = t * 0.22, hv = H * 0.08, hw = L * 0.15;
+    return { fond, d: [
+      fond - m(xc, eh, hw, hh), fond - m(xd, 0.27, hh, hv), fond - m(xd, 0.73, hh, hv), fond - m(xc, 1 - eh, hw, hh),
+      fond - m(xl, 0.73, hh, hv), fond - m(xl, 0.27, hh, hv), fond - m(xc, 0.5, hw, hh)] };
+  }
+
+  // lit n cases, de gauche à droite ; x(k) = bord droit de la case k. Renvoie { txt, marge } ou null (un segment douteux ou un motif inconnu)
+  function cases(I, w, h, xs, yb, H, L, pente) {
+    const S = xs.map(x => segments(I, w, h, x, yb, H, L, pente));
+    let C = 0, fond = 0, n = 0;
+    for (const s of S) if (s) { for (const v of s.d) if (v > C) C = v; fond += s.fond; n++; }
+    if (!n || C < 0.07 * fond / n || C < 6) return null;      // pas assez de contraste : rien d'écrit ici
+    let txt = '', marge = 9;
+    const seuil = (P.on + P.off) / 2 * C;
+    for (const s of S) {
+      if (!s) { txt += ' '; continue; }
+      let bits = '';
+      for (const v of s.d) {
+        if (v > P.on * C) bits += '1'; else if (v < P.off * C) bits += '0'; else return null;
+        const mg = Math.abs(v - seuil) / C; if (mg < marge) marge = mg;
+      }
+      // une case vide doit être vraiment vide : un chiffre en train d'apparaître ou de s'effacer (pâle) fait rejeter l'image
+      if (bits === '0000000' && Math.max(...s.d) > 0.2 * C) return null;
+      const ch = MOTIFS[bits];
+      if (ch == null) return null;
+      txt += ch;
     }
-    const I = new Float64Array((w + 1) * (h + 1));
-    for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += gris[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; } }
-    const r = Math.max(6, Math.round(h / 5)), noir = new Uint8Array(w * h);
-    const marge = Math.round(Math.min(w, h) * 0.025);
-    for (let y = marge; y < h - marge; y++) for (let x = marge; x < w - marge; x++) {
+    return { txt, marge };
+  }
+
+  const ETIQ = /^(C500|1580|801 |003[0-9 ]|006 |8[0-7][0-9] )$/;
+  function lireRedresse(G, w, h, dbg) {
+    const I = integrale(G, w, h);
+    // encre : nettement plus sombre que le voisinage
+    const r = Math.round(h / 5), noir = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const xa = Math.max(0, x - r), xb = Math.min(w, x + r + 1), ya = Math.max(0, y - r), yb = Math.min(h, y + r + 1);
       const moy = (I[yb * (w + 1) + xb] - I[ya * (w + 1) + xb] - I[yb * (w + 1) + xa] + I[ya * (w + 1) + xa]) / ((xb - xa) * (yb - ya));
-      noir[y * w + x] = gris[y * w + x] < moy * 0.86 ? 1 : 0;
+      if (G[y * w + x] < moy * 0.86) noir[y * w + x] = 1;
     }
-    return { w, h, noir };
-  }
-
-  /* 3. Bandes de texte : groupes de lignes contenant de l'encre. */
-  function bandes(e) {
-    const { w, h, noir } = e, res = [];
-    let debut = -1, vide = 0;
+    // le cadre sombre de l'écran n'est pas de l'encre : on retire ce qui touche le bord
+    const pile = [];
+    const semer = p => { if (noir[p] === 1) { noir[p] = 2; pile.push(p); } };
+    for (let x = 0; x < w; x++) { semer(x); semer((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { semer(y * w); semer(y * w + w - 1); }
+    while (pile.length) {
+      const p = pile.pop(), x = p % w;
+      if (x > 0) semer(p - 1); if (x < w - 1) semer(p + 1); if (p >= w) semer(p - w); if (p < w * (h - 1)) semer(p + w);
+    }
+    // la rangée des grands chiffres : la plus haute bande de lignes encrées
+    let best = null, debut = -1, vide = 0;
     for (let y = 0; y <= h; y++) {
       let n = 0;
-      if (y < h) for (let x = 0; x < w; x++) n += noir[y * w + x];
-      const plein = n > w * 0.012;
-      if (plein) { if (debut < 0) debut = y; vide = 0; }
-      else if (debut >= 0 && ++vide > Math.max(2, h * 0.02)) { res.push({ y0: debut, y1: y - vide }); debut = -1; vide = 0; }
+      if (y < h) for (let x = 0; x < w; x++) if (noir[y * w + x] === 1) n++;
+      if (n > w * 0.012) { if (debut < 0) debut = y; vide = 0; }
+      else if (debut >= 0 && ++vide > 2) { const b = { y0: debut, y1: y - vide }; if (!best || b.y1 - b.y0 > best.y1 - best.y0) best = b; debut = -1; vide = 0; }
     }
-    return res.filter(b => b.y1 - b.y0 >= 4);
-  }
-
-  /* 4. Redresser l'italique : on cherche l'inclinaison qui sépare le mieux les chiffres en colonnes. */
-  function colonnes(e, b, k, yFin) {
-    const { w, noir } = e, yc = (b.y0 + b.y1) / 2, col = new Int32Array(w + 40);
-    for (let y = b.y0; y <= (yFin == null ? b.y1 : yFin); y++) {
-      const dx = Math.round(k * (y - yc));
-      for (let x = 0; x < w; x++) if (noir[y * w + x]) { const X = x + dx + 20; if (X >= 0 && X < col.length) col[X]++; }
-    }
-    return col;
-  }
-  function inclinaison(e, b) {
-    let best = 0, score = -1;
-    for (let k = -0.35; k <= 0.351; k += 0.025) {
-      const c = colonnes(e, b, k); let s = 0;
-      for (const v of c) s += v * v;
-      if (s > score) { score = s; best = k; }
-    }
-    return best;
-  }
-
-  /* 5. Découper une bande en caractères (groupes de colonnes), puis lire chacun en 7 segments. */
-  const MOTIFS = { // a b c d e f g
-    '0': '1111110', '1': '0110000', '2': '1101101', '3': '1111001', '4': '0110011', '5': '1011011',
-    '6': '1011111', '7': '1110000', '8': '1111111', '9': '1111011', 'C': '1001110'
-  };
-  const MOTIFS_7 = { '7': '1110010', '9': '1110011', '6': '0011111' }; // variantes courantes
-
-  function caracteres(e, b) {
-    const k = inclinaison(e, b), { w, noir } = e, yc = (b.y0 + b.y1) / 2, H = b.y1 - b.y0 + 1;
-    // les colonnes sont comptées sans le bas de la bande : la virgule, posée en bas entre deux chiffres, ne les colle plus
-    const col = colonnes(e, b, k, b.y0 + Math.floor(H * 0.78)), groupes = [];
-    let debut = -1;
-    for (let X = 0; X <= col.length; X++) {
-      const plein = X < col.length && col[X] > 0;
-      if (plein && debut < 0) debut = X;
-      if (!plein && debut >= 0) { groupes.push({ X0: debut, X1: X - 1 }); debut = -1; }
-    }
-    // fusionner les trous minuscules (segments mal joints)
-    const g2 = [];
-    for (const g of groupes) {
-      const p = g2[g2.length - 1];
-      if (p && g.X0 - p.X1 <= Math.max(1, H * 0.04)) p.X1 = g.X1; else g2.push({ ...g });
-    }
-    // la virgule : de l'encre dans le bas d'un intervalle entre deux caractères
-    const bas = colonnes(e, { y0: b.y0 + Math.floor(H * 0.78), y1: b.y1 }, k);
-    const avecVirgules = [];
-    g2.forEach((g, i) => {
-      avecVirgules.push(g);
-      const s = g2[i + 1];
-      if (!s) return;
-      let n = 0; for (let X = g.X1 + 1; X < s.X0; X++) n += bas[X];
-      if (n >= 2) avecVirgules.push({ X0: g.X1 + 1, X1: s.X0 - 1, virgule: true });
-    });
-    return avecVirgules.map(g => {
-      if (g.virgule) return { virgule: true, X0: g.X0, X1: g.X1 };
-      // image redressée du caractère
-      const cw = g.X1 - g.X0 + 1, px = new Uint8Array(cw * H);
-      let ya = H, yb = -1;
-      for (let y = b.y0; y <= b.y1; y++) {
-        const dx = Math.round(k * (y - yc));
-        for (let X = g.X0; X <= g.X1; X++) {
-          const x = X - dx - 20;
-          if (x >= 0 && x < w && noir[y * w + x]) { px[(y - b.y0) * cw + X - g.X0] = 1; if (y - b.y0 < ya) ya = y - b.y0; if (y - b.y0 > yb) yb = y - b.y0; }
-        }
+    if (!best) return dbg ? 'bande' : null;
+    const H0 = best.y1 - best.y0 + 1;
+    if (H0 < h * 0.2 || H0 > h * 0.6) return dbg ? 'hauteur' : null;
+    // bord droit du dernier chiffre
+    let xr0 = -1;
+    for (let x = w - 1; x >= 0 && xr0 < 0; x--) { let n = 0; for (let y = best.y0; y <= best.y1; y++) if (noir[y * w + x] === 1) n++; if (n >= H0 * 0.12) xr0 = x + 1; }
+    if (xr0 < 0) return dbg ? 'droite' : null;
+    // bord gauche du premier chiffre : toute l'encre doit être expliquée par les chiffres lus
+    // (sinon un chiffre de gauche, tombé entre deux cases, serait oublié : 82 lu « 2 »)
+    let xg0 = -1;
+    for (let x = 0; x < xr0 && xg0 < 0; x++) { let n = 0; for (let y = best.y0; y <= best.y1; y++) if (noir[y * w + x] === 1) n++; if (n >= H0 * 0.25) xg0 = x; }
+    // ajustement fin de la grille : on garde la position où tous les segments sont les plus nets.
+    // sx : l'image redressée peut être un peu étirée en largeur (le contour de l'écran n'est jamais trouvé au pixel près)
+    let g = null;
+    for (const s of [1, 0.96, 1.04]) for (let sx = 0.88; sx <= 1.161; sx += 0.035) {
+      const H = H0 * s, Hx = H * sx, L = P.larg * Hx;
+      for (let dy = -0.04; dy <= 0.041; dy += 0.02) for (let dx = -0.16; dx <= 0.061; dx += 0.02) {
+        const xr = xr0 + dx * H, yb = best.y1 + 1 + dy * H + (H - H0) / 2;
+        const xs = []; for (let k = 7; k >= 0; k--) xs.push(xr - k * P.pas * Hx);
+        const c = cases(I, w, h, xs, yb, H, L, P.pente * sx);
+        if (!c || c.txt[7] === ' ' || (g && c.marge <= g.marge)) continue;
+        const i0 = c.txt.search(/[^ ]/), gauche = xs[i0] - L;
+        if (xg0 < gauche - 0.1 * H || xg0 > gauche + L + 0.2 * H) continue;
+        g = { ...c, xr, yb, H, sx };
       }
-      return { X0: g.X0, X1: g.X1, w: cw, px, ya, yb, H };
-    });
-  }
-
-  function remplissage(c, xa, xb, ya, yb) {
-    const h = c.yb - c.ya + 1;
-    const X0 = Math.floor(xa * c.w), X1 = Math.max(X0, Math.ceil(xb * c.w) - 1), Y0 = c.ya + Math.floor(ya * h), Y1 = Math.max(Y0, c.ya + Math.ceil(yb * h) - 1);
-    let n = 0, t = 0;
-    for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { t++; n += c.px[y * c.w + x]; }
-    return t ? n / t : 0;
-  }
-
-  function lireCaractere(c, hRef) {
-    if (c.virgule) return '.';
-    const h = c.yb - c.ya + 1;
-    if (c.yb < 0) return null;
-    if (h < hRef * 0.35) return c.ya > hRef * 0.55 ? '.' : null;      // petit pavé en bas : la virgule
-    if (c.w < h * 0.3) return '1';                                     // un trait vertical seul
-    const z = {
-      a: remplissage(c, 0.3, 0.7, 0, 0.16), d: remplissage(c, 0.3, 0.7, 0.84, 1), g: remplissage(c, 0.3, 0.7, 0.42, 0.58),
-      f: remplissage(c, 0, 0.3, 0.16, 0.42), b: remplissage(c, 0.7, 1, 0.16, 0.42), e: remplissage(c, 0, 0.3, 0.58, 0.84), c: remplissage(c, 0.7, 1, 0.58, 0.84)
-    };
-    const max = Math.max(...Object.values(z));
-    if (max < 0.15) return '?';
-    const bits = c.bits = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(s => z[s] > max * 0.45 ? '1' : '0').join('');
-    let meilleur = null, dist = 9;
-    for (const [ch, m] of [...Object.entries(MOTIFS), ...Object.entries(MOTIFS_7)]) {
-      let n = 0; for (let i = 0; i < 7; i++) if (m[i] !== bits[i]) n++;
-      if (n < dist) { dist = n; meilleur = ch; }
     }
-    return dist === 0 ? meilleur : '?';                                // caractère de la taille d'un chiffre mais illisible
-  }
-
-  function lireBande(e, b) {
-    const H = b.y1 - b.y0 + 1;
-    return caracteres(e, b).map(c => lireCaractere(c, H));
+    if (!g) return dbg ? 'grille' : null;
+    // l'étiquette, à place fixe par rapport aux grands chiffres
+    let e = null;
+    for (const s of [1, 0.93, 1.07]) for (let k = 0.88; k <= 1.121; k += 0.02) {
+      const sx = g.sx * k, He = P.eH * g.H * s, Hx = g.H * sx, Le = P.eLarg * Hx;
+      for (let dy = -0.1; dy <= 0.101; dy += 0.025) for (let dx = -0.12; dx <= 0.121; dx += 0.02) {
+        const yb = g.yb - g.H + (P.eBas + dy) * g.H;
+        const xs = [0, 1, 2, 3].map(j => g.xr + (P.eX + dx + j * P.ePas) * Hx);
+        const c = cases(I, w, h, xs, yb, He, Le, P.pente * sx);
+        if (c && ETIQ.test(c.txt) && (!e || c.marge > e.marge)) e = { ...c, dx, dy, s, sx };
+      }
+    }
+    return { grand: g.txt, marge: g.marge, etiq: e ? e.txt.trim() : '', margeE: e ? e.marge : 0, geo: g, geoE: e };
   }
 
   // codes lus en plus du crédit et du total ; 819 (nombre de coupures) s'affiche sans décimales
   const AUTRES = ['006', '802', '803', '813', '814', '815', '816', '817', '819', '820', '821', '822', '823', '824', '825', '869', '870', '871', '872'];
   const ENTIERS = { c819: true };
 
-  /* Image tournée d'un quart de tour (vidéo filmée téléphone couché) : sens 1 = horaire, -1 = antihoraire. */
-  function tourner(img, sens) {
-    const W = img.width, H = img.height, s = img.data, d = new Uint8ClampedArray(s.length);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const nx = sens > 0 ? H - 1 - y : y, ny = sens > 0 ? x : W - 1 - x;
-      const i = (y * W + x) * 4, j = (ny * H + nx) * 4;
-      d[j] = s[i]; d[j + 1] = s[i + 1]; d[j + 2] = s[i + 2]; d[j + 3] = 255;
-    }
-    return { width: H, height: W, data: d };
-  }
-
-  function lire(img) {
-    const r = lireDroit(img);
-    if (r !== false) return r;
-    // pas d'écran à l'endroit : l'image est peut-être couchée
-    for (const sens of [-1, 1]) { const t = lireDroit(tourner(img, sens)); if (t) return t; }
-    return null;
-  }
-
-  function lireDroit(img) {
-    const z = trouverEcran(img);
-    if (!z) return false;
-    // écran collé au bord de l'image : il dépasse sans doute du cadre
-    if (z.x0 <= 1 || z.y0 <= 1 || z.x1 >= img.width - 2 || z.y1 >= img.height - 2) return null;
-    const e = encre(img, z), bs = bandes(e);
-    if (!bs.length) return null;
-    // les grands chiffres : la bande la plus haute
-    let iMain = 0;
-    bs.forEach((b, i) => { if (b.y1 - b.y0 > bs[iMain].y1 - bs[iMain].y0) iMain = i; });
-    const main = bs[iMain], Hm = main.y1 - main.y0 + 1;
-    if (Hm < e.h * 0.2) return null;
-    const cs = caracteres(e, main), lus = cs.map(c => lireCaractere(c, Hm));
-    // les chiffres, lus de droite à gauche ; un caractère illisible fait rejeter l'image (la suivante sera meilleure).
-    // L'écran affiche toujours deux décimales : la virgule est remise avant les deux derniers chiffres.
-    // Un chiffre coupé par le bord de l'image pourrait passer pour un autre (un 7 coupé ressemble à un 1) : image rejetée.
-    const bordD = e.w - Math.round(Math.min(e.w, e.h) * 0.025) - 3;
-    for (let y = main.y0; y <= main.y1; y++) for (let x = bordD; x < e.w; x++) if (e.noir[y * e.w + x]) return null;
-    let xFin = -1;
-    for (let y = main.y0; y <= main.y1; y++) for (let x = xFin + 1; x < e.w; x++) if (e.noir[y * e.w + x]) xFin = x;
-    // sur l'écran entier, les chiffres s'arrêtent loin du bord droit (environ 0,4 hauteur de chiffre) :
-    // s'ils le touchent presque, l'écran est en partie caché ou coupé et le dernier chiffre manque peut-être
-    // et ils ne s'arrêtent pas non plus trop tôt : un vide d'un chiffre à droite veut dire qu'un chiffre n'a pas été vu
-    // (le dernier chiffre du total change souvent, et pâlit pendant qu'il change)
-    const margeD = (e.w - 1 - xFin) / Hm;
-    if (margeD < 0.18 || margeD > 0.7) return null;
-    // l'étiquette : la bande juste au-dessus des grands chiffres
+  function interpreter(L) {
+    if (!L || typeof L === 'string') return null;
+    const g = L.grand.replace(/^ +/, '');
     let code = '?';
-    const dessus = bs.slice(0, iMain).filter(b => (b.y1 - b.y0 + 1) > Hm * 0.25).pop();
-    if (dessus) {
-      // l'étiquette entière doit être lue : « C.50.0 », « 15.8.0 », « 813 »… (une étiquette coupée ne compte pas)
-      const lu = lireBande(e, dessus).filter(ch => ch && ch !== '.').join('');
-      // (la suite, « T1 » et « kWh » en petits caractères, n'est pas regardée)
-      if (lu.startsWith('C500') || lu.startsWith('801')) code = 'credit';   // « 801 » s'affiche juste après la saisie
-      else if (lu.startsWith('1580')) code = 'total';
-      else if (lu.startsWith('003')) return null;                          // saisie d'un code en cours (« 003 » puis le code tapé)
-      else { const a = AUTRES.find(c => lu.startsWith(c)); if (a) code = 'c' + a; }
-    }
-    // 815 (date « 01-12-26 »), 802 (« 05-12-2026 »), 816 et 803 (heure « 00:33:53 ») : chiffres séparés par des tirets ou deux-points ;
-    // les séparateurs, petits, sont lus comme des taches ou des virgules et ne comptent pas.
-    if (code === 'c815' || code === 'c816' || code === 'c802' || code === 'c803') {
-      if (lus.some(ch => ch === '?')) return null;
-      const n = lus.filter(ch => ch && /\d/.test(ch)).join('');
+    const e = L.etiq;
+    if (e === 'C500' || e === '801') code = 'credit';      // « 801 » s'affiche juste après la saisie
+    else if (e === '1580') code = 'total';
+    else if (e.startsWith('003')) return null;             // saisie d'un code en cours
+    else if (e.length === 3 && AUTRES.includes(e)) code = 'c' + e;
+    if (code === '?') return null;                         // sans étiquette lue, on ne retient rien : jamais de valeur devinée
+    if (code === 'c815' || code === 'c802' || code === 'c816' || code === 'c803') {
       const date = code === 'c815' || code === 'c802';
-      // la date s'affiche avec l'année sur 2 chiffres (815 : « 01-12-26 ») ou sur 4 (802 : « 05-12-2026 »)
-      if (!(date ? /^(\d{6}|\d{8})$/ : /^\d{6}$/).test(n)) return null;
-      const a = +n.slice(0, 2), b = +n.slice(2, 4), c = +n.slice(4, 6);
-      if (date) {   // jour-mois-année
-        const an = n.length === 8 ? +n.slice(4, 8) : 2000 + c;
+      const m = date ? /^(\d\d)-(\d\d)-(\d\d)$/.exec(g) || /^(\d\d)(\d\d)(\d{4})$/.exec(g) : /^(\d\d) (\d\d) (\d\d)$/.exec(g);
+      if (!m) return null;
+      const a = +m[1], b = +m[2], c = +m[3];
+      if (date) {
+        const an = m[3].length === 4 ? c : 2000 + c;
         if (a < 1 || a > 31 || b < 1 || b > 12 || an < 2000 || an > 2099) return null;
-        return { texte: `${n.slice(0, 2)}-${n.slice(2, 4)}-${n.slice(4)}`, valeur: an * 10000 + b * 100 + a, code, ecran: z };
+        return { texte: `${m[1]}-${m[2]}-${m[3]}`, valeur: an * 10000 + b * 100 + a, code };
       }
-      if (a > 23 || b > 59 || c > 59) return null;   // heures:minutes:secondes
-      return { texte: `${n.slice(0, 2)}:${n.slice(2, 4)}:${n.slice(4, 6)}`, valeur: a * 10000 + b * 100 + c, code, ecran: z };
+      if (a > 23 || b > 59 || c > 59) return null;
+      return { texte: `${m[1]}:${m[2]}:${m[3]}`, valeur: a * 10000 + b * 100 + c, code };
     }
-    let chiffres = '', xPrec = null, tache = false;
-    for (let i = lus.length - 1; i >= 0; i--) {
-      const ch = lus[i];
-      if (ch === '.') { if (xPrec == null) return null; continue; }   // virgule ; jamais après le dernier chiffre (ce serait le reste d'un chiffre)
-      if (ch === null) { tache = true; continue; }             // petite tache : sans importance si elle est à gauche des chiffres
-      if (ch === '?') return null;                             // un chiffre illisible : on ne devine jamais
-      if (!/\d/.test(ch)) break;
-      // les cases des chiffres sont régulièrement espacées (environ 0,6 hauteur de chiffre, bord droit à bord droit) :
-      // un écart plus grand veut dire qu'un chiffre trop pâle n'a pas été vu (1207,74 serait lu 120,74)
-      if (xPrec != null) { const pas = (xPrec - cs[i].X1) / Hm; if (pas > 0.85 || pas < 0.4) return null; }
-      if (tache) return null;                                  // tache au milieu ou à droite des chiffres : reste d'un chiffre pâle
-      xPrec = cs[i].X1;
-      chiffres = ch + chiffres;
-    }
+    if (!/^\d+$/.test(g)) return null;                     // tirets d'attente, ou autre chose qu'un nombre
     let texte;
-    if (ENTIERS[code]) { if (!/^\d{1,6}$/.test(chiffres)) return null; texte = String(+chiffres); }
+    if (ENTIERS[code]) { if (g.length > 6) return null; texte = String(+g); }
     else {
-      if (!/^\d{3,7}$/.test(chiffres)) return null;
-      // trois chiffres sans étiquette lue : c'est peut-être le code en train d'être tapé (« 006 », « 813 »…)
-      if (code === '?' && chiffres.length === 3) return null;
-      texte = String(+(chiffres.slice(0, -2))) + '.' + chiffres.slice(-2);
-      if (+texte === 0) return null;   // « 0.00 » : le boîtier attend la réponse du compteur
+      if (g.length < 3 || g.length > 7) return null;
+      if (code === '?' && g.length === 3) return null;     // peut-être le code en train d'être tapé
+      texte = String(+g.slice(0, -2)) + '.' + g.slice(-2);
+      if (+texte === 0) return null;                       // « 0.00 » : le boîtier attend la réponse du compteur
     }
-    return { texte, valeur: +texte, code, ecran: z };
+    return { texte, valeur: +texte, code };
+  }
+
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  function lire(img, dbg) {
+    const tous = quads(img), Q = tous.filter(q => !q.bord).sort((a, b) => b.n - a.n);
+    let niveau = 0;
+    const fin = r => { lire.niveau = niveau; return r; };
+    for (const q0 of Q) {
+      for (const q of q0.couche ? [tourner(q0, 1), tourner(q0, -1)] : [q0]) {
+        const lw = (dist(q.tl, q.tr) + dist(q.bl, q.br)) / 2, lh = (dist(q.tl, q.bl) + dist(q.tr, q.br)) / 2;
+        if (lw < 70 || lw / lh < 1.5 || lw / lh > 3.6) continue;
+        if (niveau < 1) niveau = 1;
+        const L = lireRedresse(redresser(img, q, CW, CH, true), CW, CH, dbg);
+        if (L && typeof L !== 'string') niveau = Math.max(niveau, L.etiq ? 3 : 2);
+        if (dbg) dbg.push(typeof L === 'string' ? L : `[${L.grand}|${L.etiq}]`);
+        const r = interpreter(L);
+        if (r) { r.ecran = { x0: Math.min(q.tl[0], q.bl[0]), y0: Math.min(q.tl[1], q.tr[1]), x1: Math.max(q.tr[0], q.br[0]), y1: Math.max(q.bl[1], q.br[1]) }; r.brut = L; niveau = 4; return fin(r); }
+      }
+    }
+    return fin(null);
   }
 
   /* Accumulateur : une valeur n'est retenue que lue identique plusieurs fois. */
@@ -351,6 +333,6 @@
     };
   }
 
-  const api = { lire, trouverEcran, Accumulateur, tourner };
+  const api = { lire, quads, redresser, tourner, Accumulateur, P };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else racine.LecteurCIU = api;
 })(typeof window !== 'undefined' ? window : globalThis);
