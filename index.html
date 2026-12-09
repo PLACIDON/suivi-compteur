@@ -678,6 +678,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <div class="card" id="pv-carte"></div>
   <div class="card" id="rp-form"></div>
   <div id="rp-doc" hidden></div>
+  <div class="card" id="rp-mail-z" hidden style="margin-top:12px"></div>
 </section>
 
 <section id="p-appareils">
@@ -2437,7 +2438,7 @@ function rpInit(){
     <button id="rp-prep" type="button">📄 ${B('Préparer le rapport', 'Prepare the report')}</button>
     <button id="rp-pdf" type="button" hidden>📤 ${B('Partager ou enregistrer le PDF', 'Share or save the PDF')}</button>
     <button id="rp-print" type="button" class="sec" hidden>🖨️ ${B('Imprimer', 'Print')}</button>
-    <div id="rp-mail-z" hidden></div>
+    <button id="rp-mail-btn" type="button" hidden>✉️ ${B('Envoyer par e-mail', 'Send by e-mail')}</button>
     <p class="mut" id="rp-msg"></p>
     <p class="mut">${B("Le PDF est fabriqué dans le téléphone. « Partager » permet de l'envoyer par WhatsApp ou e-mail, ou de l'enregistrer dans Fichiers.", 'The PDF is made on the phone. “Share” lets you send it by WhatsApp or e-mail, or save it to Files.')}</p>`;
   const maj = () => {
@@ -2461,6 +2462,7 @@ function rpInit(){
   [['rl-nom','nom'],['rl-tel','tel'],['rl-adr','adr'],['rl-ville','ville']].forEach(([i, k]) => { $(i).value = Pf[k] || ''; $(i).oninput = () => { DB.profil = {...(DB.profil || {}), [k]:$(i).value}; sauver(); }; });
   maj(); majQuoi();
   $('rp-prep').onclick = async () => { try { await rpPreparer(); } catch(e) { $('rp-msg').textContent = B('Erreur pendant la préparation : ', 'Error while preparing: ') + (e && e.message || e); } };
+  $('rp-mail-btn').onclick = () => { $('rp-mail-z').scrollIntoView({block:'center', behavior:'smooth'}); const s = $('rp-mail-a'); if (s) s.focus(); };
   $('rp-pdf').onclick = () => { try { rpPartager(); } catch(e) { $('rp-msg').textContent = B('Erreur pendant la création du PDF : ', 'Error while making the PDF: ') + (e && e.message || e); } };
   async function rpPreparer(){
     const P = rpPeriode();
@@ -2482,8 +2484,8 @@ function rpInit(){
       for (const x of photos) try { const j = await PDFMini.jpeg(x.blob, 900); RPX.photos.push({...j, legende:`${pvNom(x.legende)} — ${dateFr(x.dt)}${x.note ? ' — ' + x.note : ''}`}); } catch(e){}
     }
     if (!RPX.logo) try { RPX.logo = await PDFMini.jpeg('icon-512.png', 256); } catch(e){}
-    $('rp-doc').hidden = false; $('rp-print').hidden = false; $('rp-pdf').hidden = !window.PDFMini; rpMailZone();
-    $('rp-msg').textContent = B('Prêt : touchez « Partager ou enregistrer le PDF ».', 'Ready: tap “Share or save the PDF”.');
+    $('rp-doc').hidden = false; $('rp-print').hidden = false; $('rp-pdf').hidden = !window.PDFMini; $('rp-mail-btn').hidden = !window.PDFMini; rpMailZone();
+    $('rp-msg').textContent = B('Prêt : touchez « Partager ou enregistrer le PDF », ou « Envoyer par e-mail ».', 'Ready: tap “Share or save the PDF”, or “Send by e-mail”.');
     $('rp-doc').scrollIntoView({block:'start'});
   }
   $('rp-print').onclick = () => {
@@ -2590,7 +2592,7 @@ function rpMailZone(){
   const u = NU && NU.session && NU.session.user;
   if (!u) { z.innerHTML = `<p class="mut">${ic('mail')} ${B('Pour envoyer ce rapport par e-mail, connectez-vous à votre compte : ', 'To e-mail this report, sign in to your account: ')}<button type="button" class="sec" data-p="compte">${B('Compte', 'Account')}</button></p>`; return; }
   const L = [u.email, ...rpMails().filter(x => x !== u.email)];
-  z.innerHTML = `<div class="ct-etat" style="margin-top:14px">${ic('mail')}<b>${B('Envoyer par e-mail', 'Send by e-mail')}</b></div>
+  z.innerHTML = `<div class="ct-etat">${ic('mail')}<b>${B('Envoyer par e-mail', 'Send by e-mail')}</b></div>
     <label for="rp-mail-a">${B('Destinataire', 'Recipient')}</label>
     <select id="rp-mail-a">${L.map((m, i) => `<option value="${esc(m)}">${esc(m)}${i === 0 ? B(' (mon compte)', ' (my account)') : ''}</option>`).join('')}</select>
     <div class="row"><button type="button" id="rp-mail-go">${ic('mail')} ${B('Envoyer le rapport', 'Send the report')}</button>${rpMails().length ? `<button type="button" class="sec" id="rp-mail-del">${B("Retirer l'adresse choisie", 'Remove the chosen address')}</button>` : ''}</div>
