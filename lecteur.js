@@ -219,7 +219,7 @@
   }
 
   // codes lus en plus du crédit et du total ; 819 (nombre de coupures) s'affiche sans décimales
-  const AUTRES = ['006', '802', '803', '813', '814', '815', '816', '817', '819', '820', '821', '822', '823', '824', '825', '869', '870', '871', '872'];
+  const AUTRES = ['006', '804', '802', '803', '813', '814', '815', '816', '817', '819', '820', '821', '822', '823', '824', '825', '869', '870', '871', '872'];
   const ENTIERS = { c819: true };
 
   function interpreter(L) {
@@ -246,6 +246,8 @@
       return { texte: `${m[1]}:${m[2]}:${m[3]}`, valeur: a * 10000 + b * 100 + c, code };
     }
     if (!/^\d+$/.test(g)) return null;                     // tirets d'attente, ou autre chose qu'un nombre
+    // 804 : le numéro du compteur défile en plusieurs blocs de chiffres (zéros de tête compris), sans virgule
+    if (code === 'c804') return g.length >= 3 ? { texte: L.grand.trim().replace(/ /g, ''), valeur: 0, code } : null;
     let texte;
     if (ENTIERS[code]) { if (g.length > 6) return null; texte = String(+g); }
     else {
@@ -327,8 +329,10 @@
         // un autre code n'est affiché que 2 à 3 secondes : deux lectures identiques, avec son étiquette, suffisent
         for (const v of autres.values()) if (v.n >= Math.min(seuil, 2) && (!best[v.code] || v.n > best[v.code].n)) best[v.code] = v;
         const codes = {};
-        Object.keys(best).forEach(c => { codes[c] = best[c].valeur; });
-        return { credit: credit && credit.valeur, total: total && total.valeur, codes, lectures: [...vus.values()] };
+        Object.keys(best).filter(c => c !== '804').forEach(c => { codes[c] = best[c].valeur; });
+        // 804 : tous les blocs du numéro lus deux fois, dans l'ordre où ils sont apparus
+        const blocs804 = [...autres.values()].filter(v => v.code === '804' && v.n >= Math.min(seuil, 2)).map(v => v.texte);
+        return { credit: credit && credit.valeur, total: total && total.valeur, codes, blocs804, lectures: [...vus.values()] };
       }
     };
   }

@@ -2699,6 +2699,25 @@ function horlogeEtat(){
                 `The meter clock is ${Math.abs(min) >= 1440 ? f(Math.abs(min) / 1440, 1) + ' day(s)' : ecart} ${min > 0 ? 'fast' : 'slow'} (read on ${dateFr(h.dt)}). “Yesterday” (813), this month (814) and the last top-up date (815, 816) are shifted by as much. Report it to Socadel.`);
   return {min, txt, h, d};
 }
+/* 804 lu par la caméra : le numéro défile en blocs (souvent trois). Numéro enregistré connu : chaque bloc doit en être un morceau,
+   et l'ensemble doit le couvrir en entier. Sinon les blocs, mis bout à bout dans l'ordre vu, forment un numéro de 11 ou 13 chiffres. */
+function num804Blocs(blocs){
+  blocs = [...new Set(blocs)].filter(b => /^\d{3,}$/.test(b));
+  if (!blocs.length) return null;
+  const num = String(S.num || '').replace(/\D/g, '');
+  if (num.length >= 8) {
+    const hors = blocs.filter(b => !num.includes(b));
+    if (!hors.length) {
+      const vu = new Array(num.length).fill(false);
+      blocs.forEach(b => { const i = num.indexOf(b); for (let k = i; k < i + b.length; k++) vu[k] = true; });
+      return {blocs, complet:vu.every(Boolean), ok:true, v:num};
+    }
+    const v = blocs.join('');
+    return {blocs, complet:blocs.length >= 3 || v.length >= num.length, ok:false, v};
+  }
+  const v = blocs.join('');
+  return {blocs, complet:blocs.length >= 2 && (v.length === 11 || v.length === 13), ok:true, v};
+}
 const num804Ok = () => !S.num804 || !S.num.replace(/\D/g, '') || S.num.replace(/\D/g, '').includes(S.num804.v) || S.num804.v.includes(S.num.replace(/\D/g, ''));
 /* ---------- Codes de recharge acceptés par le compteur (830 = dernier … 839 = dixième) ---------- */
 const jetonNorm = t => String(t || '').replace(/\D/g, '');
@@ -3584,8 +3603,16 @@ function camBilan(fini){
     let neuf = false;
     const lusAv = [];
     for (const [c, v] of Object.entries(r.codes || {})) if (CAM.vus[c] !== v) { CAM.vus[c] = v; if (codeEnregistrer(c, v)) { neuf = true; lusAv.push(`${c} = ${codeVal(c, v)}`); } }
+    const N = num804Blocs(r.blocs804 || []);
+    if (N && N.complet && CAM.vus['804'] !== N.v) {
+      CAM.vus['804'] = N.v; S.num804 = {v:N.v, dt:maintenant()}; sauver(); neuf = true;
+      if (!N.ok || !String(S.num || '').replace(/\D/g, '')) $('ck-num').value = N.v;   // à vérifier, puis « Enregistrer » sous le champ
+    }
     if (neuf) { camPreuve('ecran'); rendre(); }
-    const lus = Object.entries(CAM.vus).map(([c, v]) => `${c} = ${codeVal(c, v)} ✓`);
+    const lus = Object.entries(CAM.vus).filter(([c]) => c !== '804').map(([c, v]) => `${c} = ${codeVal(c, v)} ✓`);
+    if (CAM.vus['804']) lus.push(num804Ok() ? B(`804 = n° ${CAM.vus['804']} ✓ (conforme)`, `804 = no. ${CAM.vus['804']} ✓ (matches)`)
+                                           : B(`804 = n° ${CAM.vus['804']} ⚠ différent du n° enregistré`, `804 = no. ${CAM.vus['804']} ⚠ different from the saved no.`));
+    else if (N && N.blocs.length) lus.push(B(`804 : bloc(s) ${N.blocs.join(' / ')} lu(s), j'attends les autres…`, `804: block(s) ${N.blocs.join(' / ')} read, waiting for the others…`));
     if (fini) {
       camFermer();
       $('ck-etat').textContent = lus.length ? B('Enregistré : ', 'Saved: ') + lus.join(' · ')
@@ -3593,7 +3620,7 @@ function camBilan(fini){
       return true;
     }
     camEtat(lus.length ? B('Lu et enregistré : ', 'Read and saved: ') + lus.join(' · ') + B(' — tapez un autre code puis ↵, ou touchez « Arrêter ».', ' — type another code then ↵, or tap “Stop”.')
-                       : camVoit() + B(' Tapez un code puis ↵ sur le boîtier (006, 813, 814, 819, 820, 870…).', ' Type a code then ↵ on the keypad (006, 813, 814, 819, 820, 870…).'));
+                       : camVoit() + B(' Tapez un code puis ↵ sur le boîtier (006, 804, 813, 814, 819, 820, 870…).', ' Type a code then ↵ on the keypad (006, 804, 813, 814, 819, 820, 870…).'));
     return false;
   }
   const morceaux = [];
