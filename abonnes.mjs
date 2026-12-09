@@ -4,6 +4,7 @@
 // Secrets attendus : SUPABASE_KEY (clé secrète de la base), MAIL_USER et MAIL_PASS (compte d'envoi).
 // Le journal de cette tâche est public : on n'y écrit jamais d'adresse ni de quartier, seulement des nombres.
 import { execSync } from 'node:child_process';
+import { creneau, reserver, liberer } from './creneau.mjs';
 
 const mode = process.argv[2];
 const BASE = 'https://byezbuxezwhfjyomnial.supabase.co/rest/v1';
@@ -91,10 +92,9 @@ try { brut = (await Promise.all([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(lireRegion))
 catch (e) { console.log(e.message); process.exit(1); }
 
 // Dates à l'heure du Cameroun (UTC+1) : le matin on annonce le jour même, le soir le lendemain.
-const ici = new Date(Date.now() + 3600e3);
-const auj = ici.toISOString().slice(0, 10);
-const dem = new Date(ici.getTime() + 86400e3).toISOString().slice(0, 10);
-const soir = ici.getUTCHours() >= 12;
+// La tâche passe plusieurs fois par créneau (GitHub la lance avec retard) : un seul envoi par créneau.
+const C = creneau(), { auj, dem, soir } = C, cle = 'abonnes-' + C.nom;
+if (!essai && !(await reserver(SUPABASE_KEY, cle))) { console.log('Alertes de ce créneau déjà envoyées.'); process.exit(0); }
 const jours = essai ? [auj, dem] : soir ? [dem] : [auj];
 const lignes = brut
   .map(x => ({ date: txt(x.prog_date), deb: txt(x.prog_heure_debut).slice(0, 5), fin: txt(x.prog_heure_fin).slice(0, 5), lieu: txt(x.quartier), nl: norm(x.quartier), ville: txt(x.ville), nv: norm(x.ville), nr: norm(x.region), obs: txt(x.observations) }))
@@ -129,3 +129,5 @@ for (const a of abonnes) {
   try { await envoyer(a, sujet, corps + pied(a)); envoyes++; } catch (e) { rate++; }
 }
 console.log(`${abonnes.length} abonné(s) confirmé(s), ${envoyes} alerte(s) envoyée(s), ${sans} sans coupure annoncée, ${rate} échec(s).`);
+// Rien n'est parti alors qu'il y avait à envoyer : le passage suivant réessaiera.
+if (!essai && rate && !envoyes) await liberer(SUPABASE_KEY, cle);

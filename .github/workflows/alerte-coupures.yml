@@ -5,8 +5,10 @@ name: Alerte coupures
 
 on:
   schedule:
-    - cron: '0 5 * * *'   # 06 h au Cameroun : programme du jour
-    - cron: '0 17 * * *'  # 18 h au Cameroun : programme du lendemain
+    # GitHub lance les tâches programmées avec retard (parfois plusieurs heures) : plusieurs passages par créneau,
+    # et un registre dans la base (creneau.mjs) garantit un seul envoi. Minutes décalées : l'heure pile est la plus encombrée.
+    - cron: '3,33 5-7 * * *'   # de 06 h à 08 h 30 au Cameroun : programme du jour
+    - cron: '3,33 17-19 * * *' # de 18 h à 20 h 30 au Cameroun : programme du lendemain
   workflow_dispatch:      # bouton « Run workflow » : envoi d'essai
 
 permissions:
@@ -23,6 +25,7 @@ jobs:
         env:
           QUARTIER: ${{ secrets.QUARTIER }}
           ZONE: ${{ secrets.ZONE }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           ESSAI: ${{ github.event_name == 'workflow_dispatch' }}
         run: node alerte.mjs
       - name: Envoyer l'e-mail
@@ -38,6 +41,12 @@ jobs:
           to: ${{ secrets.MAIL_TO }}
           from: Alerte Coupure 237 <${{ secrets.MAIL_USER }}>
           body: file://message.txt
+      - name: Réessayer au passage suivant si l'e-mail n'est pas parti
+        if: failure() && steps.prog.outputs.envoyer == 'oui'
+        env:
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          CRENEAU: ${{ steps.prog.outputs.creneau }}
+        run: node -e "import('./creneau.mjs').then(m => m.liberer(process.env.SUPABASE_KEY, process.env.CRENEAU))"
       - name: Alerter les usagers inscrits dans l'application
         if: always()
         env:

@@ -95,3 +95,12 @@ grant execute on function public.desabonner(uuid) to anon;
 
 -- Ménage (facultatif) : supprime les inscriptions jamais confirmées après 7 jours.
 -- delete from public.abonnes where not confirme and created_at < now() - interval '7 days';
+
+-- Registre des envois programmés (migration alertes_envois) : un créneau n'est envoyé qu'une fois,
+-- même si GitHub lance plusieurs passages (voir creneau.mjs). Seule la clé secrète y accède.
+create table if not exists public.alertes_envois (
+  creneau text primary key check (char_length(creneau) <= 64),
+  fait timestamptz not null default now()
+);
+alter table public.alertes_envois enable row level security;
+revoke all on public.alertes_envois from anon, authenticated;

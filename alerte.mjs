@@ -1,5 +1,6 @@
 // Alerte coupures : lit le programme officiel et prépare l'e-mail (message.txt + sorties pour l'étape d'envoi).
 import { appendFileSync, writeFileSync } from 'node:fs';
+import { creneau, reserver } from './creneau.mjs';
 
 const q = (process.env.QUARTIER || '').trim();
 const zone = (process.env.ZONE || '').trim();
@@ -31,11 +32,8 @@ let brut;
 try { brut = (await Promise.all(ids.map(lireRegion))).flat(); }
 catch (e) { console.log(e.message); process.exit(1); }
 
-// Dates à l'heure du Cameroun (UTC+1).
-const ici = new Date(Date.now() + 3600e3);
-const auj = ici.toISOString().slice(0, 10);
-const dem = new Date(ici.getTime() + 86400e3).toISOString().slice(0, 10);
-const soir = ici.getUTCHours() >= 12;
+// Dates à l'heure du Cameroun (UTC+1) ; le créneau dit s'il faut annoncer le jour même (matin) ou le lendemain (soir).
+const C = creneau(), { auj, dem, soir } = C;
 const jours = essai ? [auj, dem] : soir ? [dem] : [auj];
 
 // Plusieurs quartiers possibles, séparés par une virgule ou un point-virgule : « Essos, Cité Verte ».
@@ -70,4 +68,7 @@ corps += '\n\n— Alerte Coupure 237';
 writeFileSync('message.txt', corps);
 
 const sujet = (essai ? '[Essai] ' : '') + (G.length ? `Coupure annoncée à ${G[0].lieux[0] || liste} : ${G[0].date === auj ? "aujourd'hui" : 'demain'} ${G[0].deb}–${G[0].fin}${G.length > 1 ? ' (+' + (G.length - 1) + ')' : ''}` : `Pas de coupure annoncée à ${liste}`);
-appendFileSync(process.env.GITHUB_OUTPUT, `envoyer=${G.length || essai ? 'oui' : 'non'}\nsujet=${sujet}\n`);
+// Un seul envoi par créneau, même si la tâche passe plusieurs fois (l'essai à la main n'est jamais bloqué).
+let envoyer = G.length > 0 || essai;
+if (envoyer && !essai && !(await reserver(process.env.SUPABASE_KEY, 'perso-' + C.nom))) { envoyer = false; console.log('Alerte de ce créneau déjà envoyée.'); }
+appendFileSync(process.env.GITHUB_OUTPUT, `envoyer=${envoyer ? 'oui' : 'non'}\nsujet=${sujet}\ncreneau=perso-${C.nom}\n`);
