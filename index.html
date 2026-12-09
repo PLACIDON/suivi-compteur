@@ -3974,6 +3974,7 @@ function nuPremiere(loc, dist){
     if (m && m.id !== c.id) { if (DB.actif === c.id) DB.actif = m.id; return {...c, id:m.id}; }
     return c;
   });
+  if (loc.compteurs.length) dist.compteurs = rc.filter(c => !nuVide(c));   // et le compteur vide venu d'un autre appareil aussi
   return loc;
 }
 const nuLire = (k, def = null) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch(e) { return def; } };
