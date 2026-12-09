@@ -3656,15 +3656,32 @@ async function camDemarrer(mode){
     sireneStop(); GIRO.attente = 0;
     try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch(e) {}
     if (GIRO.ctx && GIRO.ctx.state === 'running') await GIRO.ctx.suspend().catch(() => {});
-    CAM.flux = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
-    const v = $('cam-v'); v.srcObject = CAM.flux; await v.play();
+    try { CAM.flux = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}, audio:false}); }
+    catch (e1) {   // caméra prise une seconde par l'appareil, ou réglages refusés : un second essai, plus simple
+      if (e1 && (e1.name === 'NotAllowedError' || e1.name === 'SecurityError')) throw e1;
+      await camPause(600);
+      CAM.flux = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false});
+    }
+    const v = $('cam-v'); v.srcObject = CAM.flux;
+    try { await v.play(); } catch(e2) {}   // un refus de lecture n'est pas un refus de la caméra : la garde de 4 s dira s'il n'y a pas d'image
     camEtat(B('Recherche de l\'écran du boîtier…', 'Looking for the keypad screen…'));
     camBoucle();
     // aucune image au bout de 4 secondes : on le dit au lieu de laisser un écran noir
     CAM.garde = setTimeout(() => { if (CAM.flux && !(v.videoWidth && v.readyState >= 2)) camEtat(B("La caméra ne donne pas d'image. Touchez « Arrêter », fermez complètement l'application, rouvrez-la et réessayez ; sinon, choisissez une vidéo ou une photo du boîtier.", 'The camera gives no picture. Tap “Stop”, fully close the app, reopen it and try again; otherwise choose a video or photo of the keypad.')); }, 4000);
   } catch (e) {
     camArreter();
-    camEtat(B('La caméra est refusée ou occupée. Autorisez-la dans le navigateur, ou choisissez une vidéo ou une photo du boîtier.', 'The camera is blocked or busy. Allow it in the browser, or choose a video or photo of the keypad.'));
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const n = e && e.name;
+    camEtat(n === 'NotAllowedError' || n === 'SecurityError'
+      ? (ios
+        ? B("La caméra est refusée pour cette application. Sur iPhone : Réglages › Safari › Caméra › « Autoriser » (ou, dans Safari, touchez « aA » › Réglages du site web › Caméra › Autoriser). Fermez ensuite complètement l'application et rouvrez-la. En attendant, choisissez une vidéo ou une photo du boîtier.",
+            "The camera is blocked for this app. On iPhone: Settings › Safari › Camera › “Allow” (or in Safari tap “aA” › Website Settings › Camera › Allow). Then fully close and reopen the app. Meanwhile, choose a video or photo of the keypad.")
+        : B("La caméra est refusée. Touchez le cadenas à gauche de l'adresse › Autorisations › Caméra › Autoriser, puis réessayez. En attendant, choisissez une vidéo ou une photo du boîtier.",
+            'The camera is blocked. Tap the lock left of the address › Permissions › Camera › Allow, then try again. Meanwhile, choose a video or photo of the keypad.'))
+      : n === 'NotFoundError' || n === 'OverconstrainedError'
+      ? B('Aucune caméra utilisable sur cet appareil : choisissez une vidéo ou une photo du boîtier.', 'No usable camera on this device: choose a video or photo of the keypad.')
+      : B("La caméra est occupée (appel en cours, autre application ou autre onglet qui l'utilise). Fermez-les, fermez complètement cette application, rouvrez-la et réessayez ; sinon, choisissez une vidéo ou une photo du boîtier.",
+          'The camera is busy (a call, another app or tab is using it). Close them, fully close this app, reopen it and try again; otherwise choose a video or photo of the keypad.'));
   }
 }
 $('cam-go').onclick = () => camDemarrer('releve');
