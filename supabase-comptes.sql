@@ -60,3 +60,16 @@ create table if not exists public.rapports_envois (
 create index if not exists rapports_envois_user_quand on public.rapports_envois(user_id, quand);
 alter table public.rapports_envois enable row level security;
 revoke all on public.rapports_envois from anon, authenticated;
+
+-- Bilans automatiques déjà envoyés (fonction rapport-auto) : un seul envoi par compte et par période.
+create table if not exists public.rapports_auto (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  cle text not null,
+  quand timestamptz not null default now(),
+  primary key (user_id, cle)
+);
+alter table public.rapports_auto enable row level security;
+revoke all on public.rapports_auto from anon, authenticated;
+-- appel chaque heure (7 min après l'heure) :
+-- select cron.schedule('rapport-auto', '7 * * * *', $$ select net.http_post(url := 'https://byezbuxezwhfjyomnial.supabase.co/functions/v1/rapport-auto',
+--   headers := '{"Content-Type":"application/json"}'::jsonb, body := '{}'::jsonb, timeout_milliseconds := 60000) $$);

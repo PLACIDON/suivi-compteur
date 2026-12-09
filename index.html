@@ -679,6 +679,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <div class="card" id="rp-form"></div>
   <div id="rp-doc" hidden></div>
   <div class="card" id="rp-mail-z" hidden style="margin-top:12px"></div>
+  <div class="card" id="rp-auto-z" style="margin-top:12px"></div>
 </section>
 
 <section id="p-appareils">
@@ -2460,7 +2461,7 @@ function rpInit(){
   $('rp-quoi').onchange = majQuoi;
   const Pf = DB.profil || {};
   [['rl-nom','nom'],['rl-tel','tel'],['rl-adr','adr'],['rl-ville','ville']].forEach(([i, k]) => { $(i).value = Pf[k] || ''; $(i).oninput = () => { DB.profil = {...(DB.profil || {}), [k]:$(i).value}; sauver(); }; });
-  maj(); majQuoi();
+  maj(); majQuoi(); rpAutoZone();
   $('rp-prep').onclick = async () => { try { await rpPreparer(); } catch(e) { $('rp-msg').textContent = B('Erreur pendant la préparation : ', 'Error while preparing: ') + (e && e.message || e); } };
   $('rp-mail-btn').onclick = () => { $('rp-mail-z').scrollIntoView({block:'center', behavior:'smooth'}); const s = $('rp-mail-a'); if (s) s.focus(); };
   $('rp-pdf').onclick = () => { try { rpPartager(); } catch(e) { $('rp-msg').textContent = B('Erreur pendant la création du PDF : ', 'Error while making the PDF: ') + (e && e.message || e); } };
@@ -2605,14 +2606,37 @@ function rpMailZone(){
     const M = rpMails();
     if (m === u.email.toLowerCase() || M.includes(m)) return alert(B('Cette adresse est déjà dans la liste.', 'This address is already in the list.'));
     if (M.length >= 5) return alert(B('Cinq adresses au plus : retirez-en une d\'abord.', 'Five addresses at most: remove one first.'));
-    DB.profil = {...(DB.profil || {}), mails:[...M, m]}; sauver(); rpMailZone(); $('rp-mail-a').value = m;
+    DB.profil = {...(DB.profil || {}), mails:[...M, m]}; sauver(); rpMailZone(); rpAutoZone(); $('rp-mail-a').value = m;
   };
   if ($('rp-mail-del')) $('rp-mail-del').onclick = () => {
     const m = $('rp-mail-a').value;
     if (m === u.email) return alert(B("L'adresse du compte ne peut pas être retirée.", "The account address cannot be removed."));
-    DB.profil = {...(DB.profil || {}), mails:rpMails().filter(x => x !== m)}; sauver(); rpMailZone();
+    DB.profil = {...(DB.profil || {}), mails:rpMails().filter(x => x !== m)}; sauver(); rpMailZone(); rpAutoZone();
   };
   $('rp-mail-go').onclick = rpEnvoyerMail;
+}
+/* Bilans automatiques par e-mail (fonction Supabase « rapport-auto ») : semaine écoulée chaque lundi, mois écoulé le 1er. */
+function rpAutoZone(){
+  const z = $('rp-auto-z'); if (!z) return;
+  const u = NU && NU.session && NU.session.user;
+  const tete = `<div class="ct-etat">${ic('calendar')}<b>${B('Rapports automatiques par e-mail', 'Automatic e-mail reports')}</b></div>`;
+  if (!u) { z.innerHTML = tete + `<p class="mut">${B('Connectez-vous à votre compte pour recevoir chaque semaine et chaque mois le bilan de votre compteur, sans rien demander : ', 'Sign in to your account to get your meter summary every week and every month, without asking: ')}<button type="button" class="sec" data-p="compte">${B('Compte', 'Account')}</button></p>`; return; }
+  const A = (DB.profil && DB.profil.auto) || {}, L = [u.email, ...rpMails().filter(x => x !== u.email)];
+  const dest = A.a && A.a.length ? A.a : [u.email];
+  z.innerHTML = tete + `
+    <label class="jours" style="margin:6px 0"><input type="checkbox" id="rp-auto-s"${A.semaine ? ' checked' : ''}> ${B('Chaque lundi matin : bilan de la semaine écoulée', 'Every Monday morning: summary of the past week')}</label>
+    <label class="jours" style="margin:6px 0"><input type="checkbox" id="rp-auto-m"${A.mois ? ' checked' : ''}> ${B('Le 1er du mois : bilan du mois écoulé', 'On the 1st: summary of the past month')}</label>
+    <label>${B('Envoyer à', 'Send to')}</label>
+    ${L.map((m, i) => `<label class="jours" style="margin:4px 0"><input type="checkbox" data-auto-a="${esc(m)}"${dest.includes(m) ? ' checked' : ''}> ${esc(m)}${i === 0 ? B(' (mon compte)', ' (my account)') : ''}</label>`).join('')}
+    <p class="mut">${B("Le bilan (recharges, consommation, dernier crédit, coupures) est calculé sur le serveur à partir de vos données synchronisées : il arrive même si l'application est fermée. Le rapport PDF détaillé reste à préparer ici. Pour ajouter une adresse, préparez un rapport puis « Envoyer par e-mail ».", 'The summary (top-ups, use, last credit, cuts) is computed on the server from your synced data: it arrives even if the app is closed. The detailed PDF report is still made here. To add an address, prepare a report then “Send by e-mail”.')}</p>
+    <p class="mut" id="rp-auto-msg"></p>`;
+  const enr = () => {
+    const a = [...z.querySelectorAll('[data-auto-a]')].filter(x => x.checked).map(x => x.dataset.autoA);
+    DB.profil = {...(DB.profil || {}), auto:{semaine:$('rp-auto-s').checked, mois:$('rp-auto-m').checked, a:a.length ? a : [u.email]}}; sauver();
+    const on = $('rp-auto-s').checked || $('rp-auto-m').checked;
+    $('rp-auto-msg').textContent = on ? B('✓ Enregistré. Le premier bilan partira dans l\'heure (entre 7 h et 21 h), puis à chaque échéance.', '✓ Saved. The first summary will go within the hour (between 7 am and 9 pm), then at each due date.') : B('Rapports automatiques arrêtés.', 'Automatic reports stopped.');
+  };
+  z.querySelectorAll('input').forEach(x => x.onchange = enr);
 }
 async function rpEnvoyerMail(){
   const a = $('rp-mail-a').value, msg = $('rp-mail-msg'), bt = $('rp-mail-go');
@@ -2633,12 +2657,14 @@ async function rpEnvoyerMail(){
   } catch(e) {
     const c = e && e.code;
     msg.className = 'ct-msg ko';
-    msg.textContent = e && e.reseau ? B('Pas de connexion internet : réessayez quand le réseau revient.', 'No internet connection: try again when the network is back.')
+    msg.textContent = e && e.delai ? B("Le serveur n'a pas répondu à temps. Réessayez dans un moment, ou utilisez « Partager ».", 'The server did not answer in time. Try again later, or use “Share”.')
+      : e && e.reseau ? B('Pas de connexion internet : réessayez quand le réseau revient.', 'No internet connection: try again when the network is back.')
       : c === 'config' ? B("L'envoi d'e-mails n'est pas encore activé sur le serveur. Utilisez « Partager » en attendant.", 'E-mail sending is not yet enabled on the server. Use “Share” meanwhile.')
       : c === 'liste' ? B("Cette adresse n'est pas encore enregistrée en ligne : touchez « Synchroniser maintenant » dans Compte, puis réessayez.", 'This address is not saved online yet: tap “Sync now” in Account, then try again.')
       : c === 'limite' ? B('Limite atteinte : 10 envois par jour. Réessayez demain, ou utilisez « Partager ».', 'Limit reached: 10 sendings a day. Try again tomorrow, or use “Share”.')
       : c === 'taille' ? B('Le PDF est trop lourd pour l\'e-mail (plus de 6 Mo) : décochez les photos, ou utilisez « Partager ».', 'The PDF is too large for e-mail (over 6 MB): untick the photos, or use “Share”.')
       : e && e.auth ? B('Connectez-vous à votre compte pour envoyer le rapport.', 'Sign in to your account to send the report.')
+      : c === 'envoi' ? B("Gmail a refusé l'envoi (réglage MAIL_USER / MAIL_PASS dans Supabase à vérifier). Utilisez « Partager » en attendant.", 'Gmail refused the sending (check MAIL_USER / MAIL_PASS in Supabase). Use “Share” meanwhile.')
       : B("L'e-mail n'a pas pu partir. Réessayez dans un moment, ou utilisez « Partager ».", 'The e-mail could not be sent. Try again later, or use “Share”.');
   } finally { bt.disabled = false; }
 }
@@ -4093,7 +4119,7 @@ async function nuFetch(meth, chemin, corps, opt = {}){
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), opt.delai || 20000);
   let r;
   try { r = await fetch(SIG.url.replace(/\/$/, '') + chemin, {method:meth, headers:h, body:corps == null ? undefined : JSON.stringify(corps), signal:ctl.signal}); }
-  catch(e) { throw {reseau:true}; }
+  catch(e) { throw {reseau:true, delai:ctl.signal.aborted}; }
   finally { clearTimeout(t); }
   const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch(e) {}
   if (!r.ok) throw {status:r.status, code:String((j && (j.error_code || j.code)) || ''), msg:(j && (j.msg || j.message || j.error_description || j.error)) || ''};

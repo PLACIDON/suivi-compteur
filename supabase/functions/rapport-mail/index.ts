@@ -4,7 +4,7 @@
 // Au plus 10 envois par compte et par 24 h (table rapports_envois). PDF de 6 Mo au plus.
 // Secrets à créer dans Supabase (Edge Functions → Secrets) : MAIL_USER (adresse Gmail) et MAIL_PASS (mot de passe d'application de 16 lettres).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import nodemailer from 'npm:nodemailer@6.9.16';
+import { envoyer } from './smtp.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -16,6 +16,9 @@ const MAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/;
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return rep(405, { code: 'methode' });
+  // le corps est lu en entier d'abord : répondre avant d'avoir tout reçu laissait la requête bloquée jusqu'au délai maximal
+  let b: { a?: string; nom?: string; sujet?: string; texte?: string; pdf?: string };
+  try { b = await req.json(); } catch (_) { return rep(400, { code: 'corps' }); }
   // qui appelle : l'utilisateur du jeton
   const jeton = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   const moi = createClient(URL_, ANON, { auth: { persistSession: false }, global: { headers: { Authorization: 'Bearer ' + jeton } } });
@@ -25,8 +28,6 @@ Deno.serve(async (req) => {
   const user_ = Deno.env.get('MAIL_USER'), pass = (Deno.env.get('MAIL_PASS') || '').replace(/\s+/g, '');
   if (!user_ || !pass) return rep(503, { code: 'config', message: "L'envoi d'e-mails n'est pas encore réglé." });
 
-  let b: { a?: string; nom?: string; sujet?: string; texte?: string; pdf?: string };
-  try { b = await req.json(); } catch (_) { return rep(400, { code: 'corps' }); }
   const a = String(b.a || '').trim().toLowerCase();
   if (!MAIL.test(a) || a.length > 120) return rep(400, { code: 'adresse' });
 
@@ -52,8 +53,7 @@ Deno.serve(async (req) => {
   const texte = String(b.texte || '').slice(0, 2000) +
     `\n\nEnvoyé depuis l'application Alerte Coupure 237 à la demande de ${user.email}.\n— Alerte Coupure 237`;
   try {
-    const t = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: user_, pass } });
-    await t.sendMail({ from: `Alerte Coupure 237 <${user_}>`, to: a, replyTo: user.email, subject: sujet, text: texte, attachments: [{ filename: nom, content: octets, contentType: 'application/pdf' }] });
+    await envoyer(user_, pass, { de: user_, nomDe: 'Alerte Coupure 237', a: [a], repondreA: user.email, sujet, texte, pieces: [{ nom, octets, type: 'application/pdf' }] });
   } catch (e) {
     console.log('envoi impossible : ' + ((e && (e as Error).message) || e));
     return rep(502, { code: 'envoi' });
