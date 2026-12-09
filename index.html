@@ -533,7 +533,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <div class="card" id="gr-carte"></div>
   <div class="card"><h2>Énergie et consommation</h2>
     <div class="grid">
-      <div class="stat"><b id="d-dispo">–</b><span>kWh disponibles (estimation)</span></div>
+      <div class="stat"><b id="d-dispo">–</b><span>Crédit disponible (estimatif), en kWh</span></div>
       <div class="stat"><b id="d-jours">–</b><span>jours restants avant coupure</span></div>
       <div class="stat"><b id="d-conso">–</b><span>kWh consommés par jour</span></div>
       <div class="stat"><b id="d-proj">–</b><span>coût mensuel prévu</span></div>
@@ -913,7 +913,7 @@ const D = {
   "Affichage":"Display", "Automatique (comme le téléphone)":"Automatic (same as phone)", "Clair":"Light", "Sombre":"Dark",
   "⚡ Suivi Compteur Prépayé":"⚡ Prepaid Meter Tracker", "Recharges ENEO / SOCADEL — tarif par tranches mensuelles":"ENEO / SOCADEL top-ups — monthly tiered tariff", "Compteur actif":"Active meter",
   "Ce mois-ci":"This month", "kWh achetés ce mois":"kWh bought this month", "FCFA dépensés ce mois":"FCFA spent this month", "prix actuel du prochain kWh":"current price of the next kWh", "prix moyen payé ce mois":"average price paid this month",
-  "Énergie et consommation":"Energy and consumption", "kWh disponibles (estimation)":"kWh available (estimate)", "jours restants avant coupure":"days left before cut-off", "kWh consommés par jour":"kWh used per day", "coût mensuel prévu":"projected monthly cost", "Conseils":"Advice",
+  "Énergie et consommation":"Energy and consumption", "Crédit disponible (estimatif), en kWh":"Available credit (estimate), in kWh", "jours restants avant coupure":"days left before cut-off", "kWh consommés par jour":"kWh used per day", "coût mensuel prévu":"projected monthly cost", "Conseils":"Advice",
   "Nouvelle recharge":"New top-up", "Date et heure":"Date and time", "Montant payé (FCFA)":"Amount paid (FCFA)", "kWh reçus (sur le reçu — facultatif mais recommandé)":"kWh received (from the receipt — optional but recommended)", "Enregistrer la recharge":"Save top-up", "Historique":"History",
   "« Estimé » = kWh calculés par l'application avec les tarifs des Réglages. Un écart important avec les kWh reçus signifie que les tarifs sont à ajuster.":"“Estimated” = kWh computed by the app from the tariffs in Settings. A large gap with the kWh received means the tariffs need adjusting.",
   "📷 Lire le boîtier avec la caméra":"📷 Read the keypad with the camera",
@@ -1400,8 +1400,8 @@ function rendreHome(){
     : P && P.jours <= A.jours ? ['w', B('Bientôt épuisé', 'Running low')]
     : P ? ['', B('Normal', 'Normal')] : ['n', B('Prévision à venir', 'Forecast pending')];
   const fin = P ? P.coupure.toLocaleDateString(LOC, {day:'numeric', month:'short'}) : '–';
-  const cpt = `<button type="button" class="db-cpt" data-p="${P ? 'accueil' : 'releves'}" aria-label="${B('Crédit disponible, voir le détail', 'Available credit, see details')}">
-    <div class="t">${B('Crédit disponible', 'Available credit')}<span class="${etat[0]}"><i></i>${etat[1]}</span></div>` +
+  const cpt = `<button type="button" class="db-cpt" data-p="${P ? 'accueil' : 'releves'}" aria-label="${B('Crédit disponible (estimatif), voir le détail', 'Available credit (estimate), see details')}">
+    <div class="t">${B('Crédit disponible (estimatif)', 'Available credit (estimate)')}<span class="${etat[0]}"><i></i>${etat[1]}</span></div>` +
     (C.dispo == null
       ? `<div class="v"><b>–</b><small>kWh</small></div><p class="db-vide">${B('Aucun relevé pour ce compteur. Tapez 801 ↵ sur le boîtier, puis enregistrez la valeur dans Relevés.', 'No reading for this meter. Type 801 ↵ on the unit, then record the value in Readings.')}</p>`
       : `<div class="v"><b id="db-kwh">${f(C.dispo,1)}</b><small>kWh</small></div>
@@ -2437,6 +2437,7 @@ function rpInit(){
     <button id="rp-prep" type="button">📄 ${B('Préparer le rapport', 'Prepare the report')}</button>
     <button id="rp-pdf" type="button" hidden>📤 ${B('Partager ou enregistrer le PDF', 'Share or save the PDF')}</button>
     <button id="rp-print" type="button" class="sec" hidden>🖨️ ${B('Imprimer', 'Print')}</button>
+    <div id="rp-mail-z" hidden></div>
     <p class="mut" id="rp-msg"></p>
     <p class="mut">${B("Le PDF est fabriqué dans le téléphone. « Partager » permet de l'envoyer par WhatsApp ou e-mail, ou de l'enregistrer dans Fichiers.", 'The PDF is made on the phone. “Share” lets you send it by WhatsApp or e-mail, or save it to Files.')}</p>`;
   const maj = () => {
@@ -2481,7 +2482,7 @@ function rpInit(){
       for (const x of photos) try { const j = await PDFMini.jpeg(x.blob, 900); RPX.photos.push({...j, legende:`${pvNom(x.legende)} — ${dateFr(x.dt)}${x.note ? ' — ' + x.note : ''}`}); } catch(e){}
     }
     if (!RPX.logo) try { RPX.logo = await PDFMini.jpeg('icon-512.png', 256); } catch(e){}
-    $('rp-doc').hidden = false; $('rp-print').hidden = false; $('rp-pdf').hidden = !window.PDFMini;
+    $('rp-doc').hidden = false; $('rp-print').hidden = false; $('rp-pdf').hidden = !window.PDFMini; rpMailZone();
     $('rp-msg').textContent = B('Prêt : touchez « Partager ou enregistrer le PDF ».', 'Ready: tap “Share or save the PDF”.');
     $('rp-doc').scrollIntoView({block:'start'});
   }
@@ -2580,6 +2581,64 @@ function rpPartager(){
     return;
   }
   rpTelecharger(fichier);
+}
+/* Envoi du rapport par e-mail (fonction Supabase « rapport-mail ») : à l'adresse du compte ou à une adresse de la liste (5 au plus). */
+const rpMails = () => ((DB.profil && DB.profil.mails) || []).filter(x => typeof x === 'string');
+function rpMailZone(){
+  const z = $('rp-mail-z'); if (!z) return;
+  z.hidden = !window.PDFMini;
+  const u = NU && NU.session && NU.session.user;
+  if (!u) { z.innerHTML = `<p class="mut">${ic('mail')} ${B('Pour envoyer ce rapport par e-mail, connectez-vous à votre compte : ', 'To e-mail this report, sign in to your account: ')}<button type="button" class="sec" data-p="compte">${B('Compte', 'Account')}</button></p>`; return; }
+  const L = [u.email, ...rpMails().filter(x => x !== u.email)];
+  z.innerHTML = `<div class="ct-etat" style="margin-top:14px">${ic('mail')}<b>${B('Envoyer par e-mail', 'Send by e-mail')}</b></div>
+    <label for="rp-mail-a">${B('Destinataire', 'Recipient')}</label>
+    <select id="rp-mail-a">${L.map((m, i) => `<option value="${esc(m)}">${esc(m)}${i === 0 ? B(' (mon compte)', ' (my account)') : ''}</option>`).join('')}</select>
+    <div class="row"><button type="button" id="rp-mail-go">${ic('mail')} ${B('Envoyer le rapport', 'Send the report')}</button>${rpMails().length ? `<button type="button" class="sec" id="rp-mail-del">${B("Retirer l'adresse choisie", 'Remove the chosen address')}</button>` : ''}</div>
+    <details style="margin-top:8px"><summary>${B('Ajouter une adresse (5 au plus)', 'Add an address (5 at most)')}</summary>
+      <div class="row"><input type="email" id="rp-mail-n" inputmode="email" autocomplete="email" placeholder="${B('ex. agence@exemple.cm', 'e.g. office@example.com')}"><button type="button" class="sec" id="rp-mail-add">${B('Ajouter', 'Add')}</button></div></details>
+    <p class="mut" id="rp-mail-msg">${B("L'e-mail part de l'adresse d'envoi d'Alerte Coupure 237 ; la réponse revient à votre adresse. 10 envois par jour au plus.", "The e-mail is sent from Alerte Coupure 237's sending address; replies come back to your address. 10 sendings a day at most.")}</p>`;
+  $('rp-mail-add').onclick = () => {
+    const m = $('rp-mail-n').value.trim().toLowerCase();
+    if (!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/.test(m)) return alert(B('Adresse e-mail invalide.', 'Invalid e-mail address.'));
+    const M = rpMails();
+    if (m === u.email.toLowerCase() || M.includes(m)) return alert(B('Cette adresse est déjà dans la liste.', 'This address is already in the list.'));
+    if (M.length >= 5) return alert(B('Cinq adresses au plus : retirez-en une d\'abord.', 'Five addresses at most: remove one first.'));
+    DB.profil = {...(DB.profil || {}), mails:[...M, m]}; sauver(); rpMailZone(); $('rp-mail-a').value = m;
+  };
+  if ($('rp-mail-del')) $('rp-mail-del').onclick = () => {
+    const m = $('rp-mail-a').value;
+    if (m === u.email) return alert(B("L'adresse du compte ne peut pas être retirée.", "The account address cannot be removed."));
+    DB.profil = {...(DB.profil || {}), mails:rpMails().filter(x => x !== m)}; sauver(); rpMailZone();
+  };
+  $('rp-mail-go').onclick = rpEnvoyerMail;
+}
+async function rpEnvoyerMail(){
+  const a = $('rp-mail-a').value, msg = $('rp-mail-msg'), bt = $('rp-mail-go');
+  const P = rpPeriode(), lettre = $('rp-quoi').value === 'lettre';
+  const nom = `${lettre ? B('Reclamation', 'Claim') : B('Rapport', 'Report')} ${S.nom} ${P ? P.d0 + B(' au ', ' to ') + P.d1 : ''}`.replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') + '.pdf';
+  bt.disabled = true; msg.className = 'mut'; msg.textContent = B('Envoi en cours…', 'Sending…');
+  try {
+    const o = rpPdfOctets();
+    if (o.length > 6e6) throw {code:'taille'};
+    let bin = ''; for (let i = 0; i < o.length; i += 0x8000) bin += String.fromCharCode.apply(null, o.subarray(i, i + 0x8000));
+    if (a !== NU.session.user.email) await nuageSync();   // la liste d'adresses doit être en ligne pour être acceptée
+    await nuApi('POST', '/functions/v1/rapport-mail', {a, nom, pdf:btoa(bin),
+      sujet:`${lettre ? B('Réclamation', 'Claim') : B('Rapport', 'Report')} Alerte Coupure 237 — ${S.nom}${P ? ' — ' + P.d0 + B(' au ', ' to ') + P.d1 : ''}`,
+      texte:B(`Bonjour,\n\nVeuillez trouver ci-joint ${lettre ? 'la lettre de réclamation' : 'le rapport'} du compteur « ${S.nom} »${S.num ? ' (n° ' + S.num + ')' : ''}${P ? ', pour la période du ' + P.d0 + ' au ' + P.d1 : ''}.`,
+              `Hello,\n\nPlease find attached the ${lettre ? 'claim letter' : 'report'} for meter “${S.nom}”${S.num ? ' (no. ' + S.num + ')' : ''}${P ? ', for ' + P.d0 + ' to ' + P.d1 : ''}.`)}, null, 90000);
+    msg.className = 'ct-msg'; msg.textContent = B(`✓ Rapport envoyé à ${a}. Pensez à regarder dans les indésirables.`, `✓ Report sent to ${a}. Remember to check the spam folder.`);
+    toast(B('Rapport envoyé.', 'Report sent.'));
+  } catch(e) {
+    const c = e && e.code;
+    msg.className = 'ct-msg ko';
+    msg.textContent = e && e.reseau ? B('Pas de connexion internet : réessayez quand le réseau revient.', 'No internet connection: try again when the network is back.')
+      : c === 'config' ? B("L'envoi d'e-mails n'est pas encore activé sur le serveur. Utilisez « Partager » en attendant.", 'E-mail sending is not yet enabled on the server. Use “Share” meanwhile.')
+      : c === 'liste' ? B("Cette adresse n'est pas encore enregistrée en ligne : touchez « Synchroniser maintenant » dans Compte, puis réessayez.", 'This address is not saved online yet: tap “Sync now” in Account, then try again.')
+      : c === 'limite' ? B('Limite atteinte : 10 envois par jour. Réessayez demain, ou utilisez « Partager ».', 'Limit reached: 10 sendings a day. Try again tomorrow, or use “Share”.')
+      : c === 'taille' ? B('Le PDF est trop lourd pour l\'e-mail (plus de 6 Mo) : décochez les photos, ou utilisez « Partager ».', 'The PDF is too large for e-mail (over 6 MB): untick the photos, or use “Share”.')
+      : e && e.auth ? B('Connectez-vous à votre compte pour envoyer le rapport.', 'Sign in to your account to send the report.')
+      : B("L'e-mail n'a pas pu partir. Réessayez dans un moment, ou utilisez « Partager ».", 'The e-mail could not be sent. Try again later, or use “Share”.');
+  } finally { bt.disabled = false; }
 }
 function rpTelecharger(fichier){
   const u = URL.createObjectURL(fichier), a = document.createElement('a');
@@ -4029,7 +4088,7 @@ const nuBaseCle = () => 'ac237-nuage-base-' + NU.session.user.id;
 async function nuFetch(meth, chemin, corps, opt = {}){
   const h = {'Content-Type':'application/json', apikey:SIG.cle, ...(opt.h || {})};
   if (opt.jeton) h.Authorization = 'Bearer ' + opt.jeton;
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), opt.delai || 20000);
   let r;
   try { r = await fetch(SIG.url.replace(/\/$/, '') + chemin, {method:meth, headers:h, body:corps == null ? undefined : JSON.stringify(corps), signal:ctl.signal}); }
   catch(e) { throw {reseau:true}; }
@@ -4054,12 +4113,12 @@ async function nuJeton(){
   }
   return NU.session.access_token;
 }
-async function nuApi(meth, chemin, corps, h){
-  try { return await nuFetch(meth, chemin, corps, {jeton:await nuJeton(), h}); }
+async function nuApi(meth, chemin, corps, h, delai){
+  try { return await nuFetch(meth, chemin, corps, {jeton:await nuJeton(), h, delai}); }
   catch(e) {   // jeton refusé avant son heure d'expiration : on le renouvelle une fois et on réessaie
     if (e.status !== 401 || !NU.session) throw e;
     NU.session.expires_at = 0;
-    return nuFetch(meth, chemin, corps, {jeton:await nuJeton(), h});
+    return nuFetch(meth, chemin, corps, {jeton:await nuJeton(), h, delai});
   }
 }
 const MDP_FAIBLE = () => B('Mot de passe trop faible : au moins 8 caractères, avec des lettres et des chiffres.', 'Password too weak: at least 8 characters, with letters and numbers.');

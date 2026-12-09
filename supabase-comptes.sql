@@ -50,3 +50,13 @@ revoke all on function public.sauvegardes_maj() from public, anon, authenticated
 drop trigger if exists sauvegardes_maj on public.sauvegardes;
 create trigger sauvegardes_maj before insert or update on public.sauvegardes
   for each row execute function public.sauvegardes_maj();
+
+-- Rapports envoyés par e-mail (fonction rapport-mail) : sert seulement à limiter à 10 envois par compte et par 24 h.
+create table if not exists public.rapports_envois (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  quand timestamptz not null default now()
+);
+create index if not exists rapports_envois_user_quand on public.rapports_envois(user_id, quand);
+alter table public.rapports_envois enable row level security;
+revoke all on public.rapports_envois from anon, authenticated;
