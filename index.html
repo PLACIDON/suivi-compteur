@@ -458,6 +458,16 @@ dialog::backdrop{background:rgba(8,10,14,.55)!important;-webkit-backdrop-filter:
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
+/* Compte */
+.ct-onglets{display:flex;gap:4px;padding:4px;background:var(--card2);border:1px solid var(--line);border-radius:12px;margin-bottom:6px}
+.ct-onglets button{flex:1;margin:0;padding:9px 6px;background:transparent;color:var(--mut);border:0;box-shadow:none;font-size:13.5px}
+.ct-onglets button[aria-selected=true]{background:var(--card);color:var(--txt);box-shadow:var(--ombre)}
+.ct-etat{display:flex;align-items:center;gap:10px;font-size:14px}
+.ct-etat .ic{flex:none}
+.ct-msg{min-height:1.2em;margin:10px 0 0;font-size:14px}
+.ct-msg.ko{color:var(--bad)}
+#sb-compte .ct-point{width:8px;height:8px;border-radius:50%;background:var(--ok);margin-left:auto;flex:none}
+body.sb-mini #sb-compte .ct-point{display:none}
 @media print{#sb,#sb-voile,nav#bn,#toast,header#hd{display:none!important}body{padding:0!important}}
 </style>
 <script>
@@ -467,7 +477,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 </script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol><symbol id="i-phone-m" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol><symbol id="i-zap-off" viewBox="0 0 24 24"><path d="M12.41 6.75 13 2l-2.43 2.92"/><path d="M18.57 12.91 21 10h-5.34"/><path d="M8 8 3 14h9l-1 8 5-6"/><path d="m2 2 20 20"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol><symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></symbol><symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/></symbol><symbol id="i-video" viewBox="0 0 24 24"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></symbol><symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/></symbol><symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></symbol><symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1z"/><path d="M21 12h1M18.5 4.5 18 5M2 12h1M12 2v1M4.93 4.93l.71.71"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></symbol><symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol><symbol id="i-vol-x" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></symbol><symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></symbol><symbol id="i-sleep" viewBox="0 0 24 24"><path d="M2 4h6l-6 8h6M12 4h4l-4 5h4"/><path d="M19 13a7 7 0 1 1-7-7"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol><symbol id="i-phone-m" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol><symbol id="i-zap-off" viewBox="0 0 24 24"><path d="M12.41 6.75 13 2l-2.43 2.92"/><path d="M18.57 12.91 21 10h-5.34"/><path d="M8 8 3 14h9l-1 8 5-6"/><path d="m2 2 20 20"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol><symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></symbol><symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/></symbol><symbol id="i-video" viewBox="0 0 24 24"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></symbol><symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/></symbol><symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></symbol><symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1z"/><path d="M21 12h1M18.5 4.5 18 5M2 12h1M12 2v1M4.93 4.93l.71.71"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></symbol><symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol><symbol id="i-vol-x" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></symbol><symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol><symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M5.78 5.78A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.31-.19M21.53 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7 7 0 0 0 10 5.07"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol><symbol id="i-sleep" viewBox="0 0 24 24"><path d="M2 4h6l-6 8h6M12 4h4l-4 5h4"/><path d="M19 13a7 7 0 1 1-7-7"/></symbol></defs></svg>
 <aside id="sb" aria-label="Navigation principale">
   <div class="sb-tete"><img src="icon.svg" alt="" width="32" height="32"><span class="sb-nom">Alerte Coupure 237<small>Courant et compteur prépayé</small></span><button type="button" id="sb-pli" class="ib" aria-label="Réduire le menu"><svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg></button></div>
   <div class="sb-cpt"><label for="c-sel">Compteur actif</label><select id="c-sel"></select></div>
@@ -485,6 +495,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <button type="button" data-p="rapports"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span>Rapports</span></button>
     <button type="button" data-p="codes"><svg class="ic" aria-hidden="true"><use href="#i-hash"/></svg><span>Codes du boîtier</span></button>
     <p class="sb-g">Application</p>
+    <button type="button" data-p="compte" id="sb-compte"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Compte</span></button>
     <button type="button" data-p="reglages"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Paramètres</span></button>
     <button type="button" data-p="manuel"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>Manuel</span></button>
     <button type="button" id="sb-partager"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span>Partager l'application</span></button>
@@ -834,11 +845,14 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <div class="row"><button id="g-save">Enregistrer</button><button class="sec" id="g-reset">Valeurs par défaut</button></div>
   </div>
   <div class="card"><h2>Sauvegarde</h2>
-    <p class="mut">Les données restent uniquement sur cet appareil. Exportez-les régulièrement.</p>
+    <p class="mut">Sans compte, les données restent uniquement sur cet appareil : exportez-les régulièrement, ou connectez-vous pour les sauvegarder en ligne.</p>
+    <button type="button" class="sec" data-p="compte" style="margin-top:0"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg> Compte et sauvegarde en ligne</button>
     <div class="row"><button class="sec" id="g-exp">Exporter</button><button class="sec" id="g-imp">Importer</button><button class="sec" id="g-clr" style="color:var(--bad);border-color:var(--bad)">Vider ce compteur</button></div>
     <input type="file" id="g-file" accept="application/json" hidden>
   </div>
 </section>
+
+<section id="p-compte"><div id="ct-zone"></div></section>
 </main>
 
 <button id="giro" type="button" hidden aria-label="Alertes importantes"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="giro-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".55" stop-color="#e11d2e"/><stop offset="1" stop-color="#a30f1f"/></linearGradient><linearGradient id="giro-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b93a1"/><stop offset="1" stop-color="#4b5563"/></linearGradient></defs><g stroke="#ffd34d" stroke-width="2" stroke-linecap="round"><path d="M16 1.5v3M5.2 5.8l2.1 2.1M26.8 5.8l-2.1 2.1M1.8 15h3M30.2 15h-3"/></g><path d="M8 23v-7a8 8 0 0 1 16 0v7z" fill="url(#giro-d)"/><path d="M11.2 21v-5a4.8 4.8 0 0 1 3.4-4.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="17" r="2.6" fill="#ffe08a"/><rect x="5" y="22.5" width="22" height="6.5" rx="2" fill="url(#giro-s)"/><rect x="5" y="22.5" width="22" height="2" rx="1" fill="#a7aebb"/></svg><b id="giro-n"></b></button>
@@ -881,7 +895,7 @@ DB.compteurs = DB.compteurs.map(c => ({...nouveauCompteur(), ...c}));
 DB.compteurs.forEach(c => { if (!c.cfg.mode) { c.cfg.mode = 'global'; c.cfg.seuil = 110; } });
 let S = DB.compteurs.find(c => c.id === DB.actif) || DB.compteurs[0];
 DB.actif = S.id;
-const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(DB)); } catch(e){} };
+const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(DB)); } catch(e){} nuagePlus(); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Langue ----------
    Le français est la langue d'écriture. En anglais : les textes fixes sont remplacés à l'affichage d'après le dictionnaire D,
@@ -947,7 +961,7 @@ const D = {
   "Acheter une recharge par téléphone":"Buy a top-up by phone", "MTN Mobile Money, puis le menu de paiement de factures":"MTN Mobile Money, then the bill payment menu", "Orange Money, puis le menu de paiement de factures":"Orange Money, then the bill payment menu", "Les menus des opérateurs changent : vérifiez le chemin exact auprès de votre opérateur.":"Operator menus change: check the exact path with your operator.", "Mes codes":"My codes", "Ajouter le code":"Add code",
   "Numéro du compteur (11 à 13 chiffres)":"Meter number (11 to 13 digits)", "Supprimer ce compteur":"Delete this meter", "Ajouter un compteur":"Add a meter", "Chaque compteur a ses propres recharges, relevés, appareils, coupures et tarifs. Changez de compteur avec la liste en haut de l'écran.":"Each meter has its own top-ups, readings, appliances, outages and tariffs. Switch meters with the list at the top of the screen.", "Ajouter le compteur":"Add meter",
   "Tarifs par tranche":"Tiered tariffs", "Vérifiez ces valeurs sur un reçu ou auprès de l'agence. Le cumul repart de zéro chaque 1er du mois.":"Check these values against a receipt or with the agency. The running total resets on the 1st of each month.", "Mode de calcul":"Calculation mode", "Tranche atteinte : toute la recharge au prix de la tranche atteinte":"Tier reached: the whole top-up at the price of the tier reached", "Progressif : chaque kWh au prix de sa tranche":"Progressive: each kWh at the price of its own tier", "TVA (%)":"VAT (%)", "TVA à partir de (kWh/mois)":"VAT from (kWh/month)", "Valeurs par défaut":"Default values", "Barème officiel (ARSEL)":"Official tariff (ARSEL)", "Usage domestique ou résidentiel : 50 / 79 / 94 / 99 F":"Domestic or residential use: 50 / 79 / 94 / 99 F", "Autres usages (non résidentiel) : 84 / 92 / 99 F":"Other uses (non-residential): 84 / 92 / 99 F", "Source : décision ARSEL n° 0096 du 28 mai 2012, tarifs hors taxes en vigueur depuis le 1er juin 2012. Domestique : 50 F jusqu'à 110 kWh par mois, 79 F de 111 à 400, 94 F de 401 à 800, 99 F de 801 à 2 000. Non résidentiel : 84 F jusqu'à 110, 92 F de 111 à 400, 99 F de 401 à 1 000. TVA (19,25 %) non appliquée jusqu'à 110 kWh par mois.":"Source: ARSEL decision no. 0096 of 28 May 2012, prices excluding tax in force since 1 June 2012. Domestic: 50 F up to 110 kWh a month, 79 F from 111 to 400, 94 F from 401 to 800, 99 F from 801 to 2,000. Non-residential: 84 F up to 110, 92 F from 111 to 400, 99 F from 401 to 1,000. VAT (19.25%) not charged up to 110 kWh a month.",
-  "Sauvegarde":"Backup", "Les données restent uniquement sur cet appareil. Exportez-les régulièrement.":"Data stays on this device only. Export it regularly.", "Exporter":"Export", "Importer":"Import", "Vider ce compteur":"Clear this meter",
+  "Sauvegarde":"Backup", "Sans compte, les données restent uniquement sur cet appareil : exportez-les régulièrement, ou connectez-vous pour les sauvegarder en ligne.":"Without an account, data stays on this device only: export it regularly, or sign in to back it up online.", "Compte et sauvegarde en ligne":"Account and online backup", "Compte":"Account", "Exporter":"Export", "Importer":"Import", "Vider ce compteur":"Clear this meter",
   "Accueil":"Home", "Recharges":"Top-ups", "Relevés":"Readings", "Plus":"More",
   "Estimé":"Estimated", "Aucune recharge enregistrée.":"No top-up recorded.", "Supprimer":"Delete", "kWh disponibles":"kWh available", "Aucun relevé enregistré.":"No reading recorded.", "Cumul déjà acheté":"Already bought", "kWh obtenus":"kWh obtained", "Prix (FCFA/kWh)":"Price (FCFA/kWh)", "au-delà":"beyond",
   "Appareil":"Appliance", "h/jour":"h/day", "kWh/mois":"kWh/month", "FCFA/mois":"FCFA/month", "Aucun appareil enregistré.":"No appliance recorded.", "Horaire":"Time", "Remarque":"Note", "Aucune coupure notée.":"No outage recorded.", "Lieux":"Places", "Motif":"Reason",
@@ -3858,6 +3872,7 @@ const PAGES = {
   plus:[B('Plus', 'More'), B('Toutes les fonctions de l\'application', 'All the app\'s features')],
   manuel:[B('Manuel d\'utilisation', 'User manual'), B('Notice illustrée', 'Illustrated guide')],
   soutien:[B('Soutenir l\'application', 'Support the app'), ''],
+  compte:[B('Compte', 'Account'), B('Connexion, profil et sauvegarde en ligne', 'Sign-in, profile and online backup')],
 };
 let PAGE = 'home';
 const dateLongue = () => { const d = new Date(), s = d.toLocaleDateString(LOC, {weekday:'long', day:'numeric', month:'long'}); return s[0].toUpperCase() + s.slice(1) + ' · ' + d.toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'}); };
@@ -3908,8 +3923,346 @@ const ilya = dt => {
 };
 const salut = () => { const h = new Date().getHours(); return h < 5 || h >= 18 ? B('Bonsoir', 'Good evening') : h < 12 ? B('Bonjour', 'Good morning') : B('Bonjour', 'Good afternoon'); };
 
+/* ================= Compte et sauvegarde en ligne (v43) =================
+   Connexion par e-mail avec Supabase Auth, appelé directement (sans bibliothèque, pour rester utilisable hors ligne).
+   Les données restent d'abord dans le téléphone (localStorage). Une fois connecté, l'objet DB est recopié dans la table
+   sauvegardes (une ligne par compte, protégée par RLS : auth.uid() = user_id) et fusionné avec les autres appareils.
+   Fusion à trois voies : on garde la dernière version synchronisée (« base ») ; ce qui a changé d'un côté seulement est repris,
+   les lignes (recharges, relevés…) sont fusionnées une à une par identifiant, et en cas de conflit le téléphone l'emporte.
+   Avant chaque remplacement local, une copie de l'état précédent est gardée (suivi-compteur-v2-avant-sync). */
+var NU = null;
+const NU_CLE = 'ac237-compte', NU_LIE = 'ac237-compte-lie', NU_COPIE = 'suivi-compteur-v2-avant-sync';
+/* Réglages propres à l'appareil : jamais envoyés ni écrasés. */
+const NU_LOCAL = ['appareil', 'push', 'actif', 'giroVeille', 'giroVus', 'lang', 'theme', 'rappel', 'paDetect', 'carte', 'open'];
+const nuStable = v => v && typeof v === 'object'
+  ? (Array.isArray(v) ? '[' + v.map(nuStable).join(',') + ']' : '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + nuStable(v[k])).join(',') + '}')
+  : (JSON.stringify(v) ?? 'null');
+const nuEgal = (a, b) => nuStable(a) === nuStable(b);
+const nuObjet = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const nuIds = a => Array.isArray(a) && a.every(x => nuObjet(x) && x.id != null);
+function nuPartie(db){ const o = {}; for (const k in db) if (!NU_LOCAL.includes(k)) o[k] = db[k]; return JSON.parse(JSON.stringify(o)); }
+function nuFusion(b, l, r){
+  if (nuEgal(l, r)) return l;
+  if (b !== undefined && nuEgal(l, b)) return r;
+  if (b !== undefined && nuEgal(r, b)) return l;
+  if (l === undefined) return r;
+  if (r === undefined) return l;
+  if (nuObjet(l) && nuObjet(r)) {
+    const o = {}, bb = nuObjet(b) ? b : {};
+    for (const k of new Set([...Object.keys(l), ...Object.keys(r)])) { const v = nuFusion(bb[k], l[k], r[k]); if (v !== undefined) o[k] = v; }
+    return o;
+  }
+  if (nuIds(l) && nuIds(r)) {
+    const carte = a => new Map((nuIds(a) ? a : []).map(x => [x.id, x])), bm = carte(b), lm = carte(l), rm = carte(r), out = [];
+    for (const x of l) {
+      if (rm.has(x.id)) out.push(nuFusion(bm.get(x.id), x, rm.get(x.id)));
+      else if (!(bm.has(x.id) && nuEgal(bm.get(x.id), x))) out.push(x);      // supprimée ailleurs et inchangée ici : on la retire
+    }
+    for (const y of r) if (!lm.has(y.id) && !(bm.has(y.id) && nuEgal(bm.get(y.id), y))) out.push(y);
+    return out;
+  }
+  return l;
+}
+const nuVide = c => !c.num && ['recharges', 'releves', 'appareils', 'coupures', 'codes', 'lectures', 'mesures', 'jetons'].every(k => !(c[k] || []).length);
+/* Premier rapprochement d'un appareil avec un compte : le compteur vide créé d'office disparaît,
+   et un compteur de même numéro des deux côtés devient un seul compteur. */
+function nuPremiere(loc, dist){
+  const rc = Array.isArray(dist.compteurs) ? dist.compteurs : [];
+  if (!rc.length || !Array.isArray(loc.compteurs)) return loc;
+  loc.compteurs = loc.compteurs.filter(c => !nuVide(c)).map(c => {
+    const m = c.num && rc.find(x => x.num === c.num);
+    if (m && m.id !== c.id) { if (DB.actif === c.id) DB.actif = m.id; return {...c, id:m.id}; }
+    return c;
+  });
+  return loc;
+}
+const nuLire = (k, def = null) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch(e) { return def; } };
+const nuEcrire = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
+const nuBaseCle = () => 'ac237-nuage-base-' + NU.session.user.id;
+
+/* ---------- Appels au serveur (seulement la clé publique ; le jeton de l'utilisateur pour ses propres données) ---------- */
+async function nuFetch(meth, chemin, corps, opt = {}){
+  const h = {'Content-Type':'application/json', apikey:SIG.cle, ...(opt.h || {})};
+  if (opt.jeton) h.Authorization = 'Bearer ' + opt.jeton;
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+  let r;
+  try { r = await fetch(SIG.url.replace(/\/$/, '') + chemin, {method:meth, headers:h, body:corps == null ? undefined : JSON.stringify(corps), signal:ctl.signal}); }
+  catch(e) { throw {reseau:true}; }
+  finally { clearTimeout(t); }
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch(e) {}
+  if (!r.ok) throw {status:r.status, code:String((j && (j.error_code || j.code)) || ''), msg:(j && (j.msg || j.message || j.error_description || j.error)) || ''};
+  return j;
+}
+const nuRetour = () => location.origin + location.pathname;
+function nuGarderSession(s){
+  const ex = s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600);
+  NU.session = {access_token:s.access_token, refresh_token:s.refresh_token, expires_at:ex, user:s.user || (NU.session && NU.session.user) || null};
+  nuEcrire(NU_CLE, NU.session);
+}
+async function nuJeton(){
+  if (!NU.session) throw {auth:true};
+  if (NU.session.expires_at * 1000 - Date.now() > 60e3) return NU.session.access_token;
+  try { nuGarderSession(await nuFetch('POST', '/auth/v1/token?grant_type=refresh_token', {refresh_token:NU.session.refresh_token})); }
+  catch(e) {
+    if (!e.reseau && e.status >= 400 && e.status < 500) { nuFinSession(); NU.msg = [B('Votre session a expiré : reconnectez-vous. Vos données restent sur cet appareil.', 'Your session has expired: sign in again. Your data stays on this device.'), 'ko']; nuRendre(); }
+    throw e;
+  }
+  return NU.session.access_token;
+}
+async function nuApi(meth, chemin, corps, h){
+  try { return await nuFetch(meth, chemin, corps, {jeton:await nuJeton(), h}); }
+  catch(e) {   // jeton refusé avant son heure d'expiration : on le renouvelle une fois et on réessaie
+    if (e.status !== 401 || !NU.session) throw e;
+    NU.session.expires_at = 0;
+    return nuFetch(meth, chemin, corps, {jeton:await nuJeton(), h});
+  }
+}
+const MDP_FAIBLE = () => B('Mot de passe trop faible : au moins 8 caractères, avec des lettres et des chiffres.', 'Password too weak: at least 8 characters, with letters and numbers.');
+const mdpOk = p => p.length >= 8 && /\d/.test(p) && /\p{L}/u.test(p);
+function nuErreur(e){
+  if (e && e.reseau) return B('Pas de connexion internet. Réessayez quand le réseau revient.', 'No internet connection. Try again when the network is back.');
+  const c = (e && e.code) || '', m = (e && e.msg) || '';
+  if (c === 'invalid_credentials' || /invalid login/i.test(m)) return B('E-mail ou mot de passe incorrect.', 'Incorrect e-mail or password.');
+  if (c === 'email_not_confirmed' || /not confirmed/i.test(m)) return B('Adresse pas encore confirmée : ouvrez le lien reçu par e-mail (pensez aux indésirables).', 'Address not confirmed yet: open the link sent by e-mail (check your spam folder).');
+  if (c === 'user_already_exists' || c === 'email_exists' || /already registered/i.test(m)) return B('Un compte existe déjà avec cette adresse : connectez-vous.', 'An account already exists with this address: sign in.');
+  if (c === 'weak_password' || /password should/i.test(m)) return MDP_FAIBLE();
+  if (c === 'same_password') return B("Choisissez un mot de passe différent de l'ancien.", 'Choose a password different from the old one.');
+  if (c === 'email_address_invalid' || c === 'email_address_not_authorized') return B('Cette adresse e-mail ne peut pas recevoir de message du service pour le moment.', 'This e-mail address cannot receive messages from the service for now.');
+  if (c === 'signup_disabled') return B('Les inscriptions sont fermées pour le moment.', 'Sign-ups are closed for now.');
+  if ((e && e.status === 429) || /rate.?limit/i.test(c + ' ' + m)) return B("Trop de tentatives ou d'e-mails envoyés. Réessayez dans une heure.", 'Too many attempts or e-mails sent. Try again in an hour.');
+  return B('Opération impossible pour le moment. Réessayez plus tard.', 'Not possible right now. Try again later.') + (m ? ' (' + m + ')' : '');
+}
+
+/* ---------- Synchronisation ---------- */
+function nuagePlus(){
+  if (!NU || !NU.session || NU.applique) return;
+  NU.sale = true; clearTimeout(NU.t); NU.t = setTimeout(nuageSync, 4000);
+}
+function nuAppliquer(fus){
+  const garde = {}; NU_LOCAL.forEach(k => { if (k in DB) garde[k] = DB[k]; });
+  try { localStorage.setItem(NU_COPIE, JSON.stringify(DB)); } catch(e) {}
+  const n = {...fus, ...garde};
+  n.compteurs = (Array.isArray(n.compteurs) ? n.compteurs : []).filter(nuObjet).map(c => ({...nouveauCompteur(), ...c}));
+  if (!n.compteurs.length) n.compteurs.push(nouveauCompteur());
+  DB = n;
+  S = DB.compteurs.find(c => c.id === DB.actif) || DB.compteurs[0]; DB.actif = S.id;
+  NU.applique = true; try { sauver(); tout(); } finally { NU.applique = false; }
+  const z = $('ct-zone');   // le nom (et le reste de l'écran Compte) suit les données reçues, sauf pendant une saisie
+  if (z && $('ct-f-nom') && !z.contains(document.activeElement)) nuRendre();
+}
+async function nuageSync(manuel){
+  if (!NU || !NU.session) return;
+  if (NU.encours) { NU.encore = true; return; }
+  clearTimeout(NU.t); NU.encours = true; NU.etat = 'sync'; nuRendreEtat();
+  try {
+    await nuJeton();
+    const uid = NU.session.user.id;
+    for (let essai = 0; ; essai++) {
+      if (essai > 4) throw {code:'conflit'};
+      const rows = await nuApi('GET', '/rest/v1/sauvegardes?select=donnees,version&user_id=eq.' + uid);
+      const dist = Array.isArray(rows) && rows[0] ? rows[0] : null, base = nuLire(nuBaseCle()) ?? undefined;
+      NU.sale = false;
+      let loc = nuPartie(DB);
+      if (dist && base === undefined) loc = NU.remplacer ? dist.donnees : nuPremiere(loc, dist.donnees);
+      const fus = dist ? nuFusion(base, loc, dist.donnees) : loc;
+      if (!nuEgal(fus, nuPartie(DB))) nuAppliquer(fus);
+      NU.remplacer = false;
+      if (dist && nuEgal(fus, dist.donnees)) { nuEcrire(nuBaseCle(), fus); break; }
+      let res;
+      try {
+        res = dist   // n'écrit que si personne n'a écrit depuis la lecture (même version), sinon on relit et on refusionne
+          ? await nuApi('PATCH', `/rest/v1/sauvegardes?user_id=eq.${uid}&version=eq.${dist.version}`, {donnees:fus, version:dist.version + 1, appareil:DB.appareil}, {Prefer:'return=representation'})
+          : await nuApi('POST', '/rest/v1/sauvegardes', {donnees:fus, appareil:DB.appareil}, {Prefer:'return=representation'});
+      } catch(e) { if (e.status === 409) continue; throw e; }
+      if (Array.isArray(res) && res.length) { nuEcrire(nuBaseCle(), fus); break; }
+    }
+    nuEcrire(NU_LIE, uid);
+    NU.etat = 'ok'; NU.err = ''; NU.quand = Date.now(); nuEcrire('ac237-nuage-quand', NU.quand);
+    if (manuel) toast(B('Données synchronisées.', 'Data synced.'));
+  } catch(e) {
+    NU.etat = !NU.session ? 'off' : e && e.reseau ? 'horsligne' : 'erreur';
+    NU.err = e && e.reseau ? '' : nuErreur(e);
+    if (manuel && NU.etat === 'erreur') alert(NU.err);
+  } finally {
+    NU.encours = false; nuRendreEtat();
+    if (NU.encore) { NU.encore = false; if (NU.session) NU.t = setTimeout(nuageSync, 1500); }
+  }
+}
+
+/* ---------- Session ---------- */
+function nuFinSession(){ NU.session = null; nuEcrire(NU_CLE, null); NU.etat = 'off'; NU.sale = false; clearTimeout(NU.t); nuMarque(); }
+function nuMarque(){
+  const b = $('sb-compte'); if (!b) return;
+  const p = b.querySelector('.ct-point'); if (p) p.remove();
+  if (NU && NU.session) b.insertAdjacentHTML('beforeend', '<i class="ct-point" aria-hidden="true"></i>');
+  b.title = NU && NU.session && NU.session.user ? B('Compte : ', 'Account: ') + NU.session.user.email : B('Compte', 'Account');
+}
+async function nuConnecte(s, quoi){
+  nuGarderSession(s);
+  try { NU.session.user = await nuApi('GET', '/auth/v1/user'); nuEcrire(NU_CLE, NU.session); } catch(e) {}
+  const u = NU.session && NU.session.user;
+  if (!u || !u.id) { nuFinSession(); NU.msg = [nuErreur({}), 'ko']; return nuRendre(); }
+  const lie = nuLire(NU_LIE);
+  NU.remplacer = false;
+  if (lie && lie !== u.id && nuLire('ac237-nuage-base-' + u.id) == null && DB.compteurs.some(c => !nuVide(c)))
+    NU.remplacer = !confirm(B("Cet appareil contient les données d'un autre compte.\n\nOK : les ajouter à ce compte.\nAnnuler : afficher seulement les données de ce compte (une copie de celles de l'appareil est gardée).",
+      "This device holds another account's data.\n\nOK: add them to this account.\nCancel: show only this account's data (a copy of the device data is kept)."));
+  const nom = u.user_metadata && u.user_metadata.nom;
+  if (nom && !(DB.profil && DB.profil.nom)) { DB.profil = {...(DB.profil || {}), nom}; sauver(); }
+  NU.mode = 'connexion'; NU.msg = quoi ? [quoi, ''] : null;
+  nuMarque(); nuRendre(); nuageSync();
+}
+async function nuDeconnexion(){
+  if (!confirm(B('Se déconnecter ? Les données restent sur cet appareil.', 'Sign out? Your data stays on this device.'))) return;
+  if (NU.sale && navigator.onLine) await nuageSync();
+  const j = NU.session && NU.session.access_token;
+  nuFinSession();
+  if (j) nuFetch('POST', '/auth/v1/logout', null, {jeton:j}).catch(() => {});
+  NU.msg = [B('Vous êtes déconnecté. Vos données restent sur cet appareil.', 'You are signed out. Your data stays on this device.'), ''];
+  nuRendre();
+}
+
+/* ---------- Écran « Compte » ---------- */
+function nuRendreEtat(){
+  const el = $('ct-etat'); if (!el) return;
+  const q = NU.quand ? ilya(new Date(NU.quand)) : '';
+  const [ico, cl, t] = NU.etat === 'sync' ? ['refresh', '', B('Synchronisation…', 'Syncing…')]
+    : NU.etat === 'horsligne' ? ['cloud-off', 'w', B("Hors connexion : vos changements sont gardés sur l'appareil et seront envoyés au retour du réseau.", 'Offline: your changes are kept on the device and will be sent when the network is back.')]
+    : NU.etat === 'erreur' ? ['alert', 'ko', B('Synchronisation impossible : ', 'Sync failed: ') + (NU.err || '')]
+    : NU.quand ? ['check-circle', 'ok', B('Données sauvegardées en ligne', 'Data backed up online') + (q ? ' · ' + q : '')]
+    : ['cloud', '', B('Pas encore synchronisé.', 'Not synced yet.')];
+  el.innerHTML = ic(ico, cl) + '<span></span>'; el.lastChild.textContent = t;
+}
+function nuMsg(t, ko){ const m = $('ct-msg'); if (m) { m.textContent = t || ''; m.className = 'ct-msg' + (ko ? ' ko' : ''); } }
+function nuRendre(){
+  const el = $('ct-zone'); if (!el || !NU) return;
+  if (!sigActif()) { el.innerHTML = `<div class="card"><p class="mut">${B('Les comptes ne sont pas disponibles sur cette version.', 'Accounts are not available in this version.')}</p></div>`; return; }
+  const u = NU.session && NU.session.user;
+  if (NU.mode === 'nouveau-mdp' && NU.session) {
+    el.innerHTML = `<div class="card"><h2>${ic('key')}${B('Nouveau mot de passe', 'New password')}</h2>
+      <form id="ct-f-mdp" novalidate><p class="mut" style="margin:0">${B('Choisissez un nouveau mot de passe', 'Choose a new password')}${u ? B(' pour ', ' for ') + '<b>' + esc(u.email) + '</b>' : ''}.</p>
+      <label for="ct-mdp1">${B('Nouveau mot de passe (8 caractères au moins)', 'New password (at least 8 characters)')}</label><input type="password" id="ct-mdp1" autocomplete="new-password" minlength="8" required>
+      <button type="submit">${B('Enregistrer le mot de passe', 'Save password')}</button><p id="ct-msg" class="ct-msg" role="status"></p></form></div>`;
+  } else if (u) {
+    const nom = (DB.profil && DB.profil.nom) || (u.user_metadata && u.user_metadata.nom) || '';
+    el.innerHTML = `<div class="card"><h2>${ic('user')}${B('Mon profil', 'My profile')}</h2>
+      <p style="margin:0 0 4px"><b>${esc(nom || u.email)}</b></p><p class="mut" style="margin:0">${esc(u.email)}</p>
+      <form id="ct-f-nom" novalidate><label for="ct-nom">${B('Nom affiché', 'Display name')}</label><input id="ct-nom" autocomplete="name" maxlength="60" value="${esc(nom)}">
+      <button type="submit" class="sec">${B('Enregistrer le nom', 'Save name')}</button></form>
+      <p id="ct-msg" class="ct-msg" role="status"></p></div>
+    <div class="card"><h2>${ic('cloud')}${B('Sauvegarde en ligne', 'Online backup')}</h2>
+      <div class="ct-etat" id="ct-etat"></div>
+      <p class="mut">${B("Vos compteurs, recharges, relevés et réglages sont copiés sur votre compte et retrouvés sur vos autres appareils connectés au même compte. Tout reste aussi dans ce téléphone : sans réseau, l'application fonctionne normalement. Les photos de preuves restent sur l'appareil.", 'Your meters, top-ups, readings and settings are copied to your account and found again on your other devices signed in to the same account. Everything also stays on this phone: without a network, the app works as usual. Evidence photos stay on the device.')}</p>
+      <div class="row"><button type="button" id="ct-sync">${ic('refresh')} ${B('Synchroniser maintenant', 'Sync now')}</button><button type="button" class="sec" id="ct-out">${ic('logout')} ${B('Se déconnecter', 'Sign out')}</button></div></div>
+    <div class="card"><h2>${ic('lock')}${B('Sécurité', 'Security')}</h2>
+      <form id="ct-f-mdp" novalidate><label for="ct-mdp1">${B('Nouveau mot de passe (8 caractères au moins)', 'New password (at least 8 characters)')}</label><input type="password" id="ct-mdp1" autocomplete="new-password" minlength="8">
+      <button type="submit" class="sec">${B('Changer le mot de passe', 'Change password')}</button><p id="ct-msg2" class="ct-msg" role="status"></p></form>
+      <p class="mut" style="margin-top:14px">${B('Supprimer la copie en ligne efface vos données du serveur (pas de cet appareil), puis vous déconnecte.', 'Deleting the online copy erases your data from the server (not from this device), then signs you out.')}</p>
+      <button type="button" class="sec" id="ct-suppr" style="color:var(--bad);border-color:var(--bad)">${B('Supprimer la copie en ligne', 'Delete the online copy')}</button></div>`;
+    nuRendreEtat();
+  } else {
+    const m = NU.mode === 'inscription' || NU.mode === 'oubli' ? NU.mode : 'connexion', o = (k, t) => `<button type="button" role="tab" data-ct-mode="${k}" aria-selected="${m === k}">${t}</button>`;
+    el.innerHTML = `<div class="card"><h2>${ic('cloud')}${B('Sauvegarder vos données en ligne', 'Back up your data online')}</h2>
+      <p class="mut" style="margin:0">${B("Facultatif. Avec un compte, vos données sont gardées en ligne et retrouvées sur un autre téléphone ou un ordinateur. Sans compte, l'application fonctionne entièrement, mais tout reste sur cet appareil.", 'Optional. With an account, your data is kept online and found again on another phone or a computer. Without an account, the app works fully, but everything stays on this device.')}</p></div>
+    <div class="card"><div class="ct-onglets" role="tablist">${o('connexion', B('Se connecter', 'Sign in'))}${o('inscription', B('Créer un compte', 'Create account'))}${o('oubli', B('Mot de passe oublié', 'Forgot password'))}</div>
+      <form id="ct-f-auth" novalidate>
+      ${m === 'inscription' ? `<label for="ct-nom">${B('Votre nom', 'Your name')}</label><input id="ct-nom" autocomplete="name" maxlength="60">` : ''}
+      <label for="ct-mail">${B('Adresse e-mail', 'E-mail address')}</label><input type="email" id="ct-mail" autocomplete="email" inputmode="email" required value="${esc(NU.mail || '')}">
+      ${m === 'oubli' ? `<p class="mut">${B('Vous recevrez un lien pour choisir un nouveau mot de passe.', 'You will receive a link to choose a new password.')}</p>`
+        : `<label for="ct-mdp">${B('Mot de passe', 'Password')}${m === 'inscription' ? B(' (8 caractères au moins, lettres et chiffres)', ' (at least 8 characters, letters and numbers)') : ''}</label><input type="password" id="ct-mdp" autocomplete="${m === 'inscription' ? 'new-password' : 'current-password'}" required>`}
+      <button type="submit">${m === 'connexion' ? B('Se connecter', 'Sign in') : m === 'inscription' ? B('Créer mon compte', 'Create my account') : B('Envoyer le lien', 'Send the link')}</button>
+      <p id="ct-msg" class="ct-msg" role="status"></p></form>
+      <p class="mut">${B("À la connexion, les données de cet appareil sont ajoutées à votre compte. Vous seul pouvez les lire.", "When you sign in, this device's data is added to your account. Only you can read it.")}</p></div>`;
+  }
+  if (NU.msg) { nuMsg(...NU.msg); NU.msg = null; }
+}
+async function nuSoumettre(f){
+  const occupe = on => f.querySelectorAll('button,input').forEach(x => { x.disabled = on; });
+  const dire = (t, ko) => { const m = f.querySelector('.ct-msg') || $('ct-msg'); if (m) { m.textContent = t || ''; m.className = 'ct-msg' + (ko ? ' ko' : ''); } };
+  const mdp = () => $('ct-mdp') ? $('ct-mdp').value : '';
+  try {
+    if (f.id === 'ct-f-auth') {
+      NU.mail = ($('ct-mail').value || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(NU.mail)) return dire(B('Indiquez une adresse e-mail valide.', 'Enter a valid e-mail address.'), 1);
+      if (NU.mode !== 'oubli' && !mdp()) return dire(B('Indiquez le mot de passe.', 'Enter the password.'), 1);
+      if (NU.mode === 'inscription' && !mdpOk(mdp())) return dire(MDP_FAIBLE(), 1);
+      occupe(true); dire(B('Un instant…', 'One moment…'));
+      if (NU.mode === 'oubli') {
+        await nuFetch('POST', '/auth/v1/recover?redirect_to=' + encodeURIComponent(nuRetour()), {email:NU.mail});
+        dire(B('Si un compte existe avec cette adresse, un lien vient de lui être envoyé. Pensez à regarder dans les indésirables.', 'If an account exists with this address, a link has just been sent to it. Remember to check your spam folder.'));
+      } else if (NU.mode === 'inscription') {
+        const nom = ($('ct-nom').value || '').trim().slice(0, 60);
+        const r = await nuFetch('POST', '/auth/v1/signup?redirect_to=' + encodeURIComponent(nuRetour()), {email:NU.mail, password:mdp(), data:nom ? {nom} : {}});
+        if (r && r.access_token) return nuConnecte(r, B('Compte créé : vos données sont maintenant sauvegardées en ligne.', 'Account created: your data is now backed up online.'));
+        NU.mode = 'connexion'; NU.msg = [B('Compte créé. Ouvrez le lien de confirmation reçu par e-mail (pensez aux indésirables), puis connectez-vous.', 'Account created. Open the confirmation link sent by e-mail (check your spam folder), then sign in.'), '']; nuRendre();
+      } else {
+        const r = await nuFetch('POST', '/auth/v1/token?grant_type=password', {email:NU.mail, password:mdp()});
+        await nuConnecte(r, B('Connecté. Synchronisation des données…', 'Signed in. Syncing data…'));
+      }
+    } else if (f.id === 'ct-f-nom') {
+      const nom = ($('ct-nom').value || '').trim().slice(0, 60);
+      occupe(true);
+      NU.session.user = await nuApi('PUT', '/auth/v1/user', {data:{nom}}); nuEcrire(NU_CLE, NU.session);
+      if (nom) { DB.profil = {...(DB.profil || {}), nom}; sauver(); }
+      nuRendre(); toast(B('Nom enregistré.', 'Name saved.'));
+    } else if (f.id === 'ct-f-mdp') {
+      const p = $('ct-mdp1').value;
+      if (!mdpOk(p)) return dire(MDP_FAIBLE(), 1);
+      occupe(true);
+      await nuApi('PUT', '/auth/v1/user', {password:p});
+      const avant = NU.mode; NU.mode = 'connexion'; nuRendre(); toast(B('Mot de passe enregistré.', 'Password saved.'));
+      if (avant === 'nouveau-mdp') nuageSync();
+    }
+  } catch(e) { dire(nuErreur(e), 1); }
+  finally { if (f.isConnected) occupe(false); }
+}
+/* Liens reçus par e-mail (confirmation d'inscription, nouveau mot de passe) : la session arrive dans l'adresse, après #. */
+function nuLienEmail(){
+  if (!/access_token=|error_description=/.test(location.hash)) return null;
+  const p = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname + location.search);
+  if (p.get('error_description')) { NU.msg = [p.get('error_code') === 'otp_expired' ? B('Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.', 'This link has expired or was already used. Ask for a new one.') : p.get('error_description'), 'ko']; return 'erreur'; }
+  return {access_token:p.get('access_token'), refresh_token:p.get('refresh_token'), expires_in:+p.get('expires_in') || 3600, expires_at:+p.get('expires_at') || 0, type:p.get('type')};
+}
+function nuageInit(){
+  NU = {session:nuLire(NU_CLE), mode:'connexion', etat:'off', quand:nuLire('ac237-nuage-quand'), msg:null};
+  if (NU.session && !(NU.session.user && NU.session.user.id && NU.session.refresh_token)) nuFinSession();
+  const z = $('ct-zone');
+  z.addEventListener('submit', e => { e.preventDefault(); nuSoumettre(e.target); });
+  z.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.ctMode) { NU.mail = ($('ct-mail') || {}).value || NU.mail; NU.mode = t.dataset.ctMode; nuRendre(); if ($('ct-mail')) $('ct-mail').focus(); }
+    else if (t.id === 'ct-sync') nuageSync(true);
+    else if (t.id === 'ct-out') nuDeconnexion();
+    else if (t.id === 'ct-suppr' && confirm(B('Supprimer la copie de vos données sur le serveur ? Elles restent sur cet appareil.', 'Delete the copy of your data on the server? It stays on this device.'))) {
+      nuApi('DELETE', '/rest/v1/sauvegardes?user_id=eq.' + NU.session.user.id).then(() => {
+        nuEcrire(nuBaseCle(), null); nuEcrire(NU_LIE, null); nuEcrire('ac237-nuage-quand', null); NU.quand = null;
+        const j = NU.session.access_token; nuFinSession(); nuFetch('POST', '/auth/v1/logout', null, {jeton:j}).catch(() => {});
+        NU.msg = [B('Copie en ligne supprimée, vous êtes déconnecté. Vos données restent sur cet appareil.', 'Online copy deleted, you are signed out. Your data stays on this device.'), '']; nuRendre();
+      }).catch(er => alert(nuErreur(er)));
+    }
+  });
+  const lien = nuLienEmail();
+  if (lien && lien !== 'erreur' && lien.access_token) {
+    if (lien.type === 'recovery') {
+      NU.session = null; nuGarderSession(lien); NU.mode = 'nouveau-mdp'; nuRendre(); aller('compte');
+      nuApi('GET', '/auth/v1/user').then(u => { NU.session.user = u; nuEcrire(NU_CLE, NU.session); nuMarque(); nuRendre(); }).catch(() => {});
+    } else { NU.session = null; nuConnecte(lien, B('Adresse confirmée : vous êtes connecté.', 'Address confirmed: you are signed in.')).then(() => aller('compte')); }
+  } else {
+    nuMarque(); nuRendre();
+    if (lien === 'erreur') aller('compte');
+    if (NU.session) nuageSync();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!NU.session) return;
+    if (document.visibilityState === 'hidden' && NU.sale) nuageSync();
+    else if (document.visibilityState === 'visible' && (NU.sale || Date.now() - (NU.quand || 0) > 60e3)) nuageSync();
+  });
+  addEventListener('online', () => { if (NU.session) nuageSync(); });
+}
+
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '42 — ' + B('8 déc. 2026', '8 Dec 2026');
+const VERSION = '43 — ' + B('9 déc. 2026', '9 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout();
 $('sb-version').textContent = B('Version ', 'Version ') + VERSION;
@@ -3917,7 +4270,7 @@ $('bn-menu').onclick = sbOuvrir;
 $('sb-partager').onclick = () => { sbFermer(); $('partager') && $('partager').click(); };
 $('sb-soutien').hidden = !$('p-plus').querySelector('[data-p="soutien"]');
 uiTitre('home'); document.querySelectorAll('#sb button[data-p="home"]').forEach(b => { b.classList.add('on'); b.setAttribute('aria-current', 'page'); });
-autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false);
+autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false); nuageInit();
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoOfficiel(); chargerSuivis(false); } });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
