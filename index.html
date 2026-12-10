@@ -212,9 +212,9 @@ header#hd{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:1
 .hd-txt h1{margin:0;font-size:17px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hd-txt p{margin:1px 0 0;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:1}
 .hd-act{display:flex;align-items:center;gap:6px}
-.ib,#b-lang,#b-theme,#b-notif{float:none;display:inline-grid;place-items:center;width:38px;height:38px;min-width:38px;margin:0;padding:0;border-radius:11px;background:transparent;color:var(--txt);border:1px solid var(--line);font-size:12px;font-weight:700;transition:background .15s,border-color .15s,transform .1s}
-.ib:hover,#b-lang:hover,#b-theme:hover,#b-notif:hover{background:var(--acc2);border-color:var(--line2)}
-.ib .ic,#b-theme .ic,#b-notif .ic{width:18px;height:18px}
+.ib,#b-rech,#b-lang,#b-theme,#b-notif{float:none;display:inline-grid;place-items:center;width:38px;height:38px;min-width:38px;margin:0;padding:0;border-radius:11px;background:transparent;color:var(--txt);border:1px solid var(--line);font-size:12px;font-weight:700;transition:background .15s,border-color .15s,transform .1s}
+.ib:hover,#b-rech:hover,#b-lang:hover,#b-theme:hover,#b-notif:hover{background:var(--acc2);border-color:var(--line2)}
+.ib .ic,#b-rech .ic,#b-theme .ic,#b-notif .ic{width:18px;height:18px}
 #hd-menu{display:inline-grid}
 .sb-cpt{padding:0 14px 4px 18px}
 .sb-cpt label{margin:0 0 6px;font-size:11px;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.08em}
@@ -396,6 +396,16 @@ dialog[open]{animation:modale-in .26s cubic-bezier(.2,.8,.2,1)}
 dialog::backdrop{background:rgba(8,10,14,.55)!important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 @keyframes modale-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 #giro-dlg{padding:22px}
+#rech-dlg{width:min(94vw,560px);max-height:80vh;padding:16px;margin-top:8vh}
+#rech-dlg::backdrop{background:rgba(0,0,0,.35)}
+.rech-champ{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:12px;padding:0 10px;background:var(--bg,transparent)}
+.rech-champ .ic{width:18px;height:18px;flex:none;opacity:.7}
+.rech-champ input{border:0!important;box-shadow:none!important;margin:0!important;padding:12px 2px!important;background:transparent!important;flex:1;font-size:16px}
+#rech-res{margin-top:10px;overflow:auto;max-height:calc(80vh - 120px)}
+#rech-res button{display:block;width:100%;text-align:left;margin:0 0 6px;padding:10px 12px;border-radius:10px;background:transparent;color:var(--txt);border:1px solid var(--line);font-weight:400}
+#rech-res button:hover,#rech-res button:focus{background:var(--acc2);border-color:var(--line2)}
+#rech-res b{font-weight:700}#rech-res small{display:block;opacity:.7;margin-top:2px}
+.rech-cible{outline:3px solid var(--acc);outline-offset:3px;border-radius:8px;transition:outline-color 1.5s}
 #giro-dlg h2{color:var(--bad)}
 #pa-bandeau{background:#11141B!important;border:1px solid #30343D;border-radius:16px!important;animation:modale-in .3s ease both}
 #jt-gros{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -529,7 +539,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <button type="button" class="ib" id="hd-menu" aria-label="Ouvrir le menu" aria-controls="sb" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <img class="hd-logo" src="icon.svg" alt="" width="32" height="32">
   <div class="hd-txt"><h1 id="hd-titre">Alerte Coupure 237</h1><p id="hd-sous"></p></div>
-  <div class="hd-act"><button id="b-lang" aria-label="Langue / Language">EN</button><button id="b-notif" data-p="alertes" aria-label="Notifications et rappels">🔔</button><button id="b-theme" aria-label="Thème clair ou sombre">☾</button></div>
+  <div class="hd-act"><button id="b-rech" aria-label="Rechercher"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button><button id="b-lang" aria-label="Langue / Language">EN</button><button id="b-notif" data-p="alertes" aria-label="Notifications et rappels">🔔</button><button id="b-theme" aria-label="Thème clair ou sombre">☾</button></div>
 </header>
 <main>
 
@@ -4683,6 +4693,93 @@ function uiTitre(p){
 }
 setInterval(() => { if (PAGE === 'home') $('hd-sous').textContent = dateLongue(); }, 30e3);
 
+/* ---------- Recherche (loupe de l'en-tête, ou touche « / » ou Ctrl+K) ----------
+   L'index est fait à chaque recherche à partir de ce qui est affiché : pages, rubriques (titres, sous-titres,
+   boutons dépliables), codes du boîtier et codes enregistrés, dans la langue choisie. Rien n'est envoyé. */
+const RECH_MOTS = {   // mots courants qui ne sont pas dans les titres
+  home:B('accueil crédit coupure aujourd hui', 'home credit outage today'), releves:B('801 caméra photo lire boîtier 800 813 814 870 tension volt', '801 camera photo read keypad 800 813 814 870 voltage volt'),
+  recharges:B('acheter jeton token sms reçu kwh achat tranche', 'buy token sms receipt kwh purchase tier'), reglages:B('tarif prix barème tva compteur sauvegarde exporter importer thème', 'tariff price rate vat meter backup export import theme'),
+  appareils:B('ampère watt puissance frigo climatiseur mesurer photo ia', 'amp watt power fridge air conditioner measure photo ai'), alertes:B('rappel notification gyrophare sirène', 'reminder notification beacon siren'),
+  coupures:B('délestage programme quartier carte signaler coupé revenu', 'load-shedding schedule neighbourhood map report cut back'), codes:B('code clavier dépannage secours alarme', 'code keypad troubleshooting emergency alarm'),
+  compte:B('connexion mot de passe e-mail inscription', 'sign in password e-mail register'), ia:B('assistant intelligence artificielle question', 'assistant artificial intelligence question'),
+  rapports:B('pdf imprimer partager lettre réclamation preuve', 'pdf print share letter complaint evidence'), droits:B('loi arsel réclamation indemnisation appareil abîmé', 'law arsel complaint compensation damaged appliance'),
+  simu:B('combien kwh somme fcfa', 'how many kwh amount fcfa'), donnees:B('confidentialité vie privée effacer', 'privacy erase delete'), manuel:B('aide notice mode d emploi', 'help guide instructions'),
+};
+function rechIndex(){
+  const L = [], pageDe = el => { const sec = el.closest('section[id^="p-"]'); return sec ? sec.id.slice(2) : null; };
+  for (const [p, t] of Object.entries(PAGES)) if ($('p-' + p)) L.push({p, titre:t[0], sous:t[1] || '', mots:RECH_MOTS[p] || '', rang:0});
+  // les pages calculées à l'ouverture sont préparées une fois pour être trouvées
+  if (!$('dr-carte').innerHTML.trim()) try { droitsRendre(); } catch(e) {}
+  if (!$('dn-carte').innerHTML.trim()) try { donneesRendre(); } catch(e) {}
+  document.querySelectorAll('main section[id^="p-"] :is(h2, h3, summary, label.cam-fichier, button[id])').forEach(el => {
+    const p = pageDe(el), t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!p || !PAGES[p] || t.length < 3 || t.length > 120 || el.closest('[hidden], dialog')) return;
+    if (el.matches('button') && !el.closest('.card')) return;
+    L.push({p, el, titre:t, sous:PAGES[p][0], mots:'', rang:el.matches('h2') ? 1 : 2});
+  });
+  document.querySelectorAll('#o-liste tr, #o-tab tr').forEach(tr => {
+    const c = tr.querySelectorAll('td'); if (c.length < 2) return;
+    L.push({p:'codes', el:tr, titre:c[0].textContent.trim() + ' — ' + c[1].textContent.trim(), sous:PAGES.codes[0], mots:'', rang:2});
+  });
+  return L;
+}
+function rechChercher(q){
+  const mots = String(q).split(/\s+/).map(norm).filter(Boolean);
+  if (!mots.length) return [];
+  const vus = new Set(), R = [];
+  for (const x of rechIndex()) {
+    const t = norm(x.titre), tout = t + norm(x.sous) + norm(x.mots);
+    if (!mots.every(m => tout.includes(m))) continue;
+    const cle = x.p + '|' + t; if (vus.has(cle)) continue; vus.add(cle);
+    const score = x.rang * 10 + (t.startsWith(mots[0]) ? 0 : mots.every(m => t.includes(m)) ? 3 : 6) + Math.min(5, t.length / 40);
+    R.push({...x, score});
+  }
+  return R.sort((a, b) => a.score - b.score).slice(0, 30);
+}
+function rechAfficher(){
+  const q = $('rech-q').value.trim(), R = rechChercher(q), z = $('rech-res');
+  RECH.res = R;
+  z.innerHTML = !q ? `<p class="mut">${B('Tapez un mot : crédit, tension, 813, recharge, mot de passe, climatiseur…', 'Type a word: credit, voltage, 813, top-up, password, air conditioner…')}</p>`
+    : R.length ? R.map((x, i) => `<button type="button" data-rech="${i}"><b>${esc(x.titre)}</b><small>${x.el ? esc(x.sous) : esc(x.sous || B('Page', 'Page'))}</small></button>`).join('')
+    : `<p class="mut">${B('Aucun résultat. Essayez un autre mot, ou posez la question à l\'assistant IA.', 'No result. Try another word, or ask the AI assistant.')}</p><button type="button" data-rech="ia"><b>🤖 ${B('Poser la question à l\'assistant IA', 'Ask the AI assistant')}</b><small>${esc(q)}</small></button>`;
+}
+const RECH = {res:[]};
+function rechOuvrir(){
+  const d = $('rech-dlg');
+  if (!d.open) d.showModal ? d.showModal() : d.setAttribute('open', '');
+  $('rech-q').value = ''; rechAfficher(); setTimeout(() => $('rech-q').focus(), 30);
+}
+function rechAller(x){
+  const d = $('rech-dlg'); if (d.open) d.close ? d.close() : d.removeAttribute('open');
+  aller(x.p);
+  if (!x.el) return;
+  let e = x.el;
+  if (!e.isConnected) {   // page redessinée à l'ouverture : on retrouve la rubrique par son texte
+    const t = norm(x.titre);
+    e = [...$('p-' + x.p).querySelectorAll(e.tagName)].find(y => norm(y.textContent) === t);
+    if (!e) return;
+  }
+  for (let det = e.closest('details'); det; det = det.parentElement && det.parentElement.closest('details')) det.open = true;
+  if (e.matches('summary')) e.parentElement.open = true;
+  setTimeout(() => { e.scrollIntoView({block:'center', behavior:'smooth'}); e.classList.add('rech-cible'); setTimeout(() => e.classList.remove('rech-cible'), 2500); }, 60);
+}
+document.body.insertAdjacentHTML('beforeend', `<dialog id="rech-dlg" aria-label="${B('Rechercher', 'Search')}"><div class="rech-champ"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="rech-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${B('Rechercher dans l\'application', 'Search the app')}"><button type="button" id="rech-x" class="sec" style="margin:0;padding:6px 10px">${B('Fermer', 'Close')}</button></div><div id="rech-res"></div></dialog>`);
+$('b-rech').setAttribute('aria-label', B('Rechercher', 'Search'));
+$('b-rech').onclick = rechOuvrir;
+$('rech-x').onclick = () => $('rech-dlg').close();
+$('rech-q').oninput = rechAfficher;
+$('rech-q').onkeydown = e => { if (e.key === 'Enter' && RECH.res[0]) { e.preventDefault(); rechAller(RECH.res[0]); } };
+$('rech-dlg').addEventListener('click', e => {
+  if (e.target === $('rech-dlg')) return $('rech-dlg').close();   // clic à côté de la fenêtre
+  const b = e.target.closest('[data-rech]'); if (!b) return;
+  if (b.dataset.rech === 'ia') { const q = $('rech-q').value.trim(); $('rech-dlg').close(); aller('ia'); setTimeout(() => { if ($('ia-q')) { $('ia-q').value = q; $('ia-q').focus(); } }, 80); return; }
+  rechAller(RECH.res[+b.dataset.rech]);
+});
+document.addEventListener('keydown', e => {
+  const saisie = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
+  if ((e.key === '/' && !saisie) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); rechOuvrir(); }
+});
+
 /* Menu latéral : tiroir sur mobile, rétractable sur ordinateur */
 function sbOuvrir(){ $('sb').classList.add('ouvert'); $('sb-voile').classList.add('on'); $('hd-menu').setAttribute('aria-expanded', 'true'); const b = $('sb').querySelector('.sb-liste button.on') || $('sb').querySelector('.sb-liste button'); b && b.focus({preventScroll:true}); }
 function sbFermer(){ if (!$('sb').classList.contains('ouvert')) return; $('sb').classList.remove('ouvert'); $('sb-voile').classList.remove('on'); $('hd-menu').setAttribute('aria-expanded', 'false'); }
@@ -5063,7 +5160,7 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '49 — ' + B('10 déc. 2026', '10 Dec 2026');
+const VERSION = '50 — ' + B('10 déc. 2026', '10 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout();
 $('sb-version').textContent = B('Version ', 'Version ') + VERSION;

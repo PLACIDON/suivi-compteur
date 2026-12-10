@@ -1,7 +1,7 @@
 // Réseau d'abord, mais sans jamais faire attendre : si le réseau ne répond pas en 3 secondes,
 // la copie gardée dans le téléphone s'affiche tout de suite (plus de page blanche sur un réseau lent),
 // et la nouvelle version, une fois arrivée, remplace la copie pour l'ouverture suivante.
-const CACHE = 'suivi-compteur-v49';
+const CACHE = 'suivi-compteur-v50';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'lecteur.js', 'pdf.js'])).then(() => self.skipWaiting()));
 });
