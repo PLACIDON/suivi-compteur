@@ -86,3 +86,7 @@ end
 $$;
 revoke all on function public.supprimer_mon_compte() from public, anon;
 grant execute on function public.supprimer_mon_compte() to authenticated;
+
+-- Durcissement (version 53) : chemin de recherche figé pour duree_route, et la fonction d'événement rls_auto_enable n'est plus appelable par l'API.
+alter function public.duree_route(text) set search_path = public;
+revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
