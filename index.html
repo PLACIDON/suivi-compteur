@@ -4211,7 +4211,7 @@ function camVoit(){
 }
 function camFermer(){ camArreter(); $('cam').hidden = true; $('cam-go').hidden = false; $('ck-cam').hidden = false; }
 function camImage(source, w, h){
-  const k = 960 / Math.max(w, h), W = Math.round(w * k), H = Math.round(h * k);
+  const k = Math.min(1, 1280 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k);
   const c = camImage.c || (camImage.c = document.createElement('canvas'));
   c.width = W; c.height = H;
   const g = c.getContext('2d', {willReadFrequently:true});
@@ -4249,7 +4249,7 @@ function camBilan(fini){
   if (r.total != null) morceaux.push(B(`total consommé ${f(r.total,2)} kWh ✓`, `total used ${f(r.total,2)} kWh ✓`));
   if (r.credit != null && r.total != null) { camPreuve('ecran'); camRemplir(r); return true; }
   if (fini) {
-    if (r.credit != null) { camPreuve('ecran'); camRemplir(r); return true; }
+    if (r.credit != null || r.total != null) { camPreuve('ecran'); camRemplir(r); return true; }   // une photo ne montre souvent qu'une des deux valeurs
     camEtat(B('Lecture impossible. Tapez 801 ↵ pour rallumer l\'écran, évitez les reflets et rapprochez-vous, puis réessayez. Vous pouvez aussi saisir la valeur à la main.',
               'Could not read. Type 801 ↵ to light the screen again, avoid glare and move closer, then try again. You can also type the value by hand.'));
     return false;
@@ -4264,9 +4264,9 @@ function camRemplir(r){
   if (r.credit != null) $('v-k').value = r.credit.toFixed(2);
   if (r.total != null) $('v-t').value = r.total.toFixed(2);
   camEtat('');
-  $('v-k').scrollIntoView({block:'center'});
-  alert(B(`Lu sur le boîtier :\n• crédit restant : ${f(r.credit,2)} kWh` + (r.total != null ? `\n• total consommé : ${f(r.total,2)} kWh` : `\n• total consommé : pas lu avec certitude (le dernier chiffre bougeait). Saisissez-le à la main, ou relancez la lecture en tenant le téléphone immobile quand « 15.8.0 » s'affiche.`) + '\n\nVérifiez les valeurs, corrigez si besoin, puis touchez « Enregistrer le relevé ».',
-          `Read on the keypad:\n• credit left: ${f(r.credit,2)} kWh` + (r.total != null ? `\n• total used: ${f(r.total,2)} kWh` : `\n• total used: not read with certainty (the last digit was changing). Type it, or read again holding the phone still while “15.8.0” is shown.`) + '\n\nCheck the values, correct them if needed, then tap “Save reading”.') + camCoherence(r));
+  $(r.credit != null ? 'v-k' : 'v-t').scrollIntoView({block:'center'});
+  alert(B(`Lu sur le boîtier :\n• crédit restant : ` + (r.credit != null ? `${f(r.credit,2)} kWh` : `pas lu (tapez 801 ↵ et relancez la lecture quand « C.50.0 » s'affiche, ou saisissez-le à la main)`) + (r.total != null ? `\n• total consommé : ${f(r.total,2)} kWh` : `\n• total consommé : pas lu avec certitude (le dernier chiffre bougeait). Saisissez-le à la main, ou relancez la lecture en tenant le téléphone immobile quand « 15.8.0 » s'affiche.`) + '\n\nVérifiez les valeurs, corrigez si besoin, puis touchez « Enregistrer le relevé ».',
+          `Read on the keypad:\n• credit left: ` + (r.credit != null ? `${f(r.credit,2)} kWh` : `not read (type 801 ↵ and read again while “C.50.0” is shown, or type it by hand)`) + (r.total != null ? `\n• total used: ${f(r.total,2)} kWh` : `\n• total used: not read with certainty (the last digit was changing). Type it, or read again holding the phone still while “15.8.0” is shown.`) + '\n\nCheck the values, correct them if needed, then tap “Save reading”.') + camCoherence(r));
 }
 /* Contrôle : crédit attendu = crédit du dernier relevé + recharges depuis − consommation depuis (écart des totaux). */
 function camCoherence(r){
@@ -4304,7 +4304,7 @@ async function camDemarrer(mode){
     sireneStop(); GIRO.attente = 0;
     try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch(e) {}
     if (GIRO.ctx && GIRO.ctx.state === 'running') await GIRO.ctx.suspend().catch(() => {});
-    try { CAM.flux = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}, audio:false}); }
+    try { CAM.flux = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}, audio:false}); }
     catch (e1) {   // caméra prise une seconde par l'appareil, ou réglages refusés : un second essai, plus simple
       if (e1 && (e1.name === 'NotAllowedError' || e1.name === 'SecurityError')) throw e1;
       await camPause(600);
@@ -4932,7 +4932,7 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '46 — ' + B('10 déc. 2026', '10 Dec 2026');
+const VERSION = '47 — ' + B('10 déc. 2026', '10 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout();
 $('sb-version').textContent = B('Version ', 'Version ') + VERSION;

@@ -175,7 +175,8 @@
       let n = 0;
       if (y < h) for (let x = 0; x < w; x++) if (noir[y * w + x] === 1) n++;
       if (n > w * 0.012) { if (debut < 0) debut = y; vide = 0; }
-      else if (debut >= 0 && ++vide > 2) { const b = { y0: debut, y1: y - vide }; if (!best || b.y1 - b.y0 > best.y1 - best.y0) best = b; debut = -1; vide = 0; }
+      // un vide de quelques lignes au milieu de la rangée est permis : 0, 1 et 7 n'ont pas de trait central (« 0.00 », « 10.70 »)
+      else if (debut >= 0 && ++vide > Math.max(2, Math.round(h * 0.035))) { const b = { y0: debut, y1: y - vide }; if (!best || b.y1 - b.y0 > best.y1 - best.y0) best = b; debut = -1; vide = 0; }
     }
     if (!best) return dbg ? 'bande' : null;
     const H0 = best.y1 - best.y0 + 1;
@@ -186,8 +187,14 @@
     if (xr0 < 0) return dbg ? 'droite' : null;
     // bord gauche du premier chiffre : toute l'encre doit être expliquée par les chiffres lus
     // (sinon un chiffre de gauche, tombé entre deux cases, serait oublié : 82 lu « 2 »)
+    // On part du dernier chiffre vers la gauche et on s'arrête au premier grand vide : sur les boîtiers de 2024,
+    // la jauge (barres empilées) à gauche de l'écran est sur la même rangée et n'est pas un chiffre.
     let xg0 = -1;
-    for (let x = 0; x < xr0 && xg0 < 0; x++) { let n = 0; for (let y = best.y0; y <= best.y1; y++) if (noir[y * w + x] === 1) n++; if (n >= H0 * 0.25) xg0 = x; }
+    for (let x = xr0 - 1, trou = 0; x >= 0 && trou <= 1.6 * H0; x--) {   // 1,6 : une case vide (heure « 12 34 56 ») ne coupe pas la rangée
+      let n = 0; for (let y = best.y0; y <= best.y1; y++) if (noir[y * w + x] === 1) n++;
+      if (n >= H0 * 0.25) xg0 = x;
+      trou = n >= H0 * 0.08 ? 0 : trou + 1;
+    }
     // ajustement fin de la grille : on garde la position où tous les segments sont les plus nets.
     // sx : l'image redressée peut être un peu étirée en largeur (le contour de l'écran n'est jamais trouvé au pixel près)
     let g = null;
@@ -208,7 +215,7 @@
     let e = null;
     for (const s of [1, 0.93, 1.07]) for (let k = 0.88; k <= 1.121; k += 0.02) {
       const sx = g.sx * k, He = P.eH * g.H * s, Hx = g.H * sx, Le = P.eLarg * Hx;
-      for (let dy = -0.1; dy <= 0.101; dy += 0.025) for (let dx = -0.12; dx <= 0.121; dx += 0.02) {
+      for (let dy = -0.1; dy <= 0.101; dy += 0.025) for (let dx = -0.22; dx <= 0.221; dx += 0.02) {
         const yb = g.yb - g.H + (P.eBas + dy) * g.H;
         const xs = [0, 1, 2, 3].map(j => g.xr + (P.eX + dx + j * P.ePas) * Hx);
         const c = cases(I, w, h, xs, yb, He, Le, P.pente * sx);
