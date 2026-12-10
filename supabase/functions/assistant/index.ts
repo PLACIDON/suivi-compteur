@@ -3,6 +3,8 @@
 // La clé d'IA n'est jamais dans l'application : secret Supabase ANTHROPIC_API_KEY, posé par le propriétaire du projet.
 // Limites contre les abus et les coûts : IA_PAR_JOUR questions par téléphone et par jour, IA_TOTAL_JOUR pour tout le monde
 // (table ia_usage, voir supabase-assistant.sql). Rien n'est gardé de la question ni de la réponse.
+// Mode « appareil » : une photo (envoyée seulement après l'accord de l'utilisateur) d'un appareil ou de sa plaque
+// signalétique ; la réponse est une fiche JSON (type, nom, puissance, heures par jour). La photo n'est pas gardée.
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
@@ -23,13 +25,33 @@ Règles :
 - Réponds dans la langue demandée (LANGUE), en 3 à 8 phrases courtes, sans tableau, avec des montants en F CFA et des kWh arrondis. Texte simple, sans titres ; le gras avec **...** est permis.
 - Si la question n'a rien à voir avec l'électricité ou l'application, dis gentiment que tu ne peux aider que sur ces sujets.`;
 
+const APPAREIL = `Tu reconnais un appareil électrique domestique sur une photo prise au Cameroun, pour l'application « Alerte Coupure 237 ».
+- Si la plaque signalétique (étiquette) est lisible, lis la puissance nominale en watts (W, ou kW × 1000 ; à défaut V × A) : source = "plaque".
+- Sinon, reconnais l'appareil et donne une puissance typique pour ce modèle ou cette taille : source = "estimation".
+- Pour un climatiseur, la puissance utile est la puissance électrique absorbée (pas les BTU ni la puissance frigorifique) ; 1 CV ≈ 900 W absorbés.
+- categorie : recopie exactement un nom de la LISTE si l'appareil y correspond, sinon "".
+- heures_jour : durée d'utilisation typique par jour au Cameroun (frigo et congélateur : 24).
+- thermostat : true si l'appareil s'arrête et repart seul (frigo, congélateur, climatiseur, fer, chauffe-eau).
+- Si la photo ne montre pas d'appareil électrique, reconnu = false et watts = 0.
+- nom et explication dans la LANGUE demandée ; explication : 1 à 3 phrases courtes (ce qui a été lu ou reconnu, et le conseil le plus utile pour économiser).`;
+const FICHE = {
+  type: 'object', additionalProperties: false,
+  required: ['reconnu', 'categorie', 'nom', 'watts', 'source', 'heures_jour', 'thermostat', 'explication'],
+  properties: {
+    reconnu: { type: 'boolean' }, categorie: { type: 'string' }, nom: { type: 'string' }, watts: { type: 'number' },
+    source: { type: 'string', enum: ['plaque', 'estimation'] }, heures_jour: { type: 'number' }, thermostat: { type: 'boolean' }, explication: { type: 'string' },
+  },
+};
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   if (req.method !== 'POST') return rep({ erreur: 'methode' }, 405);
-  let b: { appareil?: string; langue?: string; question?: string; contexte?: string; historique?: { q: string; r: string }[] };
+  let b: { appareil?: string; langue?: string; question?: string; contexte?: string; historique?: { q: string; r: string }[]; mode?: string; image?: string; liste?: string[] };
   try { b = await req.json(); } catch { return rep({ erreur: 'invalide' }, 400); }
-  const appareil = String(b.appareil ?? ''), question = String(b.question ?? '').trim();
-  if (!/^[0-9a-f]{32}$/.test(appareil) || question.length < 2 || question.length > 600) return rep({ erreur: 'invalide' }, 400);
+  const appareil = String(b.appareil ?? ''), question = String(b.question ?? '').trim(), photo = b.mode === 'appareil';
+  const image = photo ? String(b.image ?? '') : '';
+  if (!/^[0-9a-f]{32}$/.test(appareil)) return rep({ erreur: 'invalide' }, 400);
+  if (photo ? image.length < 1000 || image.length > 2_500_000 || !/^[A-Za-z0-9+/=]+$/.test(image) : question.length < 2 || question.length > 600) return rep({ erreur: 'invalide' }, 400);
   const cle = Deno.env.get('ANTHROPIC_API_KEY');
   if (!cle) return rep({ erreur: 'cle' }, 503);
 
@@ -47,6 +69,34 @@ Deno.serve(async (req) => {
   messages.push({ role: 'user', content: question });
 
   const client = new Anthropic({ apiKey: cle });
+  if (photo) {
+    const liste = (Array.isArray(b.liste) ? b.liste : []).slice(0, 60).map((x) => String(x).slice(0, 60)).join(' ; ');
+    try {
+      const r = await client.beta.messages.create({
+        model: 'claude-opus-5-5',
+        max_tokens: 3000,
+        thinking: { type: 'adaptive' },
+        output_config: { effort: 'low', format: { type: 'json_schema', schema: FICHE } },
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        system: [{ type: 'text', text: APPAREIL, cache_control: { type: 'ephemeral' } }],
+        messages: [{ role: 'user', content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } },
+          { type: 'text', text: `LANGUE : ${langue}.\nLISTE : ${liste}` },
+        ] }],
+      } as Anthropic.Beta.MessageCreateParamsNonStreaming);
+      if (r.stop_reason === 'refusal') return rep({ erreur: 'refus' });
+      const t = r.content.filter((c) => c.type === 'text').map((c) => (c as { text: string }).text).join('');
+      let fiche;
+      try { fiche = JSON.parse(t); } catch { return rep({ erreur: 'vide' }); }
+      return rep({ fiche, restantes: Math.max(0, PAR_JOUR - n) });
+    } catch (e) {
+      if (e instanceof Anthropic.RateLimitError) return rep({ erreur: 'occupe' }, 429);
+      if (e instanceof Anthropic.AuthenticationError) return rep({ erreur: 'cle' }, 503);
+      if (e instanceof Anthropic.APIError) return rep({ erreur: 'ia', statut: e.status }, 502);
+      return rep({ erreur: 'serveur' }, 500);
+    }
+  }
   try {
     const r = await client.beta.messages.create({
       model: 'claude-opus-5-5',

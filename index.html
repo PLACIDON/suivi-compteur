@@ -1118,23 +1118,48 @@ function conso(R){
   if (!v.length) return {moy:null, dispo:null};
   const last = v[v.length-1], tLast = new Date(last.dt).getTime();
   const rech = (a,b) => R.filter(r => r.dt > a && r.dt <= b).reduce((s,r) => s + r.kwhEff, 0);
-  let moy = null;
+  let moy = null, jm = 0, src = '';
   const w = v.filter(x => tLast - new Date(x.dt).getTime() <= 60*JOUR);
   if (w.length >= 2){
     let tot = 0;
     for (let i = 1; i < w.length; i++) tot += Math.max(0, w[i-1].kwh + rech(w[i-1].dt, w[i].dt) - w[i].kwh);
     const jours = (tLast - new Date(w[0].dt).getTime()) / JOUR;
-    if (jours >= 0.25) moy = tot / jours;
+    if (jours >= 0.25) { moy = tot / jours; jm = jours; src = 'credit'; }
   }
   // le total 15.8.0 donne la consommation exacte, sans dépendre des recharges saisies
   const wt = w.filter(x => x.total != null);
   if (wt.length >= 2){
     const a = wt[0], b = wt[wt.length-1], j = (new Date(b.dt) - new Date(a.dt)) / JOUR;
-    if (j >= 0.25 && b.total >= a.total) moy = (b.total - a.total) / j;
+    if (j >= 0.25 && b.total >= a.total) { moy = (b.total - a.total) / j; jm = j; src = 'total'; }
   }
-  const depuis = (Date.now() - tLast) / JOUR;
-  const dispo = Math.max(0, last.kwh + rech(last.dt, maintenant()) - (moy || 0) * Math.max(0, depuis));
-  return {moy, dispo, last};
+  // Affinage par ce que le compteur mesure lui-même : 813 (consommation d'hier, journée entière) et 814 (mois en cours).
+  // Moyenne pondérée par le nombre de jours couverts, sur les 14 derniers jours : le rythme récent compte plus.
+  const now = Date.now(), parts = [];
+  if (moy != null) parts.push([moy, Math.min(14, jm)]);
+  const jours813 = new Map();
+  (S.lectures || []).filter(x => x.code === '813' && now - new Date(x.dt).getTime() <= 14 * JOUR).sort((a,b) => a.dt.localeCompare(b.dt)).forEach(x => jours813.set(x.dt.slice(0,10), x.v));
+  jours813.forEach(val => parts.push([val, 1]));
+  const l814 = (S.lectures || []).filter(x => x.code === '814').sort((a,b) => a.dt.localeCompare(b.dt)).pop();
+  let ecoule814 = 0;
+  if (l814 && now - new Date(l814.dt).getTime() <= 3 * JOUR) {
+    const t = new Date(l814.dt), debut = new Date(t.getFullYear(), t.getMonth(), 1);
+    ecoule814 = (t - debut) / JOUR;
+    if (ecoule814 >= 2) parts.push([l814.v / ecoule814, Math.min(14, ecoule814) / 2]);
+    else ecoule814 = 0;
+  }
+  if (parts.length && (jours813.size || ecoule814)) { const pt = parts.reduce((s,p) => s + p[1], 0); moy = parts.reduce((s,p) => s + p[0] * p[1], 0) / pt; }
+  // Crédit : un total lu plus tard (800 dans Autres codes) donne la consommation exacte depuis le dernier relevé.
+  let dispo, exact = null;
+  const t800 = last.total != null ? (S.lectures || []).filter(x => x.code === '800' && x.dt > last.dt && x.v >= last.total).sort((a,b) => a.dt.localeCompare(b.dt)).pop() : null;
+  if (t800) {
+    exact = t800;
+    const apres = Math.max(0, (now - new Date(t800.dt).getTime()) / JOUR);
+    dispo = Math.max(0, last.kwh + rech(last.dt, maintenant()) - (t800.v - last.total) - (moy || 0) * apres);
+  } else {
+    const depuis = (now - tLast) / JOUR;
+    dispo = Math.max(0, last.kwh + rech(last.dt, maintenant()) - (moy || 0) * Math.max(0, depuis));
+  }
+  return {moy, dispo, last, src, n813: jours813.size, j814: ecoule814, exact};
 }
 
 /* ---------- Programme officiel des coupures ---------- */
@@ -2467,8 +2492,9 @@ function rendreMesure(){
     $('me-zone').innerHTML = `<p class="mut">${B("Pour connaître la consommation réelle d'un appareil : éteignez ou débranchez <b>tous les autres</b> (frigo et congélateur compris, sans les ouvrir pendant le test), laissez seulement l'appareil à mesurer allumé, puis notez la valeur du boîtier au début et à la fin. Le boîtier affiche des centièmes de kWh : plus la mesure dure, plus elle est juste (30 min pour un fer ou un climatiseur, 1 à 2 h pour une télévision, un frigo ou des ampoules).", "To find an appliance's real consumption: switch off or unplug <b>all the others</b> (fridge and freezer included, without opening them during the test), leave only the appliance to measure on, then note the keypad value at the start and at the end. The keypad shows hundredths of kWh: the longer the test, the more accurate (30 min for an iron or air conditioner, 1 to 2 h for a TV, fridge or bulbs).")}</p>
       <label>${B('Que mesurer ?', 'What to measure?')}</label><select id="me-app">${opts}</select>
       <div id="me-nom-z" hidden><label>${B("Nom de l'appareil", 'Appliance name')}</label><input id="me-nom" placeholder="${B('ex. Climatiseur chambre', 'e.g. Bedroom air conditioner')}"></div>
-      <div class="tr"><div><label>${B('Valeur lue', 'Value read')}</label><select id="me-ref"><option value="credit">${B('Crédit restant (801)', 'Credit left (801)')}</option><option value="total">${B('Total consommé (15.8.0)', 'Total used (15.8.0)')}</option></select></div>
+      <div class="tr"><div><label>${B('Valeur lue', 'Value read')}</label><select id="me-ref"><option value="credit">${B('Crédit restant (801)', 'Credit left (801)')}</option><option value="total">${B('Total consommé (15.8.0 ou 800)', 'Total used (15.8.0 or 800)')}</option></select></div>
       <div><label>${B('Valeur affichée maintenant (kWh)', 'Value shown now (kWh)')}</label><input type="number" id="me-v0" inputmode="decimal" step="0.01" min="0"></div></div>
+      <label class="cam-fichier sec" style="display:flex;justify-content:center;margin-top:6px">📷 ${B('Lire la valeur sur une photo de l\'écran', 'Read the value from a photo of the screen')}<input type="file" accept="image/*" capture="environment" hidden data-photo="me-v0"></label>
       <button id="me-go" type="button">▶ ${B('Démarrer la mesure', 'Start the measurement')}</button>
       <details class="mut" style="margin-top:8px"><summary>${B('Le test anti-siphonnage, à quoi sert-il ?', 'What is the anti-tapping test for?')}</summary>
       <p>${B("Coupez le disjoncteur général de la maison (celui qui est <b>après</b> le compteur) : chez vous, plus rien n'est alimenté. Notez le crédit, attendez 1 à 2 heures, puis relisez-le. S'il a baissé, de l'énergie passe par votre compteur sans aller chez vous : un voisin branché sur votre ligne, un câble abîmé qui fuit, ou un compteur défaillant. Gardez les chiffres et signalez-le à la Socadel.", "Switch off the main breaker of the house (the one <b>after</b> the meter): nothing is powered in your home. Note the credit, wait 1 to 2 hours, then read it again. If it went down, energy goes through your meter without reaching your home: a neighbour connected to your line, a damaged leaking cable, or a faulty meter. Keep the figures and report it to Socadel.")}</p></details>`;
@@ -2491,6 +2517,7 @@ function rendreMesure(){
       ${B('Démarrée à', 'Started at')} ${dateFr(new Date(M.t0 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,16))} — ${M.ref === 'credit' ? B('crédit', 'credit') : B('total', 'total')} ${B('de départ', 'at start')} : <b>${f(M.v0,2)} kWh</b><br>
       ${B('Temps écoulé', 'Elapsed')} : <b id="me-chrono">${dureeTxt(Date.now() - M.t0)}</b>. ${conseil}</div>
       <label>${B('Valeur affichée maintenant (kWh)', 'Value shown now (kWh)')}</label><input type="number" id="me-v1" inputmode="decimal" step="0.01" min="0">
+      <label class="cam-fichier sec" style="display:flex;justify-content:center;margin-top:6px">📷 ${B('Lire la valeur sur une photo de l\'écran', 'Read the value from a photo of the screen')}<input type="file" accept="image/*" capture="environment" hidden data-photo="me-v1"></label>
       <div class="row"><button id="me-fin" type="button">■ ${B('Terminer la mesure', 'Finish the measurement')}</button><button id="me-ann" type="button" class="sec">${B('Annuler', 'Cancel')}</button></div>`;
     $('me-ann').onclick = () => { if (confirm(B('Abandonner cette mesure ?', 'Abandon this measurement?'))) { S.mesure = null; sauver(); rendreMesure(); } };
     $('me-fin').onclick = mesureTerminer;
@@ -2517,6 +2544,24 @@ function rendreMesure(){
   } else if (!base && !sy) h += `<p class="mut">${B('Aucune mesure pour le moment. Commencez par la consommation de base (tout éteint) : elle sera retirée des mesures suivantes.', 'No measurement yet. Start with the base load (everything off): it will be subtracted from the following measurements.')}</p>`;
   $('me-res').innerHTML = h;
 }
+/* Valeur du boîtier lue sur une photo, dans le téléphone (rien n'est envoyé) : crédit (801) ou total (15.8.0 ou 800). */
+document.addEventListener('change', async e => {
+  const inp = e.target.closest('input[data-photo]');
+  if (!inp || !inp.files[0]) return;
+  const fi = inp.files[0], cible = $(inp.dataset.photo); inp.value = '';
+  const ref = inp.dataset.photo === 'me-v1' && S.mesure ? S.mesure.ref : ($('me-ref') ? $('me-ref').value : 'credit');
+  if (!window.LecteurCIU) return alert(B('Le lecteur n\'est pas chargé : rechargez la page avec une connexion.', 'The reader is not loaded: reload the page while online.'));
+  const url = URL.createObjectURL(fi);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    const r = camImage(im, im.naturalWidth, im.naturalHeight);
+    const bon = r && (ref === 'credit' ? r.code === 'credit' : r.code === 'total' || r.code === 'c800');
+    if (bon) { cible.value = r.valeur.toFixed(2); toast(B(`Lu : ${f(r.valeur,2)} kWh`, `Read: ${f(r.valeur,2)} kWh`)); return; }
+    alert(r ? B(`La photo montre un autre code (${r.code === 'credit' ? '801 / C.50.0' : r.code === 'total' ? '15.8.0' : r.code.replace('c', '')}) que la valeur choisie (${ref === 'credit' ? 'crédit 801' : 'total 15.8.0 ou 800'}). Reprenez la photo quand la bonne valeur est affichée.`, `The photo shows another code (${r.code === 'credit' ? '801 / C.50.0' : r.code === 'total' ? '15.8.0' : r.code.replace('c', '')}) than the value chosen (${ref === 'credit' ? 'credit 801' : 'total 15.8.0 or 800'}). Take the photo again while the right value is shown.`)
+          : B("Valeur non lue sur cette photo. Rallumez l'écran (801 ↵ ou 800 ↵), tenez-vous bien en face, sans reflet, à 15–25 cm, puis reprenez la photo ; ou saisissez la valeur à la main.", 'Value not read from this photo. Light the screen again (801 ↵ or 800 ↵), stand straight in front, without glare, 15–25 cm away, then take the photo again; or type the value by hand.'));
+  } catch (err) { alert(B("Cette photo n'a pas pu être ouverte.", 'This photo could not be opened.')); }
+  finally { URL.revokeObjectURL(url); }
+});
 function prixMoyen(){
   const R = rechargesCalc().filter(r => r.kwhEff > 0), k = R.reduce((s,r) => s + r.kwhEff, 0);
   return k ? R.reduce((s,r) => s + r.montant, 0) / k : S.cfg.tranches[0].prix;
@@ -3184,6 +3229,8 @@ function methodeRendre(){
     `<p>${B('Calculée sur vos relevés des 60 derniers jours, s\'ils couvrent au moins 6 heures :', 'Calculated from your readings of the last 60 days, if they cover at least 6 hours:')}</p>
      <ul style="margin:4px 0 0 18px;padding:0"><li>${B('<b>avec le total 15.8.0</b> sur au moins deux relevés (méthode la plus exacte) : (dernier total − premier total) ÷ nombre de jours entre les deux ;', '<b>with the 15.8.0 total</b> on at least two readings (most exact method): (last total − first total) ÷ number of days between them;')}</li>
      <li>${B('<b>sinon</b> : on additionne les baisses du crédit d\'un relevé au suivant (en ajoutant les recharges saisies entre les deux), puis on divise par le nombre de jours.', '<b>otherwise</b>: the drops in credit from one reading to the next are added up (adding the top-ups entered in between), then divided by the number of days.')}</li></ul>
+     <p>${B("<b>Affinage</b> : si vous lisez au boîtier le <b>813</b> (consommation d'hier) ou le <b>814</b> (consommation du mois en cours) dans Relevés › Autres codes, ces mesures du compteur lui-même sont mélangées au calcul ci-dessus, en donnant plus de poids aux 14 derniers jours. Et un <b>800</b> (total consommé) lu après votre dernier relevé donne la consommation exacte depuis ce relevé : le crédit estimé n'a plus à la deviner.", "<b>Refinement</b>: if you read <b>813</b> (yesterday's use) or <b>814</b> (this month's use) on the keypad in Readings › Other codes, these measurements by the meter itself are blended with the calculation above, giving more weight to the last 14 days. And an <b>800</b> (total used) read after your last reading gives the exact use since that reading: the estimated credit no longer has to guess it.")}</p>
+     ${C.n813 || C.j814 || C.exact ? `<div class="tip">${B('Votre compteur : affiné avec', 'Your meter: refined with')} ${[C.n813 ? B(`${C.n813} jour(s) de 813`, `${C.n813} day(s) of 813`) : '', C.j814 ? B(`le 814 (${f(C.j814,0)} jours du mois)`, `814 (${f(C.j814,0)} days of the month)`) : '', C.exact ? B(`le 800 lu le ${dateFr(C.exact.dt)}`, `800 read on ${dateFr(C.exact.dt)}`) : ''].filter(Boolean).join(', ')}.</div>` : ''}
      <p class="mut">${C.moy == null ? B('Pas encore assez de relevés pour ce compteur.', 'Not enough readings yet for this meter.') : avecTotal ? B('Votre compteur : calcul par le total 15.8.0.', 'Your meter: calculated from the 15.8.0 total.') : B('Votre compteur : calcul par les baisses du crédit. Notez aussi le total 15.8.0 dans vos relevés pour un résultat plus exact.', 'Your meter: calculated from credit drops. Also note the 15.8.0 total in your readings for a more exact result.')}</p>`)}
   ${sur(B('3. Jours restants et date de coupure prévue', '3. Days left and expected cut-off date'),
     `<p>${B('<b>Jours restants = crédit estimé ÷ consommation par jour</b> ; la date de coupure prévue est aujourd\'hui plus ce nombre de jours. Le calcul suppose que vous consommez au même rythme : une fête, une panne de frigo ou un délestage le décalent.', '<b>Days left = estimated credit ÷ use per day</b>; the expected cut-off date is today plus that number of days. It assumes you keep the same pace: a party, a broken fridge or load-shedding will shift it.')}</p>
@@ -3291,6 +3338,7 @@ function donneesRendre(){
       B('<b>Notifications</b> : l\'adresse technique de notification du navigateur, les heures de rappel, et le texte de l\'alerte de crédit (crédit restant, nom du compteur), pour vous prévenir même application fermée.', '<b>Notifications</b>: the browser\'s technical notification address, reminder times, and the credit alert text (credit left, meter name), to warn you even when the app is closed.'),
       B('<b>Rapport envoyé par e-mail</b> : le PDF passe par le serveur et par Gmail pour être remis au destinataire. Le serveur ne garde pas le PDF, seulement la date de l\'envoi (pour limiter à 10 par jour).', '<b>Report sent by e-mail</b>: the PDF goes through the server and Gmail to reach the recipient. The server does not keep the PDF, only the date of sending (to limit to 10 a day).'),
       B('<b>Bilans automatiques</b> : calculés sur le serveur à partir de votre sauvegarde, envoyés seulement si vous les avez cochés.', '<b>Automatic summaries</b>: computed on the server from your backup, sent only if you ticked them.'),
+      B("<b>Assistant IA</b> : votre question et un résumé chiffré de votre compteur (sans nom, numéro de compteur ni position) passent par le serveur de l'application vers le service d'IA (Anthropic), qui ne les garde pas pour l'application. <b>Photo d'appareil</b> (« Reconnaître l'appareil sur une photo ») : envoyée de la même façon, seulement après votre accord à chaque photo, et pas gardée. Les photos du boîtier, elles, sont lues dans le téléphone.", "<b>AI assistant</b>: your question and a numeric summary of your meter (no name, meter number or location) go through the app's server to the AI service (Anthropic), which does not keep them for the app. <b>Appliance photo</b> (“Recognise the appliance from a photo”): sent the same way, only after you agree for each photo, and not kept. Photos of the meter unit are read on the phone."),
     ]))}
     ${sec(B('👀 Qui peut les voir', '👀 Who can see them'), li([
       B('Vous, depuis vos appareils connectés à votre compte.', 'You, from your devices signed in to your account.'),
@@ -3935,6 +3983,13 @@ function iaRendre(){
   if ($('ia-nouv')) $('ia-nouv').onclick = () => { IA.fil = []; IA.msg = ''; iaRendre(); };
   const f_ = c.querySelector('.ia-fil'); if (f_) f_.scrollTop = f_.scrollHeight;
 }
+const iaErreur = j => ({
+  limite: B(`Limite de ${j.max || 10} questions par jour atteinte pour ce téléphone. Réessayez demain.`, `Limit of ${j.max || 10} questions per day reached for this phone. Try again tomorrow.`),
+  limite_totale: B("Trop de questions aujourd'hui pour l'ensemble des utilisateurs. Réessayez demain.", 'Too many questions today across all users. Try again tomorrow.'),
+  cle: B("L'assistant n'est pas encore activé sur le serveur.", 'The assistant is not yet enabled on the server.'),
+  refus: B("L'assistant ne peut pas répondre à cette question.", 'The assistant cannot answer this question.'),
+  occupe: B("Le service d'IA est très demandé : réessayez dans une minute.", 'The AI service is busy: try again in a minute.'),
+})[j.erreur] || B("L'assistant n'a pas pu répondre. Réessayez plus tard.", 'The assistant could not answer. Try again later.');
 async function iaEnvoyer(){
   const q = $('ia-q').value.trim();
   if (IA.attente || q.length < 2) return;
@@ -3945,13 +4000,7 @@ async function iaEnvoyer(){
     const r = await fetch(IA_URL, {method:'POST', headers:{'Content-Type':'application/json', apikey:SIG.cle}, body:JSON.stringify({appareil:DB.appareil, langue:LANG, question:q, contexte:iaContexte(), historique:histo})});
     const j = await r.json().catch(() => ({}));
     if (j.reponse) { x.r = j.reponse; if (j.restantes != null) IA.restantes = j.restantes; }
-    else x.err = ({
-      limite: B(`Limite de ${j.max || 10} questions par jour atteinte pour ce téléphone. Réessayez demain.`, `Limit of ${j.max || 10} questions per day reached for this phone. Try again tomorrow.`),
-      limite_totale: B("Trop de questions aujourd'hui pour l'ensemble des utilisateurs. Réessayez demain.", 'Too many questions today across all users. Try again tomorrow.'),
-      cle: B("L'assistant n'est pas encore activé sur le serveur.", 'The assistant is not yet enabled on the server.'),
-      refus: B("L'assistant ne peut pas répondre à cette question.", 'The assistant cannot answer this question.'),
-      occupe: B("Le service d'IA est très demandé : réessayez dans une minute.", 'The AI service is busy: try again in a minute.'),
-    })[j.erreur] || B("L'assistant n'a pas pu répondre. Réessayez plus tard.", 'The assistant could not answer. Try again later.');
+    else x.err = iaErreur(j);
     if (j.erreur === 'limite') IA.restantes = 0;
   } catch(e) {
     x.err = B('Pas de réponse du serveur (réseau coupé ?). Réessayez.', 'No answer from the server (network down?). Try again.');
@@ -4035,6 +4084,47 @@ $('m-del').onclick = () => {
   DB.compteurs = DB.compteurs.filter(c => c.id !== S.id); activer(DB.compteurs[0].id);
 };
 $('a-cat').innerHTML = '<option value="">Autre appareil</option>' + CAT.map((c,i) => `<option value="${i}">${TR(c[0])} (${c[1]} W)</option>`).join('');
+/* Reconnaître un appareil sur une photo (IA). La photo n'est envoyée qu'après l'accord de l'utilisateur, et n'est pas gardée. */
+$('a-add').insertAdjacentHTML('beforebegin', `<label class="cam-fichier sec" style="display:flex;justify-content:center;margin-top:8px">📸 ${B("Reconnaître l'appareil sur une photo (IA)", 'Recognise the appliance from a photo (AI)')}<input type="file" id="a-photo" accept="image/*" capture="environment" hidden></label>
+  <p class="mut">${B("Photographiez de préférence l'étiquette de l'appareil (plaque signalétique, souvent derrière ou dessous) : la puissance exacte y est écrite. Sinon, photographiez l'appareil entier. La photo est envoyée au service d'IA seulement après votre accord, et elle n'est pas gardée.", "Preferably photograph the appliance's label (rating plate, often at the back or underneath): the exact power is written on it. Otherwise, photograph the whole appliance. The photo is sent to the AI service only after you agree, and it is not kept.")}</p><div id="a-ia"></div>`);
+let IA_APP = null;
+async function photoReduite(fi){
+  const url = URL.createObjectURL(fi);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82).split(',')[1];
+  } finally { URL.revokeObjectURL(url); }
+}
+$('a-photo').onchange = async e => {
+  const fi = e.target.files[0]; e.target.value = '';
+  if (!fi) return;
+  if (!navigator.onLine) return alert(B("Pas de connexion internet : la reconnaissance par photo a besoin du réseau.", 'No internet connection: photo recognition needs the network.'));
+  if (!confirm(B("Envoyer cette photo au service d'IA (Anthropic) pour reconnaître l'appareil ?\n\nElle sert seulement à cette analyse et n'est pas gardée. Ne photographiez ni personne, ni papier, ni le numéro du compteur. Cela compte pour une des questions du jour à l'assistant.", "Send this photo to the AI service (Anthropic) to recognise the appliance?\n\nIt is used only for this analysis and is not kept. Do not photograph people, papers or the meter number. It counts as one of the day's questions to the assistant."))) return;
+  const z = $('a-ia');
+  z.innerHTML = `<div class="tip">${B('Analyse de la photo…', 'Analysing the photo…')}</div>`;
+  try {
+    const image = await photoReduite(fi);
+    const r = await fetch(IA_URL, {method:'POST', headers:{'Content-Type':'application/json', apikey:SIG.cle}, body:JSON.stringify({appareil:DB.appareil, langue:LANG, mode:'appareil', image, liste:CAT.map(c => c[0])})});
+    const j = await r.json().catch(() => ({}));
+    if (j.restantes != null) IA.restantes = j.restantes;
+    if (j.erreur === 'limite') IA.restantes = 0;
+    const F = j.fiche;
+    if (!F) { z.innerHTML = `<div class="tip w">${iaErreur(j)}</div>`; return; }
+    if (!F.reconnu || !(F.watts > 0)) { z.innerHTML = `<div class="tip w">${B('Aucun appareil électrique reconnu sur cette photo.', 'No electrical appliance recognised on this photo.')} ${esc(F.explication || '')}</div>`; return; }
+    const i = CAT.findIndex(c => c[0] === F.categorie);
+    $('a-cat').value = i >= 0 ? String(i) : '';
+    $('a-nom').value = F.nom || (i >= 0 ? TR(CAT[i][0]) : '');
+    $('a-w').value = Math.round(F.watts);
+    if (F.heures_jour > 0 && F.heures_jour <= 24) $('a-h').value = F.heures_jour;
+    IA_APP = {nom:$('a-nom').value.trim(), f: i >= 0 ? CAT[i][2] : F.thermostat ? 0.5 : 1};
+    z.innerHTML = `<div class="tip"><b>🤖 ${esc(F.nom)}</b> — ${f(F.watts,0)} W, ${f(amperes(F.watts),1)} A (${F.source === 'plaque' ? B("lu sur l'étiquette", 'read on the label') : B("estimation : vérifiez sur l'étiquette si possible", 'estimate: check on the label if you can')}).<br>${esc(F.explication || '')}<br><span class="mut">${B("Les champs ci-dessus sont remplis : vérifiez-les (surtout les heures par jour), puis touchez « Ajouter l'appareil ».", 'The fields above are filled in: check them (especially the hours per day), then tap “Add appliance”.')}</span></div>`;
+  } catch (err) {
+    z.innerHTML = `<div class="tip w">${B('Pas de réponse du serveur (réseau coupé ?). Réessayez.', 'No answer from the server (network down?). Try again.')}</div>`;
+  }
+};
 $('a-cat').onchange = () => { const c = CAT[$('a-cat').value]; if (c) { $('a-nom').value = TR(c[0]); $('a-w').value = c[1]; } };
 /* le bouton de l'en-tête passe d'une langue à la suivante : français → anglais → pidgin → français */
 const LANG_SUIV = {fr:'en', en:'pcm', pcm:'fr'};
@@ -4090,7 +4180,7 @@ $('o-filtre').oninput = () => {
 $('a-add').onclick = () => {
   const c = CAT[$('a-cat').value], nom = $('a-nom').value.trim(), w = +$('a-w').value, n = Math.max(1, Math.round(+$('a-n').value || 1)), h = +$('a-h').value;
   if (!nom || !(w > 0) || !(h > 0 && h <= 24)) return alert('Indiquez un nom, une puissance et un nombre d\'heures par jour (24 au maximum).');
-  S.appareils.push({id:uid(), nom, w, n, h, f: c ? c[2] : 1}); sauver();
+  S.appareils.push({id:uid(), nom, w, n, h, f: c ? c[2] : IA_APP && IA_APP.nom === nom ? IA_APP.f : 1}); sauver(); IA_APP = null; $('a-ia').innerHTML = '';
   $('a-cat').value = $('a-nom').value = $('a-w').value = $('a-h').value = ''; $('a-n').value = 1; rendre(); toast(TR('Appareil ajouté.'));
 };
 $('q-save').onclick = () => {
@@ -4973,7 +5063,7 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '48 — ' + B('10 déc. 2026', '10 Dec 2026');
+const VERSION = '49 — ' + B('10 déc. 2026', '10 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout();
 $('sb-version').textContent = B('Version ', 'Version ') + VERSION;
