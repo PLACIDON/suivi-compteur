@@ -396,6 +396,13 @@ dialog[open]{animation:modale-in .26s cubic-bezier(.2,.8,.2,1)}
 dialog::backdrop{background:rgba(8,10,14,.55)!important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 @keyframes modale-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 #giro-dlg{padding:22px}
+#pp-dlg{width:min(94vw,500px);max-height:90vh;overflow:auto;padding:22px}
+#pp-dlg::backdrop{background:rgba(0,0,0,.45)}
+.pp-pas{display:flex;gap:6px;margin:0 0 14px}.pp-pas i{flex:1;height:4px;border-radius:4px;background:var(--line)}.pp-pas i.on{background:var(--acc)}
+#pp-dlg h2{margin:0 0 8px}#pp-dlg ul{padding-left:20px;margin:8px 0}#pp-dlg li{margin:4px 0}
+.pp-bas{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap}
+.pp-bas .sec{margin:0}.pp-bas button{margin:0}
+.ct-verif{display:inline-flex;align-items:center;gap:6px;font-size:14px;margin:6px 0 0}.ct-verif .ic{width:16px;height:16px}
 #rech-dlg{width:min(94vw,560px);max-height:80vh;padding:16px;margin-top:8vh}
 #rech-dlg::backdrop{background:rgba(0,0,0,.35)}
 .rech-champ{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:12px;padding:0 10px;background:var(--bg,transparent)}
@@ -3359,6 +3366,7 @@ function donneesRendre(){
     ]))}
     ${sec(B('🗑️ Pour tout effacer', '🗑️ To erase everything'), li([
       B('<b>La copie en ligne</b> : Compte → « Supprimer la copie en ligne ».', '<b>The online copy</b>: Account → “Delete the online copy”.'),
+      B('<b>Le compte lui-même</b> : Compte → « Supprimer mon compte » efface définitivement le compte et sa copie en ligne.', '<b>The account itself</b>: Account → “Delete my account” permanently erases the account and its online copy.'),
       B('<b>Les alertes par e-mail</b> : le lien « se désabonner » en bas de chaque e-mail.', '<b>E-mail alerts</b>: the “unsubscribe” link at the bottom of each e-mail.'),
       B('<b>Les notifications</b> : Alertes et notifications → désactiver.', '<b>Notifications</b>: Alerts and notifications → turn off.'),
       B('<b>Les bilans automatiques</b> : Rapports → décocher « Rapports automatiques ».', '<b>Automatic summaries</b>: Reports → untick “Automatic reports”.'),
@@ -3836,6 +3844,7 @@ function manuelInit(){
   $('mn-carte').innerHTML = `<h2>📘 ${B("Manuel d'utilisation", 'User manual')}</h2>
     <p>${B("Notice illustrée de l'application, écran par écran, avec des captures et des explications pas à pas : coupures du quartier, relevés, recharges, coffre à codes, alertes et gyrophare, rapports PDF, appareils, codes du boîtier, réglages et sauvegarde.", 'Illustrated guide to the app, screen by screen, with screenshots and step-by-step explanations: neighbourhood outages, readings, top-ups, code vault, alerts and beacon, PDF reports, appliances, keypad codes, settings and backup.')}</p>
     <button type="button" id="mn-lire">📖 ${B('Lire le manuel (PDF)', 'Read the manual (PDF)')}</button>
+    <button type="button" class="sec" id="mn-pp" onclick="ppOuvrir(0)">👋 ${B('Revoir les premiers pas', 'See the getting-started guide again')}</button>
     <div class="row"><button type="button" class="sec" id="mn-pdf">⬇️ ${B('Télécharger le PDF', 'Download the PDF')}</button><button type="button" class="sec" id="mn-docx">⬇️ ${B('Version Word (.docx)', 'Word version (.docx)')}</button></div>
     <p class="mut">${B("Le manuel est dans la langue choisie pour l'application (FR ou EN). Sur iPhone, après « Lire », touchez Partager pour l'enregistrer dans Fichiers, l'imprimer ou l'envoyer.", 'The manual is in the language chosen for the app (FR or EN). On iPhone, after “Read”, tap Share to save it to Files, print it or send it.')}</p>`;
   $('mn-lire').onclick = () => { const w = window.open(MANUEL.pdf, '_blank'); if (!w) location.href = MANUEL.pdf; };
@@ -5045,6 +5054,7 @@ function nuRendre(){
     const nom = (DB.profil && DB.profil.nom) || (u.user_metadata && u.user_metadata.nom) || '';
     el.innerHTML = `<div class="card"><h2>${ic('user')}${B('Mon profil', 'My profile')}</h2>
       <p style="margin:0 0 4px"><b>${esc(nom || u.email)}</b></p><p class="mut" style="margin:0">${esc(u.email)}</p>
+      <p class="ct-verif">${u.email_confirmed_at || u.confirmed_at ? ic('check-circle', 'ok') + B('Adresse e-mail vérifiée', 'E-mail address verified') : ic('alert', 'w') + B('Adresse e-mail pas encore vérifiée', 'E-mail address not verified yet')}</p>
       <form id="ct-f-nom" novalidate><label for="ct-nom">${B('Nom affiché', 'Display name')}</label><input id="ct-nom" autocomplete="name" maxlength="60" value="${esc(nom)}">
       <button type="submit" class="sec">${B('Enregistrer le nom', 'Save name')}</button></form>
       <p id="ct-msg" class="ct-msg" role="status"></p></div>
@@ -5056,7 +5066,9 @@ function nuRendre(){
       <form id="ct-f-mdp" novalidate><label for="ct-mdp1">${B('Nouveau mot de passe (8 caractères au moins)', 'New password (at least 8 characters)')}</label><input type="password" id="ct-mdp1" autocomplete="new-password" minlength="8">
       <button type="submit" class="sec">${B('Changer le mot de passe', 'Change password')}</button><p id="ct-msg2" class="ct-msg" role="status"></p></form>
       <p class="mut" style="margin-top:14px">${B('Supprimer la copie en ligne efface vos données du serveur (pas de cet appareil), puis vous déconnecte.', 'Deleting the online copy erases your data from the server (not from this device), then signs you out.')}</p>
-      <button type="button" class="sec" id="ct-suppr" style="color:var(--bad);border-color:var(--bad)">${B('Supprimer la copie en ligne', 'Delete the online copy')}</button></div>`;
+      <button type="button" class="sec" id="ct-suppr" style="color:var(--bad);border-color:var(--bad)">${B('Supprimer la copie en ligne', 'Delete the online copy')}</button>
+      <p class="mut" style="margin-top:14px">${B('Supprimer mon compte efface définitivement le compte et sa copie en ligne. Vos données restent dans ce téléphone, et vous pourrez recréer un compte plus tard.', 'Deleting my account permanently erases the account and its online copy. Your data stays on this phone, and you can create an account again later.')}</p>
+      <button type="button" class="sec" id="ct-suppr-compte" style="color:var(--bad);border-color:var(--bad)">${B('Supprimer mon compte', 'Delete my account')}</button></div>`;
     nuRendreEtat();
   } else {
     const m = NU.mode === 'inscription' || NU.mode === 'oubli' ? NU.mode : 'connexion', o = (k, t) => `<button type="button" role="tab" data-ct-mode="${k}" aria-selected="${m === k}">${t}</button>`;
@@ -5069,7 +5081,8 @@ function nuRendre(){
       ${m === 'oubli' ? `<p class="mut">${B('Vous recevrez un lien pour choisir un nouveau mot de passe.', 'You will receive a link to choose a new password.')}</p>`
         : `<label for="ct-mdp">${B('Mot de passe', 'Password')}${m === 'inscription' ? B(' (8 caractères au moins, lettres et chiffres)', ' (at least 8 characters, letters and numbers)') : ''}</label><input type="password" id="ct-mdp" autocomplete="${m === 'inscription' ? 'new-password' : 'current-password'}" required>`}
       <button type="submit">${m === 'connexion' ? B('Se connecter', 'Sign in') : m === 'inscription' ? B('Créer mon compte', 'Create my account') : B('Envoyer le lien', 'Send the link')}</button>
-      <p id="ct-msg" class="ct-msg" role="status"></p></form>
+      <p id="ct-msg" class="ct-msg" role="status"></p>
+      ${NU.renvoi && m === 'connexion' ? `<button type="button" class="sec" id="ct-renvoi">${ic('mail')} ${B("Renvoyer l'e-mail de confirmation", 'Resend the confirmation e-mail')}</button>` : ''}</form>
       <p class="mut">${B("À la connexion, les données de cet appareil sont ajoutées à votre compte. Vous seul pouvez les lire.", "When you sign in, this device's data is added to your account. Only you can read it.")}</p></div>`;
   }
   if (NU.msg) { nuMsg(...NU.msg); NU.msg = null; }
@@ -5092,9 +5105,12 @@ async function nuSoumettre(f){
         const nom = ($('ct-nom').value || '').trim().slice(0, 60);
         const r = await nuFetch('POST', '/auth/v1/signup?redirect_to=' + encodeURIComponent(nuRetour()), {email:NU.mail, password:mdp(), data:nom ? {nom} : {}});
         if (r && r.access_token) return nuConnecte(r, B('Compte créé : vos données sont maintenant sauvegardées en ligne.', 'Account created: your data is now backed up online.'));
-        NU.mode = 'connexion'; NU.msg = [B('Compte créé. Ouvrez le lien de confirmation reçu par e-mail (pensez aux indésirables), puis connectez-vous.', 'Account created. Open the confirmation link sent by e-mail (check your spam folder), then sign in.'), '']; nuRendre();
+        NU.mode = 'connexion'; NU.renvoi = true; NU.msg = [B('Compte créé. Ouvrez le lien de confirmation reçu par e-mail (pensez aux indésirables), puis connectez-vous.', 'Account created. Open the confirmation link sent by e-mail (check your spam folder), then sign in.'), '']; nuRendre();
       } else {
-        const r = await nuFetch('POST', '/auth/v1/token?grant_type=password', {email:NU.mail, password:mdp()});
+        let r;
+        try { r = await nuFetch('POST', '/auth/v1/token?grant_type=password', {email:NU.mail, password:mdp()}); }
+        catch(e) { if (e.code === 'email_not_confirmed' || /not confirmed/i.test(e.msg || '')) { NU.renvoi = true; NU.msg = [nuErreur(e), 'ko']; nuRendre(); return; } throw e; }
+        NU.renvoi = false;
         await nuConnecte(r, B('Connecté. Synchronisation des données…', 'Signed in. Syncing data…'));
       }
     } else if (f.id === 'ct-f-nom') {
@@ -5119,7 +5135,7 @@ function nuLienEmail(){
   if (!/access_token=|error_description=/.test(location.hash)) return null;
   const p = new URLSearchParams(location.hash.slice(1));
   history.replaceState(null, '', location.pathname + location.search);
-  if (p.get('error_description')) { NU.msg = [p.get('error_code') === 'otp_expired' ? B('Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.', 'This link has expired or was already used. Ask for a new one.') : p.get('error_description'), 'ko']; return 'erreur'; }
+  if (p.get('error_description')) { if (p.get('error_code') === 'otp_expired') NU.renvoi = true; NU.msg = [p.get('error_code') === 'otp_expired' ? B('Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.', 'This link has expired or was already used. Ask for a new one.') : p.get('error_description'), 'ko']; return 'erreur'; }
   return {access_token:p.get('access_token'), refresh_token:p.get('refresh_token'), expires_in:+p.get('expires_in') || 3600, expires_at:+p.get('expires_at') || 0, type:p.get('type')};
 }
 function nuageInit(){
@@ -5132,6 +5148,26 @@ function nuageInit(){
     if (t.dataset.ctMode) { NU.mail = ($('ct-mail') || {}).value || NU.mail; NU.mode = t.dataset.ctMode; nuRendre(); if ($('ct-mail')) $('ct-mail').focus(); }
     else if (t.id === 'ct-sync') nuageSync(true);
     else if (t.id === 'ct-out') nuDeconnexion();
+    else if (t.id === 'ct-renvoi') {
+      NU.mail = (($('ct-mail') || {}).value || NU.mail || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(NU.mail)) return nuMsg(B("Indiquez d'abord votre adresse e-mail.", 'Enter your e-mail address first.'), 1);
+      t.disabled = true; nuMsg(B('Un instant…', 'One moment…'));
+      nuFetch('POST', '/auth/v1/resend?redirect_to=' + encodeURIComponent(nuRetour()), {type:'signup', email:NU.mail})
+        .then(() => nuMsg(B("Si cette adresse attend sa confirmation, un nouvel e-mail vient de lui être envoyé. Ouvrez le lien qu'il contient (pensez aux indésirables).", 'If this address is waiting for confirmation, a new e-mail has just been sent. Open the link in it (check your spam folder).')))
+        .catch(er => nuMsg(nuErreur(er), 1)).finally(() => { if (t.isConnected) t.disabled = false; });
+    }
+    else if (t.id === 'ct-suppr-compte') {
+      const mot = B('SUPPRIMER', 'DELETE');
+      const rep = prompt(B(`Supprimer définitivement votre compte ${NU.session.user.email} et sa copie en ligne ? Cette action ne peut pas être annulée. Vos données restent dans ce téléphone.\n\nPour confirmer, tapez ${mot} :`, `Permanently delete your account ${NU.session.user.email} and its online copy? This cannot be undone. Your data stays on this phone.\n\nTo confirm, type ${mot}:`));
+      if (rep == null) return;
+      if (rep.trim().toUpperCase() !== mot) return alert(B('Compte non supprimé : le mot tapé ne correspond pas.', 'Account not deleted: the word typed does not match.'));
+      t.disabled = true;
+      nuApi('POST', '/rest/v1/rpc/supprimer_mon_compte', {}).then(() => {
+        nuEcrire(nuBaseCle(), null); nuEcrire(NU_LIE, null); nuEcrire('ac237-nuage-quand', null); NU.quand = null; NU.mail = '';
+        nuFinSession(); NU.mode = 'connexion';
+        NU.msg = [B('Votre compte et sa copie en ligne sont supprimés. Vos données restent sur cet appareil.', 'Your account and its online copy are deleted. Your data stays on this device.'), '']; nuRendre();
+      }).catch(er => { t.disabled = false; alert(nuErreur(er)); });
+    }
     else if (t.id === 'ct-suppr' && confirm(B('Supprimer la copie de vos données sur le serveur ? Elles restent sur cet appareil.', 'Delete the copy of your data on the server? It stays on this device.'))) {
       nuApi('DELETE', '/rest/v1/sauvegardes?user_id=eq.' + NU.session.user.id).then(() => {
         nuEcrire(nuBaseCle(), null); nuEcrire(NU_LIE, null); nuEcrire('ac237-nuage-quand', null); NU.quand = null;
@@ -5160,15 +5196,84 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '50 — ' + B('10 déc. 2026', '10 Dec 2026');
+const VERSION = '51 — ' + B('10 déc. 2026', '10 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
+/* ---------- Premiers pas : guide de la première ouverture (compteur, premier relevé, quartier, compte facultatif) ----------
+   Montré une seule fois, à un nouvel utilisateur qui n'a encore rien saisi. Rien n'est obligatoire : chaque étape se passe. */
+const PP_LIEN = /access_token=|error_description=/.test(location.hash);   // arrivée par un lien d'e-mail : pas de guide
+const PP = {i:0};
+function ppVide(){ return DB.compteurs.every(c => !c.releves.length && !c.recharges.length && !c.quartier && !(c.lectures || []).length); }
+function ppFini(){ DB.premiersPas = 1; sauver(); const d = $('pp-dlg'); if (d && d.open) d.close(); }
+function ppRendre(){
+  const d = $('pp-dlg'), n = 4, pas = `<div class="pp-pas" aria-hidden="true">${Array.from({length:n}, (_, k) => `<i class="${k <= PP.i ? 'on' : ''}"></i>`).join('')}</div>`;
+  const bas = (suiv, txt) => `<div class="pp-bas"><button type="button" class="sec" data-pp="passer">${PP.i ? B('Plus tard', 'Later') : B('Passer', 'Skip')}</button><button type="button" data-pp="${suiv}">${txt}</button></div>`;
+  let h;
+  if (PP.i === 0) h = `<h2>👋 ${B('Bienvenue dans Alerte Coupure 237', 'Welcome to Alerte Coupure 237')}</h2>
+    <p>${B("L'application vous aide à suivre votre compteur prépayé et les coupures de votre quartier :", 'The app helps you follow your prepaid meter and the power cuts in your neighbourhood:')}</p>
+    <ul><li>${B('le <b>crédit restant</b> et la date à laquelle il sera épuisé ;', 'your <b>remaining credit</b> and when it will run out;')}</li>
+    <li>${B('les <b>coupures annoncées</b> chez vous et les signalements des voisins ;', '<b>announced outages</b> where you live and reports from neighbours;')}</li>
+    <li>${B('vos <b>recharges</b>, vos appareils et des rapports PDF.', 'your <b>top-ups</b>, appliances and PDF reports.')}</li></ul>
+    <p class="mut">${B("Pas besoin de compte : tout fonctionne sans inscription et sans réseau, et vos données restent dans ce téléphone. Trois petites étapes pour bien démarrer :", 'No account needed: everything works without signing up and without a network, and your data stays on this phone. Three short steps to get started:')}</p>` + bas('suivant', B('Commencer', 'Start'));
+  else if (PP.i === 1) h = `<h2>🔌 ${B('Votre compteur', 'Your meter')}</h2>
+    <label for="pp-nom">${B('Nom du compteur', 'Meter name')}</label><input id="pp-nom" maxlength="40" value="${esc(S.nom)}">
+    <label for="pp-num">${B('Numéro du compteur (facultatif)', 'Meter number (optional)')}</label><input id="pp-num" inputmode="numeric" maxlength="13" placeholder="${B('11 à 13 chiffres', '11 to 13 digits')}" value="${esc(S.num)}">
+    <p class="mut">${B("Il est imprimé sur le boîtier, ou s'affiche avec le code 804 ↵. Il sert à reconnaître vos recharges dans les SMS ; vous pourrez l'ajouter plus tard dans Paramètres.", 'It is printed on the keypad, or shown with code 804 ↵. It is used to recognise your top-ups in SMS; you can add it later in Settings.')}</p>
+    <p class="ct-msg ko" id="pp-err" role="alert"></p>` + bas('compteur', B('Suivant', 'Next'));
+  else if (PP.i === 2) h = `<h2>🔢 ${B('Votre premier relevé', 'Your first reading')}</h2>
+    <p>${B('Sur le boîtier, tapez <b>801</b> puis la touche rouge <b>↵</b> : l\'écran affiche le crédit restant en kWh.', 'On the keypad, type <b>801</b> then the red <b>↵</b> key: the screen shows the remaining credit in kWh.')}</p>
+    <label for="pp-k">${B('Crédit affiché (kWh)', 'Credit shown (kWh)')}</label><input id="pp-k" type="text" inputmode="decimal" autocomplete="off" placeholder="ex. 132.46">
+    <p class="mut">${B('Avec deux relevés à quelques heures d\'écart, l\'application calcule votre consommation et la date où le crédit sera épuisé. Vous pourrez aussi lire le boîtier avec la caméra, dans Relevés.', 'With two readings a few hours apart, the app works out your use and the date the credit will run out. You can also read the keypad with the camera, in Readings.')}</p>
+    <p class="ct-msg ko" id="pp-err" role="alert"></p>` + bas('releve', B('Suivant', 'Next'));
+  else h = `<h2>✅ ${B("C'est prêt", "You're all set")}</h2>
+    <p>${B('Dernière étape conseillée : votre <b>quartier</b>, pour savoir à chaque ouverture si une coupure est annoncée chez vous.', 'Last suggested step: your <b>neighbourhood</b>, to know each time you open the app whether an outage is announced where you live.')}</p>
+    <button type="button" data-pp="geo" style="width:100%">📍 ${B('Trouver mon quartier', 'Find my neighbourhood')}</button>
+    <p class="mut" style="text-align:center;margin:6px 0 12px">${B("Votre position reste dans le téléphone : elle n'est pas envoyée.", 'Your position stays on the phone: it is not sent.')}</p>
+    <p class="mut">${B('Pour retrouver vos données sur un autre téléphone, vous pouvez aussi créer un compte (facultatif, gratuit) dans Menu → Compte.', 'To find your data again on another phone, you can also create an account (optional, free) in Menu → Account.')}</p>
+    <div class="pp-bas"><button type="button" class="sec" data-pp="compte">${ic('cloud')} ${B('Créer un compte', 'Create an account')}</button><button type="button" class="sec" data-pp="passer">${B('Terminer', 'Finish')}</button></div>`;
+  d.innerHTML = pas + h;
+  const champ = d.querySelector('input'); if (champ) setTimeout(() => champ.focus(), 30);
+}
+function ppOuvrir(i = 0){
+  PP.i = i; ppRendre(); const d = $('pp-dlg');
+  if (!d.open) d.showModal ? d.showModal() : d.setAttribute('open', '');
+}
+function ppInit(){
+  document.body.insertAdjacentHTML('beforeend', `<dialog id="pp-dlg" aria-label="${B('Premiers pas', 'Getting started')}"></dialog>`);
+  const d = $('pp-dlg'), err = t => { $('pp-err').textContent = t; };
+  d.addEventListener('cancel', () => { DB.premiersPas = 1; sauver(); });   // touche Échap
+  d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); const b = d.querySelector('.pp-bas button:last-child'); b && b.click(); } });
+  d.addEventListener('click', e => {
+    const b = e.target.closest('[data-pp]'); if (!b) return;
+    const a = b.dataset.pp;
+    if (a === 'passer') return ppFini();
+    if (a === 'suivant') { PP.i++; return ppRendre(); }
+    if (a === 'compteur') {
+      const nom = $('pp-nom').value.trim() || S.nom, num = $('pp-num').value.replace(/\s/g, '');
+      if (num && !/^\d{11,13}$/.test(num)) return err(B('Le numéro doit comporter 11 à 13 chiffres (ou laissez vide).', 'The number must have 11 to 13 digits (or leave it empty).'));
+      if (num && DB.compteurs.some(c => c.num === num && c.id !== S.id)) return err(B('Ce numéro est déjà enregistré pour un autre compteur.', 'This number is already recorded for another meter.'));
+      S.nom = nom.slice(0, 40); S.num = num; sauver(); compteurs(); PP.i++; return ppRendre();
+    }
+    if (a === 'releve') {
+      const v = $('pp-k').value.trim().replace(/\s/g, '');
+      if (v !== '') {
+        const k = /^\d+([.,]\d+)?$/.test(v) ? +v.replace(',', '.') : NaN;
+        if (!(k >= 0 && k < 100000)) return err(B('Indiquez la valeur affichée, en kWh (ex. 132.46).', 'Enter the value shown, in kWh (e.g. 132.46).'));
+        S.releves.push({id:uid(), dt:maintenant(), kwh:k}); sauver(); rendre(); pushSync();
+      }
+      PP.i++; return ppRendre();
+    }
+    if (a === 'geo') { ppFini(); aller('home'); meLocaliser(); return; }
+    if (a === 'compte') { ppFini(); NU.mode = 'inscription'; nuRendre(); aller('compte'); }
+  });
+  if (!DB.premiersPas) { if (ppVide() && !PP_LIEN) setTimeout(() => ppOuvrir(0), 400); else { DB.premiersPas = 1; sauver(); } }
+}
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout();
 $('sb-version').textContent = B('Version ', 'Version ') + VERSION;
 $('bn-menu').onclick = sbOuvrir;
 $('sb-partager').onclick = () => { sbFermer(); $('partager') && $('partager').click(); };
 $('sb-soutien').hidden = !$('p-plus').querySelector('[data-p="soutien"]');
 uiTitre('home'); document.querySelectorAll('#sb button[data-p="home"]').forEach(b => { b.classList.add('on'); b.setAttribute('aria-current', 'page'); });
-autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false); nuageInit(); ptRendre();
+autoOfficiel(); chargerSig(); pushSync(); chargerSuivis(false); nuageInit(); ptRendre(); ppInit();
 // l'iPhone rouvre l'application sans la recharger : on relit alors les programmes s'ils datent de plus de 3 h
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoOfficiel(); chargerSuivis(false); } });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

@@ -73,3 +73,16 @@ revoke all on public.rapports_auto from anon, authenticated;
 -- appel chaque heure (7 min après l'heure) :
 -- select cron.schedule('rapport-auto', '7 * * * *', $$ select net.http_post(url := 'https://byezbuxezwhfjyomnial.supabase.co/functions/v1/rapport-auto',
 --   headers := '{"Content-Type":"application/json"}'::jsonb, body := '{}'::jsonb, timeout_milliseconds := 60000) $$);
+
+-- Suppression complète du compte par son propriétaire connecté (Compte → « Supprimer mon compte »).
+-- Les tables ci-dessus sont effacées par « on delete cascade ». Déjà appliqué (migration supprimer_mon_compte).
+create or replace function public.supprimer_mon_compte() returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'non connecté' using errcode = '28000'; end if;
+  delete from auth.users where id = u;
+end
+$$;
+revoke all on function public.supprimer_mon_compte() from public, anon;
+grant execute on function public.supprimer_mon_compte() to authenticated;
