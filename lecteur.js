@@ -150,7 +150,8 @@
     return { txt, marge };
   }
 
-  const ETIQ = /^(C500|1580|801 |003[0-9 ]|006 |8[0-7][0-9] )$/;
+  const FAUX = /^(500|580|50 |58 ) ?$/;   // morceaux de C.50.0 / 15.8.0 lus avec la grille décalée
+  const ETIQ = /^(C500|1580|003[0-9 ]|[0-9]{3} )$/;   // tout code à 3 chiffres (800, 006, 813…, ou un code ajouté par l'abonné)
   function lireRedresse(G, w, h, dbg) {
     const I = integrale(G, w, h);
     // encre : nettement plus sombre que le voisinage
@@ -219,7 +220,10 @@
         const yb = g.yb - g.H + (P.eBas + dy) * g.H;
         const xs = [0, 1, 2, 3].map(j => g.xr + (P.eX + dx + j * P.ePas) * Hx);
         const c = cases(I, w, h, xs, yb, He, Le, P.pente * sx);
-        if (c && ETIQ.test(c.txt) && (!e || c.marge > e.marge)) e = { ...c, dx, dy, s, sx };
+        if (!c || !ETIQ.test(c.txt) || FAUX.test(c.txt)) continue;
+        // C.50.0 et 15.8.0 passent avant un code à 3 chiffres : la grille décalée d'une case lit « 500 » ou « 580 »
+        const sc = c.marge + (/^(C500|1580)$/.test(c.txt) ? 1 : 0);
+        if (!e || sc > e.sc) e = { ...c, sc, dx, dy, s, sx };
       }
     }
     return { grand: g.txt, marge: g.marge, etiq: e ? e.txt.trim() : '', margeE: e ? e.marge : 0, geo: g, geoE: e };
@@ -237,7 +241,7 @@
     if (e === 'C500' || e === '801') code = 'credit';      // « 801 » s'affiche juste après la saisie
     else if (e === '1580') code = 'total';
     else if (e.startsWith('003')) return null;             // saisie d'un code en cours
-    else if (e.length === 3 && AUTRES.includes(e)) code = 'c' + e;
+    else if (e.length === 3) code = 'c' + e;                // code connu ou non : l'application décide de son unité et de ses décimales
     if (code === '?') return null;                         // sans étiquette lue, on ne retient rien : jamais de valeur devinée
     if (code === 'c815' || code === 'c802' || code === 'c816' || code === 'c803') {
       const date = code === 'c815' || code === 'c802';
@@ -258,12 +262,14 @@
     let texte;
     if (ENTIERS[code]) { if (g.length > 6) return null; texte = String(+g); }
     else {
-      if (g.length < 3 || g.length > 7) return null;
+      // moins de 3 chiffres : refusé pour les codes connus (toujours 2 décimales) ; permis pour un code ajouté par l'abonné (entier possible)
+      if (g.length > 7 || (g.length < 3 && (code === 'credit' || code === 'total' || AUTRES.includes(code.slice(1))))) return null;
       if (code === '?' && g.length === 3) return null;     // peut-être le code en train d'être tapé
-      texte = String(+g.slice(0, -2)) + '.' + g.slice(-2);
+      const g3 = g.padStart(3, '0');
+      texte = String(+g3.slice(0, -2)) + '.' + g3.slice(-2);
       if (+texte === 0) return null;                       // « 0.00 » : le boîtier attend la réponse du compteur
     }
-    return { texte, valeur: +texte, code };
+    return { texte, valeur: +texte, code, brut: g };
   }
 
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

@@ -1894,6 +1894,7 @@ $('k-ville-sel').onchange = e => { const v = e.target.value; e.target.value = ''
 
 /* ---------- Affichage ---------- */
 function rendre(){
+  codesPersoAppliquer(); ckOptions();
   const R = rechargesCalc(), mois = maintenant().slice(0,7);
   $('g-detect').innerHTML = detectTxt();
   const duMois = R.filter(r => r.mois === mois);
@@ -2197,6 +2198,7 @@ function rendreControle(R){
 const MOIS_PASSE = n => B(n === 1 ? 'mois dernier' : `il y a ${n} mois`, n === 1 ? 'last month' : `${n} months ago`);
 const CODES_INFO = {
   '006': {u:'kWh', d:() => B('Énergie totale rechargée depuis la pose', 'Total energy topped up since installation')},
+  '800': {u:'kWh', d:() => B('Énergie totale consommée (comme 15.8.0)', 'Total energy used (same as 15.8.0)')},
   '813': {u:'kWh', d:() => B("Consommation d'hier", "Yesterday's consumption")},
   '814': {u:'kWh', d:() => B('Consommation du mois en cours', 'Consumption this month')},
   '802': {u:'',    d:() => B('Date du compteur', 'Meter date')},
@@ -2211,10 +2213,17 @@ const CODES_INFO = {
   '871': {u:'V', d:() => B('Tension (phase B)', 'Voltage (phase B)')},
   '872': {u:'V', d:() => B('Tension (phase C)', 'Voltage (phase C)')}
 };
+/* Codes ajoutés par l'abonné (absents de la liste ci-dessus) : unité et nombre de décimales à son choix. */
+const CODES_BASE = new Set(Object.keys(CODES_INFO));
+function codesPersoAppliquer(){
+  Object.keys(CODES_INFO).forEach(c => { if (!CODES_BASE.has(c)) delete CODES_INFO[c]; });
+  (S.codesLus || []).forEach(o => { if (!CODES_BASE.has(o.code)) CODES_INFO[o.code] = {u:o.u || '', dec:o.dec, perso:true, d:() => o.desc || B('Code ajouté', 'Added code')}; });
+}
+const codeDec = c => c === '819' ? 0 : CODES_INFO[c] && CODES_INFO[c].dec != null ? CODES_INFO[c].dec : 2;
 const codeVal = (c, v) => {
   if (c === '815' || c === '802') { const t = String(Math.round(v)); return `${t.slice(6,8)}/${t.slice(4,6)}/${t.slice(0,4)}`; }   // AAAAMMJJ
   if (c === '816' || c === '803') { const t = String(Math.round(v)).padStart(6, '0'); return `${t.slice(0,2)}:${t.slice(2,4)}:${t.slice(4,6)}`; }   // HHMMSS
-  return (c === '819' ? f(v, 0) : f(v, 2)) + (CODES_INFO[c] && CODES_INFO[c].u ? ' ' + CODES_INFO[c].u : '');
+  return f(v, codeDec(c)) + (CODES_INFO[c] && CODES_INFO[c].u ? ' ' + CODES_INFO[c].u : '');
 };
 /* Date et heure de la dernière recharge lues sur le boîtier (815, 816) près d'une lecture de 817. */
 function quandBoitier(x){
@@ -3607,8 +3616,16 @@ function rendreCodes(R){
   el.innerHTML = morceaux.map(t => `<div class="tip">${t}</div>`).join('') +
     `<details class="mut"><summary>${B('Historique des codes lus', 'History of codes read')} (${L.length})</summary><div class="scroll"><table>${hist}</table></div></details>`;
 }
+/* Liste déroulante des codes (codes ajoutés compris) et liste des codes ajoutés, refaites à chaque affichage. */
+function ckOptions(){
+  const sel = $('ck-code'); if (!sel) return;
+  const garde = sel.value;
+  sel.innerHTML = Object.keys(CODES_INFO).filter(c => !['802','803','815','816','817'].includes(c)).sort().map(c => `<option value="${c}">${c} — ${esc(CODES_INFO[c].d())}</option>`).join('');
+  if (CODES_INFO[garde]) sel.value = garde;
+  const L = S.codesLus || [];
+  $('ck-nliste').innerHTML = L.length ? `<table>${L.map(o => `<tr><td><code>${esc(o.code)}</code></td><td class="l">${esc(o.desc || '')}</td><td>${esc(o.u || '')}</td><td>${o.dec} ${B('déc.', 'dec.')}</td><td><button class="del" data-del="codesLus" data-id="${o.id}" title="${B('Supprimer', 'Delete')}">×</button></td></tr>`).join('')}</table>` : '';
+}
 function ckInit(){
-  const opts = Object.keys(CODES_INFO).filter(c => !['802','803','815','816','817'].includes(c)).map(c => `<option value="${c}">${c} — ${esc(CODES_INFO[c].d())}</option>`).join('');
   $('ck-zone').innerHTML = `<p class="mut">${B('Le boîtier connaît d\'autres chiffres utiles : énergie rechargée (006), consommation d\'hier (813), du mois (814), des mois passés (820 à 825), nombre de coupures (819), tension (870). Tapez le code puis ↵ sur le boîtier, attendez que la valeur s\'affiche (avec le symbole T1), puis lisez-la.', 'The keypad knows other useful figures: energy topped up (006), yesterday\'s use (813), this month (814), past months (820 to 825), number of power cuts (819), voltage (870). Type the code then ↵ on the keypad, wait for the value to show (with the T1 symbol), then read it.')}</p>
     ${photoConseils(true)}
     <label class="cam-fichier" style="display:flex;justify-content:center;background:var(--acc);color:var(--accfg);margin-top:6px;border-color:transparent">🎥 ${B('Filmer les codes (le plus sûr)', 'Film the codes (most reliable)')}<input type="file" id="ck-film" accept="video/*" capture="environment" hidden></label>
@@ -3616,8 +3633,16 @@ function ckInit(){
     <p class="mut">${B("Filmez l'écran du boîtier, sans bouger, pendant que vous tapez les codes l'un après l'autre : le code puis ↵, attendez que la valeur s'affiche, puis le code suivant. Arrêtez le film et validez-le : l'application le rejoue en accéléré, lit chaque valeur et l'enregistre (comptez environ la moitié de la durée du film).", 'Film the keypad screen, holding still, while you type the codes one after the other: the code then ↵, wait for the value, then the next code. Stop filming and confirm: the app replays it at double speed, reads each value and saves it (allow about half the length of the film).')}</p>
     <button id="ck-cam" type="button" class="sec">📷 ${B('Lire en direct avec la caméra', 'Read live with the camera')}</button>
     <p class="mut">${B("En direct : visez l'écran avant de taper le code et ↵, puis ne bougez plus jusqu'à « Lu et enregistré ».", 'Live: aim at the screen before typing the code and ↵, then hold still until “Read and saved”.')}</p>
-    <div class="tr"><div><label>${B('Code', 'Code')}</label><select id="ck-code">${opts}</select></div><div><label>${B('Valeur affichée', 'Value shown')}</label><input type="number" id="ck-v" inputmode="decimal" step="0.01" min="0"></div></div>
+    <div class="tr"><div><label>${B('Code', 'Code')}</label><select id="ck-code"></select></div><div><label>${B('Valeur affichée', 'Value shown')}</label><input type="number" id="ck-v" inputmode="decimal" step="0.01" min="0"></div></div>
     <button id="ck-add" type="button" class="sec">${B('Enregistrer la valeur', 'Save the value')}</button>
+    <details id="ck-perso" class="tip" style="margin-top:12px"><summary><b>➕ ${B('Ajouter un code à la liste', 'Add a code to the list')}</b></summary>
+      <p class="mut">${B("Un code qui n'est pas dans la liste (par exemple un code indiqué par la Socadel ou trouvé dans la notice) : ajoutez-le ici. La caméra et la saisie à la main pourront ensuite l'enregistrer.", 'A code that is not in the list (for example one given by Socadel or found in the leaflet): add it here. The camera and manual entry can then save it.')}</p>
+      <div class="tr"><div><label>${B('Code (3 chiffres)', 'Code (3 digits)')}</label><input id="ck-nc" inputmode="numeric" maxlength="3" placeholder="${B('ex. 818', 'e.g. 818')}"></div>
+        <div><label>${B('Unité', 'Unit')}</label><select id="ck-nu"><option value="kWh">kWh</option><option value="kW">kW</option><option value="V">V</option><option value="A">A</option><option value="Hz">Hz</option><option value="">${B('aucune', 'none')}</option></select></div></div>
+      <label>${B('Ce que montre ce code', 'What this code shows')}</label><input id="ck-nd" maxlength="80" placeholder="${B('ex. Puissance maximale du mois', 'e.g. Highest power this month')}">
+      <label>${B('Chiffres après la virgule, sur l\'écran du boîtier', 'Digits after the decimal point, on the keypad screen')}</label><select id="ck-ndec"><option value="2">2 (${B('ex.', 'e.g.')} 12.34)</option><option value="1">1 (${B('ex.', 'e.g.')} 123.4)</option><option value="0">0 (${B('nombre entier', 'whole number')})</option></select>
+      <button id="ck-nadd2" type="button" class="sec">${B('Ajouter à la liste', 'Add to the list')}</button>
+      <div id="ck-nliste" class="scroll"></div></details>
     <div class="tip" style="margin-top:12px"><b>${B("Dernière recharge d'après le boîtier", 'Last top-up according to the keypad')}</b><br><span class="mut">${B('Tapez 815 ↵ (date), 816 ↵ (heure) et 817 ↵ (kWh reçus) : l\'application vérifie que cette recharge est bien saisie, avec les bons kWh. Lus avec la caméra (« Filmer les codes » ou « Lire en direct »), les trois sont pris en compte tout seuls ; sinon, saisissez-les ici.', 'Type 815 ↵ (date), 816 ↵ (time) and 817 ↵ (kWh received): the app checks that this top-up is entered, with the right kWh. Read with the camera (“Film the codes” or “Read live”), all three are used automatically; otherwise, type them here.')}</span>
       <div class="tr"><div><label>${B('Date (815)', 'Date (815)')}</label><input type="date" id="ck-rd"></div><div><label>${B('Heure (816)', 'Time (816)')}</label><input type="time" id="ck-rh"></div></div>
       <label>${B('kWh reçus (817)', 'kWh received (817)')}</label><input type="number" id="ck-rk" inputmode="decimal" step="0.01" min="0">
@@ -3631,6 +3656,14 @@ function ckInit(){
     const v = parseFloat(String($('ck-v').value).replace(',', '.'));
     if (!isFinite(v) || v < 0) return alert(B('Saisissez la valeur affichée par le boîtier.', 'Enter the value shown by the keypad.'));
     codeEnregistrer($('ck-code').value, v); $('ck-v').value = ''; rendre();
+  };
+  $('ck-nadd2').onclick = () => {
+    const code = String($('ck-nc').value).trim(), desc = $('ck-nd').value.trim();
+    if (!/^\d{3}$/.test(code)) return alert(B('Le code doit avoir 3 chiffres, par exemple 818.', 'The code must have 3 digits, for example 818.'));
+    if (CODES_BASE.has(code) || ['801','804','802','803','815','816','817'].includes(code)) return alert(B(`Le code ${code} est déjà connu de l'application.`, `Code ${code} is already known to the app.`));
+    if ((S.codesLus || []).some(o => o.code === code)) return alert(B(`Le code ${code} est déjà dans la liste.`, `Code ${code} is already in the list.`));
+    S.codesLus = [...(S.codesLus || []), {id:uid(), code, desc, u:$('ck-nu').value, dec:+$('ck-ndec').value}]; sauver();
+    $('ck-nc').value = $('ck-nd').value = ''; $('ck-nu').value = 'kWh'; $('ck-ndec').value = '2'; rendre(); $('ck-code').value = code; toast(TR('Code ajouté.'));
   };
   $('ck-cam').onclick = () => camDemarrer('codes');
   $('ck-film').onchange = $('ck-choix').onchange = e => { const fi = e.target.files[0]; e.target.value = ''; camFichier(fi, 'codes'); };
@@ -4223,7 +4256,14 @@ function camBilan(fini){
   if (CAM.mode === 'codes') {
     let neuf = false;
     const lusAv = [];
-    for (const [c, v] of Object.entries(r.codes || {})) if (CAM.vus[c] !== v) { CAM.vus[c] = v; if (codeEnregistrer(c, v)) { neuf = true; lusAv.push(`${c} = ${codeVal(c, v)}`); } }
+    const inconnus = [];
+    for (let [c, v] of Object.entries(r.codes || {})) {
+      // code lu mais absent de la liste : on le montre, et on prépare son ajout
+      if (!CODES_INFO[c]) { inconnus.push(`${c} = ${f(v, 2)}`); if (!$('ck-nc').value) { $('ck-nc').value = c; $('ck-perso').open = true; } continue; }
+      if (codeDec(c) !== 2 && c !== '819') v = Math.round(v * 100) / Math.pow(10, codeDec(c));   // le lecteur suppose 2 décimales
+      if (CAM.vus[c] !== v) { CAM.vus[c] = v; if (codeEnregistrer(c, v)) { neuf = true; lusAv.push(`${c} = ${codeVal(c, v)}`); } }
+    }
+    const pasListe = inconnus.length ? B(` — lu, mais pas dans la liste : ${inconnus.join(', ')}. Ajoutez ce code avec « ➕ Ajouter un code à la liste » (le code est déjà rempli), puis relisez-le.`, ` — read, but not in the list: ${inconnus.join(', ')}. Add this code with “➕ Add a code to the list” (the code is already filled in), then read it again.`) : '';
     const N = num804Blocs(r.blocs804 || []);
     if (N && N.complet && CAM.vus['804'] !== N.v) {
       CAM.vus['804'] = N.v; S.num804 = {v:N.v, dt:maintenant()}; sauver(); neuf = true;
@@ -4236,14 +4276,15 @@ function camBilan(fini){
     else if (N && N.blocs.length) lus.push(B(`804 : bloc(s) ${N.blocs.join(' / ')} lu(s), j'attends les autres…`, `804: block(s) ${N.blocs.join(' / ')} read, waiting for the others…`));
     if (fini) {
       camFermer();
-      $('ck-etat').textContent = lus.length ? B('Enregistré : ', 'Saved: ') + lus.join(' · ')
+      $('ck-etat').textContent = lus.length || inconnus.length ? (lus.length ? B('Enregistré : ', 'Saved: ') + lus.join(' · ') : '') + pasListe
         : B("Aucun code lu. Tapez le code puis ↵, attendez la valeur (pas « 0.00 »), évitez les reflets, puis réessayez. Vous pouvez aussi saisir la valeur ci-dessous.", 'No code read. Type the code then ↵, wait for the value (not “0.00”), avoid glare, then try again. You can also type the value below.');
       return true;
     }
-    camEtat(lus.length ? B('Lu et enregistré : ', 'Read and saved: ') + lus.join(' · ') + B(' — tapez un autre code puis ↵, ou touchez « Arrêter ».', ' — type another code then ↵, or tap “Stop”.')
+    camEtat(lus.length || inconnus.length ? (lus.length ? B('Lu et enregistré : ', 'Read and saved: ') + lus.join(' · ') : '') + pasListe + B(' — tapez un autre code puis ↵, ou touchez « Arrêter ».', ' — type another code then ↵, or tap “Stop”.')
                        : camVoit() + B(' Tapez un code puis ↵ sur le boîtier (006, 804, 813, 814, 819, 820, 870…).', ' Type a code then ↵ on the keypad (006, 804, 813, 814, 819, 820, 870…).'));
     return false;
   }
+  if (r.total == null && r.codes && r.codes['800'] != null) r.total = r.codes['800'];   // 800 ↵ affiche le total consommé
   const morceaux = [];
   if (r.credit != null) morceaux.push(B(`crédit ${f(r.credit,2)} kWh ✓`, `credit ${f(r.credit,2)} kWh ✓`));
   if (r.total != null) morceaux.push(B(`total consommé ${f(r.total,2)} kWh ✓`, `total used ${f(r.total,2)} kWh ✓`));
@@ -4932,7 +4973,7 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '47 — ' + B('10 déc. 2026', '10 Dec 2026');
+const VERSION = '48 — ' + B('10 déc. 2026', '10 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout();
 $('sb-version').textContent = B('Version ', 'Version ') + VERSION;
