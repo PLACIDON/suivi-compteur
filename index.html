@@ -534,6 +534,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <button type="button" data-p="methode"><svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg><span>Comment c'est calculé</span></button>
     <button type="button" data-p="droits"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>Mes droits d'abonné</span></button>
     <button type="button" data-p="donnees"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span>Vos données</span></button>
+    <button type="button" data-p="conditions"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span>Conditions d'utilisation</span></button>
     <button type="button" data-p="reglages"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Paramètres</span></button>
     <button type="button" data-p="manuel"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>Manuel</span></button>
     <button type="button" id="sb-partager"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span>Partager l'application</span></button>
@@ -552,7 +553,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 
 <div id="pa-bandeau" hidden style="position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;background:#1f2937;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)"></div>
 <div id="jt-gros" hidden style="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);padding:12px;overflow:auto"></div>
-<section id="p-home" class="on"><div id="h-carte"></div><p class="mut indep" style="text-align:center;font-size:12px;margin:18px 8px 4px">Alerte Coupure 237 est une application indépendante : ce n'est pas un service de la Socadel ni de l'ARSEL. <a role="button" tabindex="0" data-p="donnees" style="cursor:pointer;text-decoration:underline">Vos données</a></p></section>
+<section id="p-home" class="on"><div id="h-carte"></div><p class="mut indep" style="text-align:center;font-size:12px;margin:18px 8px 4px">Alerte Coupure 237 est une application indépendante : ce n'est pas un service de la Socadel ni de l'ARSEL. <a role="button" tabindex="0" data-p="donnees" style="cursor:pointer;text-decoration:underline">Vos données</a> · <a role="button" tabindex="0" data-p="conditions" style="cursor:pointer;text-decoration:underline">Conditions d'utilisation</a></p></section>
 
 <section id="p-accueil">
   <div id="d-alerte"></div>
@@ -707,6 +708,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <button data-p="methode">🧾 Comment c'est calculé<small>Crédit estimatif, jours restants, date de coupure, kWh d'une recharge</small></button>
     <button data-p="droits">⚖️ Mes droits d'abonné<small>Coupures, tension, compteur, appareils abîmés, recours à l'ARSEL</small></button>
     <button data-p="donnees">🔒 Vos données<small>Ce qui reste dans le téléphone, ce qui est envoyé, et qui peut le voir</small></button>
+    <button data-p="conditions">📄 Conditions d'utilisation<small>Ce que l'application fait, ce qu'elle ne garantit pas, vos engagements</small></button>
   </div>
   <p class="mut" style="text-align:center;font-size:12px;margin-top:12px">Alerte Coupure 237 est une application indépendante : ce n'est pas un service de la Socadel ni de l'ARSEL.</p>
   <p class="mut" id="version2" style="text-align:center;margin-top:14px"></p>
@@ -729,6 +731,10 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 
 <section id="p-donnees">
   <div class="card" id="dn-carte"></div>
+</section>
+
+<section id="p-conditions">
+  <div class="card" id="cg-carte"></div>
 </section>
 
 <section id="p-soutien">
@@ -975,7 +981,7 @@ const pc = en => PCM ? (P[en] || P[cle(en)] || en) : en;
 const B = (fr, en) => EN ? pc(en) : fr;
 const D = {
   "Poser une question (IA)":"Ask a question (AI)", "🤖 Poser une question (IA)":"🤖 Ask a question (AI)", "Recharge, ampères, consommation : réponse avec vos chiffres":"Top-ups, amps, consumption: answers with your figures",
-  "Imprimer la fiche : codes et numéros utiles":"Print the sheet: codes and useful numbers", "🖨️ Imprimer la fiche : codes et numéros utiles":"🖨️ Print the sheet: codes and useful numbers", "Comment c'est calculé":"How it is calculated", "🧾 Comment c'est calculé":"🧾 How it is calculated", "Crédit estimatif, jours restants, date de coupure, kWh d'une recharge":"Estimated credit, days left, cut-off date, kWh of a top-up", "🧾 Comment ces chiffres sont calculés":"🧾 How these figures are calculated", "Positions des quartiers : © les contributeurs d'OpenStreetMap (licence ODbL). Programme : site officiel alert.eneo.cm.":"Neighbourhood positions: © OpenStreetMap contributors (ODbL licence). Schedule: official website alert.eneo.cm.",   "Mes droits d'abonné":"My rights as a customer", "⚖️ Mes droits d'abonné":"⚖️ My rights as a customer", "Coupures, tension, compteur, appareils abîmés, recours à l'ARSEL":"Outages, voltage, meter, damaged appliances, recourse to ARSEL",   "Alerte Coupure 237 est une application indépendante : ce n'est pas un service de la Socadel ni de l'ARSEL.":"Alerte Coupure 237 is an independent app: it is not a Socadel or ARSEL service.", "Vos données":"Your data", "Ce qui reste dans le téléphone, ce qui est envoyé, et qui peut le voir":"What stays on the phone, what is sent, and who can see it", "🔒 Vos données":"🔒 Your data", 
+  "Imprimer la fiche : codes et numéros utiles":"Print the sheet: codes and useful numbers", "🖨️ Imprimer la fiche : codes et numéros utiles":"🖨️ Print the sheet: codes and useful numbers", "Comment c'est calculé":"How it is calculated", "🧾 Comment c'est calculé":"🧾 How it is calculated", "Crédit estimatif, jours restants, date de coupure, kWh d'une recharge":"Estimated credit, days left, cut-off date, kWh of a top-up", "🧾 Comment ces chiffres sont calculés":"🧾 How these figures are calculated", "Positions des quartiers : © les contributeurs d'OpenStreetMap (licence ODbL). Programme : site officiel alert.eneo.cm.":"Neighbourhood positions: © OpenStreetMap contributors (ODbL licence). Schedule: official website alert.eneo.cm.",   "Mes droits d'abonné":"My rights as a customer", "⚖️ Mes droits d'abonné":"⚖️ My rights as a customer", "Coupures, tension, compteur, appareils abîmés, recours à l'ARSEL":"Outages, voltage, meter, damaged appliances, recourse to ARSEL",   "Alerte Coupure 237 est une application indépendante : ce n'est pas un service de la Socadel ni de l'ARSEL.":"Alerte Coupure 237 is an independent app: it is not a Socadel or ARSEL service.", "Vos données":"Your data", "Conditions d'utilisation":"Terms of use", "Ce que l'application fait, ce qu'elle ne garantit pas, vos engagements":"What the app does, what it does not guarantee, your commitments", "Ce qui reste dans le téléphone, ce qui est envoyé, et qui peut le voir":"What stays on the phone, what is sent, and who can see it", "🔒 Vos données":"🔒 Your data", 
   "Tableau de bord":"Dashboard", "Mon compteur":"My meter", "Alertes":"Alerts", "Coupures par quartier":"Outages by area", "Appareils électriques":"Electrical appliances", "Rapports":"Reports", "Codes du boîtier":"Meter unit codes", "Paramètres":"Settings", "Manuel":"Manual", "Partager l'application":"Share the app", "Soutenir l'application":"Support the app", "Suivi":"Tracking", "Électricité":"Electricity", "Application":"App", "Menu":"Menu", "Compteur actif":"Active meter", "Ouvrir le menu":"Open menu", "Réduire le menu":"Collapse menu", "Navigation principale":"Main navigation", "Navigation":"Navigation", "Courant et compteur prépayé":"Power and prepaid meter", "Recharge enregistrée.":"Top-up saved.", "Relevé enregistré.":"Reading saved.", "Appareil ajouté.":"Appliance added.", "Coupure enregistrée.":"Outage saved.", "Code ajouté.":"Code added.", "Quartier enregistré.":"Neighbourhood saved.",
   "Carte lumière du Cameroun":"Light map of Cameroon", "Rien d'annoncé":"Nothing announced", "Coupure programmée en cours":"Scheduled outage in progress", "Coupure confirmée par les habitants":"Outage confirmed by residents", "Information indisponible":"Information unavailable", "Carte schématique. Une ampoule allumée signifie seulement qu'aucune coupure n'est programmée ni signalée dans la zone : ce n'est pas une garantie de courant.":"Schematic map. A lit bulb only means that no outage is scheduled or reported in the area: it is not a guarantee of power.",
   "Carte de Bangangté":"Map of Bangangté", "Carte de Bafoussam":"Map of Bafoussam", "Carte de Bafang":"Map of Bafang", "Carte de Dschang":"Map of Dschang", "Carte de Douala par quartier":"Map of Douala by neighbourhood", "Carte de Yaoundé par quartier":"Map of Yaoundé by neighbourhood",
@@ -3342,6 +3348,7 @@ function donneesRendre(){
   const li = a => `<ul style="margin:4px 0 0 18px;padding:0">${a.map(x => `<li style="margin:4px 0">${x}</li>`).join('')}</ul>`;
   $('dn-carte').innerHTML = `
     <div class="tip">${B("Alerte Coupure 237 est une application indépendante. Ce n'est pas un service de la Socadel ni de l'ARSEL, et elle ne vend ni ne partage vos données.", 'Alerte Coupure 237 is an independent app. It is not a Socadel or ARSEL service, and it does not sell or share your data.')}</div>
+    <p class="mut">${B("Cette page tient lieu de <b>politique de confidentialité</b> de l'application. Voir aussi les ", "This page is the app's <b>privacy policy</b>. See also the ")}<a role="button" tabindex="0" data-p="conditions" style="cursor:pointer;text-decoration:underline">${B("conditions d'utilisation", 'terms of use')}</a>.</p>
     <p class="mut" id="att-info" hidden></p>
     ${sec(B('📱 Ce qui reste dans votre téléphone', '📱 What stays on your phone'), li([
       B('Les <b>photos de preuve</b> (boîtier, reçus) : elles ne sont jamais envoyées. Elles ne quittent le téléphone que si vous partagez ou envoyez vous-même un rapport.', '<b>Evidence photos</b> (meter unit, receipts): never sent. They leave the phone only if you share or send a report yourself.'),
@@ -3361,7 +3368,7 @@ function donneesRendre(){
       B('Vous, depuis vos appareils connectés à votre compte.', 'You, from your devices signed in to your account.'),
       B('Les personnes à qui <b>vous</b> envoyez ou partagez un rapport.', 'The people <b>you</b> send or share a report with.'),
       B('Les autres utilisateurs voient seulement le <b>nombre</b> de signalements par quartier, jamais qui les a envoyés.', 'Other users only see the <b>number</b> of reports per neighbourhood, never who sent them.'),
-      B("L'administrateur de l'application peut techniquement accéder au serveur pour le maintenir ; il ne consulte pas vos données sans raison.", 'The app administrator can technically access the server to maintain it; he does not look at your data without reason.'),
+      B("L'administrateur de l'application peut techniquement accéder au serveur pour le maintenir ; il ne consulte pas vos données sans raison.", 'The app administrator can technically access the server to maintain it; they do not look at your data without reason.'),
       B('Hébergeurs : GitHub (le site), Supabase (le serveur et la sauvegarde), Google Gmail (l\'envoi des e-mails).', 'Hosts: GitHub (the website), Supabase (server and backup), Google Gmail (sending e-mails).'),
     ]))}
     ${sec(B('🗑️ Pour tout effacer', '🗑️ To erase everything'), li([
@@ -3374,6 +3381,48 @@ function donneesRendre(){
     ]))}
     <div class="row" style="margin-top:14px"><button type="button" class="sec" data-p="compte">${B('Compte', 'Account')}</button><button type="button" class="sec" data-p="alertes">${B('Notifications', 'Notifications')}</button><button type="button" class="sec" data-p="rapports">${B('Rapports', 'Reports')}</button></div>`;
   attCompter();
+}
+
+/* ---------- Conditions d'utilisation ----------
+   CGU_V change à chaque nouvelle version du texte : un compte qui a accepté une version plus ancienne est invité à relire. */
+const CGU_V = '2026-12-10';
+function conditionsRendre(){
+  const sec = (t, h) => `<h3 style="margin:18px 0 6px">${t}</h3>${h}`;
+  const li = a => `<ul style="margin:4px 0 0 18px;padding:0">${a.map(x => `<li style="margin:4px 0">${x}</li>`).join('')}</ul>`;
+  const u = NU && NU.session && NU.session.user, m = (u && u.user_metadata) || {};
+  $('cg-carte').innerHTML = `
+    <div class="tip">${B("En utilisant Alerte Coupure 237, vous acceptez ces conditions. Pour créer un compte, il faut les accepter expressément. Elles sont écrites simplement : lisez-les, c'est court.", 'By using Alerte Coupure 237, you accept these terms. To create an account, you must accept them explicitly. They are written plainly: read them, they are short.')}</div>
+    ${u && m.cgu ? `<p class="mut">${B(`Acceptées par votre compte le ${new Date(m.cgu_le || m.cgu).toLocaleDateString(LOC)}`, `Accepted by your account on ${new Date(m.cgu_le || m.cgu).toLocaleDateString(LOC)}`)}${m.cgu !== CGU_V ? B(' (version précédente).', ' (previous version).') : '.'}</p>` : ''}
+    ${sec(B('1. Le service', '1. The service'), li([
+      B("Alerte Coupure 237 est une application <b>gratuite et indépendante</b>. Ce n'est <b>pas</b> un service de la Socadel, de l'ARSEL ni de l'État, et elle n'agit pas en leur nom.", 'Alerte Coupure 237 is a <b>free and independent</b> app. It is <b>not</b> a service of Socadel, ARSEL or the State, and does not act on their behalf.'),
+      B("Elle aide à <b>suivre</b> un compteur prépayé et les coupures annoncées. Elle n'est <b>pas connectée</b> au compteur ni au réseau : elle ne recharge pas, ne lit pas le compteur à distance et ne peut ni empêcher ni provoquer une coupure.", 'It helps you <b>follow</b> a prepaid meter and announced outages. It is <b>not connected</b> to the meter or the grid: it does not top up, does not read the meter remotely and can neither prevent nor cause an outage.'),
+      B("Rien n'est à payer pour l'utiliser. Un soutien, s'il est proposé, est volontaire et ne donne accès à aucune fonction supplémentaire.", 'Nothing has to be paid to use it. Support, where offered, is voluntary and unlocks no extra feature.'),
+    ]))}
+    ${sec(B('2. Des estimations, pas des certitudes', '2. Estimates, not certainties'), li([
+      B("Le crédit disponible, les jours restants, la consommation, les coûts, la consommation des appareils et les conseils sont des <b>estimations</b> calculées à partir de ce que vous saisissez. Seul l'écran du boîtier (801 ↵) fait foi.", 'Available credit, days left, consumption, costs, appliance use and tips are <b>estimates</b> computed from what you enter. Only the keypad screen (801 ↵) is authoritative.'),
+      B("Le programme des coupures est repris du site officiel quand il est disponible ; il peut changer, être incomplet ou ne pas être respecté. Les signalements des voisins ne sont pas vérifiés.", 'The outage schedule is taken from the official website when available; it may change, be incomplete or not be followed. Neighbours\' reports are not verified.'),
+      B("Les réponses de l'<b>assistant IA</b> et la reconnaissance d'un appareil sur photo sont produites automatiquement et peuvent être fausses : vérifiez-les. La page « Mes droits d'abonné » donne des informations, pas un conseil juridique.", 'Answers from the <b>AI assistant</b> and appliance recognition from a photo are produced automatically and may be wrong: check them. The “My rights” page gives information, not legal advice.'),
+    ]))}
+    ${sec(B('3. Votre compte (facultatif)', '3. Your account (optional)'), li([
+      B("L'application fonctionne entièrement sans compte. Le compte sert seulement à sauvegarder vos données en ligne et à recevoir des e-mails que vous demandez.", 'The app works fully without an account. The account is only used to back up your data online and to receive e-mails you ask for.'),
+      B("Utilisez une adresse e-mail qui est la vôtre et gardez votre mot de passe pour vous. Vous êtes responsable de ce qui est fait avec votre compte.", 'Use an e-mail address that is yours and keep your password to yourself. You are responsible for what is done with your account.'),
+      B("Vous pouvez supprimer votre compte à tout moment (Compte → « Supprimer mon compte »). Un compte utilisé de façon abusive peut être supprimé.", 'You can delete your account at any time (Account → “Delete my account”). An account used abusively may be deleted.'),
+    ]))}
+    ${sec(B('4. Vos engagements', '4. Your commitments'), li([
+      B("Envoyer des signalements « Coupé / Revenu » <b>sincères</b>, pour votre propre quartier.", 'Send <b>honest</b> “Cut / Back” reports, for your own neighbourhood.'),
+      B("Ne pas détourner le service : pas d'envois automatisés, pas de tentative d'accéder aux données d'autrui, pas de contournement des limites (10 questions IA et 10 rapports par e-mail par jour).", 'Do not misuse the service: no automated sending, no attempt to access other people\'s data, no getting around the limits (10 AI questions and 10 e-mailed reports per day).'),
+      B("N'envoyer à l'assistant IA que des photos d'appareils ou d'étiquettes, sans personne reconnaissable ni document personnel.", 'Send the AI assistant only photos of appliances or labels, with no recognisable person or personal document.'),
+      B("Garder vos codes de recharge et vos preuves : l'application vous aide à les retrouver, mais ne remplace pas vos reçus.", 'Keep your top-up codes and evidence: the app helps you find them, but does not replace your receipts.'),
+    ]))}
+    ${sec(B('5. Responsabilité', '5. Liability'), li([
+      B("L'application est fournie <b>telle quelle</b>, sans garantie de résultat ni de disponibilité permanente. Le service en ligne (sauvegarde, alertes, e-mails, IA) peut être interrompu, notamment pour maintenance.", 'The app is provided <b>as is</b>, with no guarantee of results or permanent availability. The online service (backup, alerts, e-mails, AI) may be interrupted, in particular for maintenance.'),
+      B("Dans les limites permises par la loi, l'auteur n'est pas responsable des décisions prises sur la base des estimations, ni d'une coupure, d'une recharge mal créditée ou d'un appareil endommagé : ces questions relèvent du distributeur et de l'ARSEL.", 'To the extent permitted by law, the author is not liable for decisions made on the basis of the estimates, nor for an outage, a top-up not credited or a damaged appliance: these matters are for the distributor and ARSEL.'),
+      B("Vos données restent d'abord dans votre téléphone : sans compte, leur perte (téléphone perdu, données du navigateur effacées) ne peut pas être réparée. Pensez à la sauvegarde (Paramètres ou Compte).", 'Your data stays first on your phone: without an account, losing it (lost phone, browser data cleared) cannot be undone. Remember to back up (Settings or Account).'),
+    ]))}
+    ${sec(B('6. Données personnelles', '6. Personal data'), `<p style="margin:4px 0">${B("Ce qui reste dans le téléphone, ce qui est envoyé, à qui et comment tout effacer est expliqué dans la ", 'What stays on the phone, what is sent, to whom and how to erase everything is explained in the ')}<a role="button" tabindex="0" data-p="donnees" style="cursor:pointer;text-decoration:underline">${B('politique de confidentialité (Vos données)', 'privacy policy (Your data)')}</a>. ${B("Aucune donnée n'est vendue, et aucun e-mail publicitaire n'est envoyé.", 'No data is sold, and no advertising e-mail is sent.')}</p>`)}
+    ${sec(B('7. Changements', '7. Changes'), `<p style="margin:4px 0">${B("Ces conditions peuvent évoluer avec l'application. La date de la version est indiquée en haut de la page ; si elle change, un compte existant est invité à relire et accepter la nouvelle version.", 'These terms may change with the app. The version date is shown at the top of the page; if it changes, an existing account is asked to read and accept the new version.')}</p>`)}
+    ${sec(B('8. Contact', '8. Contact'), `<p style="margin:4px 0">${B('Une question, une erreur, une demande sur vos données : ', 'A question, an error, a request about your data: ')}<a href="https://github.com/PLACIDON/suivi-compteur/issues" target="_blank" rel="noopener">github.com/PLACIDON/suivi-compteur/issues</a>${B(' (page publique : ne mettez pas d\'information personnelle dans le message).', ' (public page: do not put personal information in the message).')}</p>`)}
+    <div class="row" style="margin-top:14px"><button type="button" class="sec" data-p="donnees">${B('Vos données', 'Your data')}</button><button type="button" class="sec" data-p="compte">${B('Compte', 'Account')}</button></div>`;
 }
 
 /* ---------- Photos de preuve : gardées dans le téléphone (IndexedDB), jamais envoyées ---------- */
@@ -3901,6 +3950,7 @@ function aller(p){
   if (p === 'alertes') { rendreRappel(); pushJournal(); }
   if (p === 'appareils') rendreMesure();
   if (p === 'donnees') donneesRendre();
+  if (p === 'conditions') conditionsRendre();
   if (p === 'droits') droitsRendre();
   if (p === 'methode') methodeRendre();
   if (p === 'ia') iaRendre();
@@ -4691,7 +4741,8 @@ const PAGES = {
   ia:[B('Poser une question', 'Ask a question'), B('Assistant IA, avec vos chiffres', 'AI assistant, with your figures')],
   methode:[B("Comment c'est calculé", 'How it is calculated'), B('La méthode, avec vos chiffres', 'The method, with your figures')],
   droits:[B("Mes droits d'abonné", 'My rights as a customer'), B('Ce que disent la loi et le règlement de service', 'What the law and the service rules say')],
-  donnees:[B('Vos données', 'Your data'), B('Qui peut les voir, et comment les effacer', 'Who can see them, and how to erase them')],
+  donnees:[B('Vos données', 'Your data'), B('Politique de confidentialité : qui peut les voir, comment les effacer', 'Privacy policy: who can see them, how to erase them')],
+  conditions:[B("Conditions d'utilisation", 'Terms of use'), B('Version du 10 décembre 2026', 'Version of 10 December 2026')],
 };
 let PAGE = 'home';
 const dateLongue = () => { const d = new Date(), s = d.toLocaleDateString(LOC, {weekday:'long', day:'numeric', month:'long'}); return s[0].toUpperCase() + s.slice(1) + ' · ' + d.toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'}); };
@@ -4712,7 +4763,7 @@ const RECH_MOTS = {   // mots courants qui ne sont pas dans les titres
   coupures:B('délestage programme quartier carte signaler coupé revenu', 'load-shedding schedule neighbourhood map report cut back'), codes:B('code clavier dépannage secours alarme', 'code keypad troubleshooting emergency alarm'),
   compte:B('connexion mot de passe e-mail inscription', 'sign in password e-mail register'), ia:B('assistant intelligence artificielle question', 'assistant artificial intelligence question'),
   rapports:B('pdf imprimer partager lettre réclamation preuve', 'pdf print share letter complaint evidence'), droits:B('loi arsel réclamation indemnisation appareil abîmé', 'law arsel complaint compensation damaged appliance'),
-  simu:B('combien kwh somme fcfa', 'how many kwh amount fcfa'), donnees:B('confidentialité vie privée effacer', 'privacy erase delete'), manuel:B('aide notice mode d emploi', 'help guide instructions'),
+  simu:B('combien kwh somme fcfa', 'how many kwh amount fcfa'), donnees:B('confidentialité vie privée effacer politique', 'privacy erase delete policy'), conditions:B('cgu conditions générales règles responsabilité garantie', 'terms conditions rules liability warranty'), manuel:B('aide notice mode d emploi', 'help guide instructions'),
 };
 function rechIndex(){
   const L = [], pageDe = el => { const sec = el.closest('section[id^="p-"]'); return sec ? sec.id.slice(2) : null; };
@@ -4720,6 +4771,7 @@ function rechIndex(){
   // les pages calculées à l'ouverture sont préparées une fois pour être trouvées
   if (!$('dr-carte').innerHTML.trim()) try { droitsRendre(); } catch(e) {}
   if (!$('dn-carte').innerHTML.trim()) try { donneesRendre(); } catch(e) {}
+  if (!$('cg-carte').innerHTML.trim()) try { conditionsRendre(); } catch(e) {}
   document.querySelectorAll('main section[id^="p-"] :is(h2, h3, summary, label.cam-fichier, button[id])').forEach(el => {
     const p = pageDe(el), t = (el.textContent || '').replace(/\s+/g, ' ').trim();
     if (!p || !PAGES[p] || t.length < 3 || t.length > 120 || el.closest('[hidden], dialog')) return;
@@ -5058,6 +5110,9 @@ function nuRendre(){
       <form id="ct-f-nom" novalidate><label for="ct-nom">${B('Nom affiché', 'Display name')}</label><input id="ct-nom" autocomplete="name" maxlength="60" value="${esc(nom)}">
       <button type="submit" class="sec">${B('Enregistrer le nom', 'Save name')}</button></form>
       <p id="ct-msg" class="ct-msg" role="status"></p></div>
+    ${(u.user_metadata || {}).cgu === CGU_V ? '' : `<div class="card" id="ct-cgu-carte"><h2>${ic('file')}${(u.user_metadata || {}).cgu ? B("Conditions d'utilisation mises à jour", 'Updated terms of use') : B("Conditions d'utilisation", 'Terms of use')}</h2>
+      <p>${B("Pour continuer à utiliser votre compte, lisez et acceptez les ", 'To keep using your account, read and accept the ')}<a role="button" tabindex="0" data-p="conditions" style="cursor:pointer;text-decoration:underline">${B("conditions d'utilisation", 'terms of use')}</a>${B(' et la ', ' and the ')}<a role="button" tabindex="0" data-p="donnees" style="cursor:pointer;text-decoration:underline">${B('politique de confidentialité', 'privacy policy')}</a>. ${B("Si vous ne les acceptez pas, vous pouvez supprimer votre compte : vos données restent dans ce téléphone.", 'If you do not accept them, you can delete your account: your data stays on this phone.')}</p>
+      <button type="button" id="ct-cgu-ok">${B("J'accepte", 'I accept')}</button></div>`}
     <div class="card"><h2>${ic('cloud')}${B('Sauvegarde en ligne', 'Online backup')}</h2>
       <div class="ct-etat" id="ct-etat"></div>
       <p class="mut">${B("Vos compteurs, recharges, relevés et réglages sont copiés sur votre compte et retrouvés sur vos autres appareils connectés au même compte. Tout reste aussi dans ce téléphone : sans réseau, l'application fonctionne normalement. Les photos de preuves restent sur l'appareil.", 'Your meters, top-ups, readings and settings are copied to your account and found again on your other devices signed in to the same account. Everything also stays on this phone: without a network, the app works as usual. Evidence photos stay on the device.')}</p>
@@ -5080,6 +5135,8 @@ function nuRendre(){
       <label for="ct-mail">${B('Adresse e-mail', 'E-mail address')}</label><input type="email" id="ct-mail" autocomplete="email" inputmode="email" required value="${esc(NU.mail || '')}">
       ${m === 'oubli' ? `<p class="mut">${B('Vous recevrez un lien pour choisir un nouveau mot de passe.', 'You will receive a link to choose a new password.')}</p>`
         : `<label for="ct-mdp">${B('Mot de passe', 'Password')}${m === 'inscription' ? B(' (8 caractères au moins, lettres et chiffres)', ' (at least 8 characters, letters and numbers)') : ''}</label><input type="password" id="ct-mdp" autocomplete="${m === 'inscription' ? 'new-password' : 'current-password'}" required>`}
+      ${m === 'inscription' ? `<label class="ct-cgu" style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px"><input type="checkbox" id="ct-cgu" style="width:auto;margin:3px 0 0;flex:none"><span>${B("J'ai lu et j'accepte les ", 'I have read and accept the ')}<a role="button" tabindex="0" data-p="conditions" style="cursor:pointer;text-decoration:underline">${B("conditions d'utilisation", 'terms of use')}</a>${B(' et la ', ' and the ')}<a role="button" tabindex="0" data-p="donnees" style="cursor:pointer;text-decoration:underline">${B('politique de confidentialité', 'privacy policy')}</a>.</span></label>
+      <p class="mut" style="margin:6px 0 0">${B("Aucun e-mail publicitaire. Les alertes de coupure et les bilans par e-mail restent facultatifs : vous les activez vous-même, plus tard, si vous le souhaitez.", 'No advertising e-mails. Outage alerts and e-mailed summaries remain optional: you turn them on yourself, later, if you wish.')}</p>` : ''}
       <button type="submit">${m === 'connexion' ? B('Se connecter', 'Sign in') : m === 'inscription' ? B('Créer mon compte', 'Create my account') : B('Envoyer le lien', 'Send the link')}</button>
       <p id="ct-msg" class="ct-msg" role="status"></p>
       ${NU.renvoi && m === 'connexion' ? `<button type="button" class="sec" id="ct-renvoi">${ic('mail')} ${B("Renvoyer l'e-mail de confirmation", 'Resend the confirmation e-mail')}</button>` : ''}</form>
@@ -5097,13 +5154,14 @@ async function nuSoumettre(f){
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(NU.mail)) return dire(B('Indiquez une adresse e-mail valide.', 'Enter a valid e-mail address.'), 1);
       if (NU.mode !== 'oubli' && !mdp()) return dire(B('Indiquez le mot de passe.', 'Enter the password.'), 1);
       if (NU.mode === 'inscription' && !mdpOk(mdp())) return dire(MDP_FAIBLE(), 1);
+      if (NU.mode === 'inscription' && !($('ct-cgu') && $('ct-cgu').checked)) { dire(B("Cochez la case pour accepter les conditions d'utilisation et la politique de confidentialité.", 'Tick the box to accept the terms of use and the privacy policy.'), 1); $('ct-cgu') && $('ct-cgu').focus(); return; }
       occupe(true); dire(B('Un instant…', 'One moment…'));
       if (NU.mode === 'oubli') {
         await nuFetch('POST', '/auth/v1/recover?redirect_to=' + encodeURIComponent(nuRetour()), {email:NU.mail});
         dire(B('Si un compte existe avec cette adresse, un lien vient de lui être envoyé. Pensez à regarder dans les indésirables.', 'If an account exists with this address, a link has just been sent to it. Remember to check your spam folder.'));
       } else if (NU.mode === 'inscription') {
         const nom = ($('ct-nom').value || '').trim().slice(0, 60);
-        const r = await nuFetch('POST', '/auth/v1/signup?redirect_to=' + encodeURIComponent(nuRetour()), {email:NU.mail, password:mdp(), data:nom ? {nom} : {}});
+        const r = await nuFetch('POST', '/auth/v1/signup?redirect_to=' + encodeURIComponent(nuRetour()), {email:NU.mail, password:mdp(), data:{...(nom ? {nom} : {}), cgu:CGU_V, cgu_le:new Date().toISOString()}});
         if (r && r.access_token) return nuConnecte(r, B('Compte créé : vos données sont maintenant sauvegardées en ligne.', 'Account created: your data is now backed up online.'));
         NU.mode = 'connexion'; NU.renvoi = true; NU.msg = [B('Compte créé. Ouvrez le lien de confirmation reçu par e-mail (pensez aux indésirables), puis connectez-vous.', 'Account created. Open the confirmation link sent by e-mail (check your spam folder), then sign in.'), '']; nuRendre();
       } else {
@@ -5148,6 +5206,12 @@ function nuageInit(){
     if (t.dataset.ctMode) { NU.mail = ($('ct-mail') || {}).value || NU.mail; NU.mode = t.dataset.ctMode; nuRendre(); if ($('ct-mail')) $('ct-mail').focus(); }
     else if (t.id === 'ct-sync') nuageSync(true);
     else if (t.id === 'ct-out') nuDeconnexion();
+    else if (t.id === 'ct-cgu-ok') {
+      t.disabled = true;
+      nuApi('PUT', '/auth/v1/user', {data:{cgu:CGU_V, cgu_le:new Date().toISOString()}})
+        .then(us => { NU.session.user = us; nuEcrire(NU_CLE, NU.session); nuRendre(); toast(B('Conditions acceptées.', 'Terms accepted.')); })
+        .catch(er => { t.disabled = false; alert(nuErreur(er)); });
+    }
     else if (t.id === 'ct-renvoi') {
       NU.mail = (($('ct-mail') || {}).value || NU.mail || '').trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(NU.mail)) return nuMsg(B("Indiquez d'abord votre adresse e-mail.", 'Enter your e-mail address first.'), 1);
@@ -5196,7 +5260,7 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '51 — ' + B('10 déc. 2026', '10 Dec 2026');
+const VERSION = '52 — ' + B('10 déc. 2026', '10 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 /* ---------- Premiers pas : guide de la première ouverture (compteur, premier relevé, quartier, compte facultatif) ----------
    Montré une seule fois, à un nouvel utilisateur qui n'a encore rien saisi. Rien n'est obligatoire : chaque étape se passe. */
