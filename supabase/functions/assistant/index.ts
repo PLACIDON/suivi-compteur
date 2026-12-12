@@ -5,6 +5,8 @@
 // (table ia_usage, voir supabase-assistant.sql). Rien n'est gardé de la question ni de la réponse.
 // Mode « appareil » : une photo (envoyée seulement après l'accord de l'utilisateur) d'un appareil ou de sa plaque
 // signalétique ; la réponse est une fiche JSON (type, nom, puissance, heures par jour). La photo n'est pas gardée.
+// Mode « boitier » (v56) : une photo de l'écran du boîtier de recharge, quand la lecture dans le téléphone échoue ;
+// la réponse donne le crédit restant et le total consommé lus (−1 si non lisible). La photo n'est pas gardée.
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
@@ -34,6 +36,20 @@ const APPAREIL = `Tu reconnais un appareil électrique domestique sur une photo 
 - thermostat : true si l'appareil s'arrête et repart seul (frigo, congélateur, climatiseur, fer, chauffe-eau).
 - Si la photo ne montre pas d'appareil électrique, reconnu = false et watts = 0.
 - nom et explication dans la LANGUE demandée ; explication : 1 à 3 phrases courtes (ce qui a été lu ou reconnu, et le conseil le plus utile pour économiser).`;
+const BOITIER = `Tu lis l'écran à cristaux liquides d'un boîtier de recharge (clavier CIU) de compteur prépayé d'électricité au Cameroun (Socadel), sur une photo, pour l'application « Alerte Coupure 237 ».
+- L'écran montre une grande valeur à 8 chiffres au plus, avec 2 décimales (exemple « 54.46 » ou « 001207.74 »), et en haut à gauche une petite étiquette.
+- Étiquette « C.50.0 » ou « 801 » : la grande valeur est le CRÉDIT restant en kWh (credit).
+- Étiquette « 15.8.0 » ou « 800 » : la grande valeur est le TOTAL consommé depuis la pose en kWh (total).
+- Une même photo ne montre en général qu'une des deux valeurs : mets -1 pour celle qui n'est pas affichée.
+- « 0.00 », des tirets ou un code en cours de saisie ne sont pas une valeur : -1.
+- Ne devine jamais un chiffre : si un seul chiffre de la valeur ou l'étiquette n'est pas lisible avec certitude (reflet, flou), mets -1 et dis-le.
+- ecran_lu : true si l'écran du boîtier est visible sur la photo.
+- explication dans la LANGUE demandée : 1 ou 2 phrases courtes (l'étiquette et la valeur lues, ou ce qui empêche la lecture et comment refaire la photo).`;
+const LECTURE = {
+  type: 'object', additionalProperties: false,
+  required: ['ecran_lu', 'etiquette', 'credit', 'total', 'explication'],
+  properties: { ecran_lu: { type: 'boolean' }, etiquette: { type: 'string' }, credit: { type: 'number' }, total: { type: 'number' }, explication: { type: 'string' } },
+};
 const FICHE = {
   type: 'object', additionalProperties: false,
   required: ['reconnu', 'categorie', 'nom', 'watts', 'source', 'heures_jour', 'thermostat', 'explication'],
@@ -48,7 +64,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return rep({ erreur: 'methode' }, 405);
   let b: { appareil?: string; langue?: string; question?: string; contexte?: string; historique?: { q: string; r: string }[]; mode?: string; image?: string; liste?: string[] };
   try { b = await req.json(); } catch { return rep({ erreur: 'invalide' }, 400); }
-  const appareil = String(b.appareil ?? ''), question = String(b.question ?? '').trim(), photo = b.mode === 'appareil';
+  const appareil = String(b.appareil ?? ''), question = String(b.question ?? '').trim(), boitier = b.mode === 'boitier', photo = b.mode === 'appareil' || boitier;
   const image = photo ? String(b.image ?? '') : '';
   if (!/^[0-9a-f]{32}$/.test(appareil)) return rep({ erreur: 'invalide' }, 400);
   if (photo ? image.length < 1000 || image.length > 2_500_000 || !/^[A-Za-z0-9+/=]+$/.test(image) : question.length < 2 || question.length > 600) return rep({ erreur: 'invalide' }, 400);
@@ -76,13 +92,13 @@ Deno.serve(async (req) => {
         model: 'claude-opus-5-5',
         max_tokens: 3000,
         thinking: { type: 'adaptive' },
-        output_config: { effort: 'low', format: { type: 'json_schema', schema: FICHE } },
+        output_config: { effort: 'low', format: { type: 'json_schema', schema: boitier ? LECTURE : FICHE } },
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
-        system: [{ type: 'text', text: APPAREIL, cache_control: { type: 'ephemeral' } }],
+        system: [{ type: 'text', text: boitier ? BOITIER : APPAREIL, cache_control: { type: 'ephemeral' } }],
         messages: [{ role: 'user', content: [
           { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } },
-          { type: 'text', text: `LANGUE : ${langue}.\nLISTE : ${liste}` },
+          { type: 'text', text: boitier ? `LANGUE : ${langue}.` : `LANGUE : ${langue}.\nLISTE : ${liste}` },
         ] }],
       } as Anthropic.Beta.MessageCreateParamsNonStreaming);
       if (r.stop_reason === 'refusal') return rep({ erreur: 'refus' });

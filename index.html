@@ -291,6 +291,7 @@ button.del{background:transparent;color:var(--soft);border:0;margin:0;padding:6p
 button.del:hover{color:var(--bad);background:var(--badbg);box-shadow:none}
 .cam-fichier{display:inline-flex;align-items:center;gap:8px;border-radius:11px;color:var(--txt);border:1px solid var(--line2);padding:11px 16px;font-size:14.5px}
 .cam-fichier:hover{background:var(--acc2)}
+.cam-ia{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line2)}
 button.chip{display:inline-flex;margin:0 6px 6px 0;padding:7px 12px;border-radius:999px;background:var(--card2);color:var(--txt);font-size:13.5px;border:1px solid var(--line)}
 button.chip.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .row{gap:10px;align-items:center}
@@ -660,6 +661,9 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
       <div class="row"><button id="cam-stop" type="button" class="sec">Arrêter</button>
         <label class="cam-fichier sec">🎞️ Choisir une vidéo ou une photo<input type="file" id="cam-f" accept="video/*,image/*" hidden></label></div>
       <p class="mut">La lecture se fait dans le téléphone : aucune image n'est envoyée.</p>
+      <div id="cam-ia" class="cam-ia"><p class="mut">Les chiffres ne sont pas lus ? L'IA peut lire l'écran sur une photo : la photo est alors envoyée, seulement après votre accord.</p>
+        <div class="row"><button id="cam-ia-go" type="button" class="sec">🤖 Lire avec l'IA</button>
+        <label class="cam-fichier sec">📸 Photo pour l'IA<input type="file" id="cam-ia-f" accept="image/*" capture="environment" hidden></label></div></div>
     </div>
     <label>Date et heure</label><input type="datetime-local" id="v-dt">
     <label>Énergie disponible (kWh)</label><input type="number" id="v-k" inputmode="decimal" min="0" step="0.01" placeholder="ex. 84.35">
@@ -1039,7 +1043,7 @@ const D = {
   "📷 Lire le boîtier avec la caméra":"📷 Read the keypad with the camera",
   "Tenez le téléphone à 20 cm environ, l'écran du boîtier bien en face, sans reflet.":"Hold the phone about 20 cm away, facing the keypad screen, with no glare.",
   "Restez immobile quelques secondes : le boîtier affiche tour à tour vos deux valeurs.":"Keep still for a few seconds: the keypad shows your two values in turn.",
-  "Arrêter":"Stop", "🎞️ Choisir une vidéo ou une photo":"🎞️ Choose a video or a photo", "La lecture se fait dans le téléphone : aucune image n'est envoyée.":"Reading happens on the phone: no image is sent.",
+  "Arrêter":"Stop", "Les chiffres ne sont pas lus ? L'IA peut lire l'écran sur une photo : la photo est alors envoyée, seulement après votre accord.":"Digits not read? The AI can read the screen from a photo: the photo is then sent, only after you agree.", "🤖 Lire avec l'IA":"🤖 Read with AI", "📸 Photo pour l'IA":"📸 Photo for the AI", "🎞️ Choisir une vidéo ou une photo":"🎞️ Choose a video or a photo", "La lecture se fait dans le téléphone : aucune image n'est envoyée.":"Reading happens on the phone: no image is sent.",
   "Total consommé depuis la pose (kWh, facultatif)":"Total used since installation (kWh, optional)", "Que veulent dire les codes affichés par le boîtier ?":"What do the codes on the keypad mean?",
   "Après":"After", "↵, l'écran alterne deux affichages :":"↵, the screen alternates between two displays:", ": l'énergie qu'il vous reste (votre crédit), en kWh.":": the energy you have left (your credit), in kWh.",
   ": le total consommé depuis la pose du compteur, en kWh. Il ne fait qu'augmenter : la différence entre deux relevés donne exactement ce que vous avez consommé entre les deux.":": the total used since the meter was installed, in kWh. It only goes up: the difference between two readings is exactly what you used in between.",
@@ -4511,8 +4515,8 @@ function camBilan(fini){
   if (r.credit != null && r.total != null) { camPreuve('ecran'); camRemplir(r); return true; }
   if (fini) {
     if (r.credit != null || r.total != null) { camPreuve('ecran'); camRemplir(r); return true; }   // une photo ne montre souvent qu'une des deux valeurs
-    camEtat(B('Lecture impossible. Tapez 801 ↵ pour rallumer l\'écran, évitez les reflets et rapprochez-vous, puis réessayez. Vous pouvez aussi saisir la valeur à la main.',
-              'Could not read. Type 801 ↵ to light the screen again, avoid glare and move closer, then try again. You can also type the value by hand.'));
+    camEtat(B('Lecture impossible. Tapez 801 ↵ pour rallumer l\'écran, évitez les reflets et rapprochez-vous, puis réessayez. Vous pouvez aussi toucher « 🤖 Lire avec l\'IA » ou saisir la valeur à la main.',
+              'Could not read. Type 801 ↵ to light the screen again, avoid glare and move closer, then try again. You can also tap “🤖 Read with AI” or type the value by hand.'));
     return false;
   }
   camEtat(morceaux.length ? B('Lu : ', 'Read: ') + morceaux.join(' · ') + B(' — continuez…', ' — keep going…') : camVoit());
@@ -4596,6 +4600,44 @@ async function camDemarrer(mode){
 $('cam-go').onclick = () => camDemarrer('releve');
 $('cam-stop').onclick = camFermer;
 $('cam-f').onchange = e => { const fi = e.target.files[0]; e.target.value = ''; camFichier(fi); };
+/* v56 : lecture par l'IA, quand le lecteur du téléphone voit l'écran mais pas les chiffres (modèles de boîtier, reflets…).
+   L'image (vue de la caméra en ce moment, ou photo prise) n'est envoyée qu'après l'accord de l'utilisateur, et n'est pas gardée.
+   Les valeurs lues remplissent les champs : l'utilisateur vérifie, puis touche « Enregistrer le relevé ». */
+function camIaVue(){
+  const v = $('cam-v');
+  if (!CAM.flux || !(v.videoWidth && v.readyState >= 2)) return null;
+  const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+  c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+async function camIa(image){
+  if (!navigator.onLine) return alert(B("Pas de connexion internet : la lecture par l'IA a besoin du réseau. Vous pouvez saisir la valeur à la main.", 'No internet connection: AI reading needs the network. You can type the value by hand.'));
+  if (!confirm(B("Envoyer cette image de l'écran du boîtier au service d'IA (Anthropic) pour lire la valeur ?\n\nElle sert seulement à cette lecture et n'est pas gardée. Cela compte pour une des questions du jour à l'assistant.",
+                 "Send this picture of the keypad screen to the AI service (Anthropic) to read the value?\n\nIt is used only for this reading and is not kept. It counts as one of the day's questions to the assistant."))) return;
+  camEtat(B("Lecture par l'IA…", 'Reading with AI…'));
+  try {
+    const r = await fetch(IA_URL, {method:'POST', headers:{'Content-Type':'application/json', apikey:SIG.cle}, body:JSON.stringify({appareil:DB.appareil, langue:LANG, mode:'boitier', image})});
+    const j = await r.json().catch(() => ({}));
+    if (j.restantes != null) IA.restantes = j.restantes;
+    if (j.erreur === 'limite') IA.restantes = 0;
+    const F = j.fiche;
+    if (!F) return camEtat(iaErreur(j));
+    const ok = x => typeof x === 'number' && x > 0 && x < 1e7;
+    if (!ok(F.credit) && !ok(F.total)) return camEtat(B("L'IA n'a pas pu lire de valeur sûre. ", 'The AI could not read a reliable value. ') + (F.explication || ''));
+    camFermer();
+    $('v-dt').value = maintenant();
+    if (ok(F.credit)) $('v-k').value = F.credit.toFixed(2);
+    if (ok(F.total)) $('v-t').value = F.total.toFixed(2);
+    $(ok(F.credit) ? 'v-k' : 'v-t').scrollIntoView({block:'center'});
+    alert(B("Lu par l'IA :\n", 'Read by the AI:\n') + (ok(F.credit) ? B(`• crédit restant : ${f(F.credit,2)} kWh\n`, `• credit left: ${f(F.credit,2)} kWh\n`) : '')
+      + (ok(F.total) ? B(`• total consommé : ${f(F.total,2)} kWh\n`, `• total used: ${f(F.total,2)} kWh\n`) : '')
+      + (F.explication ? '\n' + F.explication + '\n' : '')
+      + B("\nComparez avec l'écran du boîtier, corrigez si besoin, puis touchez « Enregistrer le relevé ».", '\nCompare with the keypad screen, correct if needed, then tap “Save reading”.'));
+  } catch (err) { camEtat(B('Pas de réponse du serveur (réseau coupé ?). Réessayez.', 'No answer from the server (network down?). Try again.')); }
+}
+$('cam-ia-go').onclick = () => { const im = camIaVue(); if (im) camIa(im); else $('cam-ia-f').click(); };
+$('cam-ia-f').onchange = async e => { const fi = e.target.files[0]; e.target.value = ''; if (fi) camIa(await photoReduite(fi)); };
 /* Film tourné avec l'appareil photo (ou photo) : le film est rejoué à l'écran, en accéléré, et chaque image affichée est lue.
    (Sur iPhone, un film qui n'est ni affiché ni en lecture ne donne pas ses images : l'ancienne méthode, image par image
    sur une vidéo cachée, restait bloquée sur « Ouverture de la vidéo… ».) */
@@ -5355,7 +5397,7 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '55 — ' + B('12 déc. 2026', '12 Dec 2026');
+const VERSION = '56 — ' + B('12 déc. 2026', '12 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 /* ---------- Premiers pas : guide de la première ouverture (compteur, premier relevé, quartier, compte facultatif) ----------
    Montré une seule fois, à un nouvel utilisateur qui n'a encore rien saisi. Rien n'est obligatoire : chaque étape se passe. */
