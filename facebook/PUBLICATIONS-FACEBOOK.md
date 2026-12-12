@@ -12,6 +12,7 @@ Images de ce dossier :
 | `photo-profil.png` | Photo de profil de la page |
 | `couverture-fetes.jpg` | Couverture des fêtes, guirlande d'ampoules (en ligne depuis le 13 déc. 2026 ; remettre `couverture-pro.jpg` début janvier) |
 | `voeux-noel.jpg` / `voeux-nouvel-an.jpg` | Vœux programmés le 24 déc. à 19 h et le 31 déc. à 18 h (1080 × 1350) |
+| `reel-noel.mp4` | Reel de Noël 1080 × 1920, 28 s, « Douce nuit » au piano (domaine public, joué par un piano de synthèse : aucun droit d'auteur, vérifié par Facebook) ; programmé le 24 déc. à 12 h. Fichier gardé hors du dépôt |
 | `couverture-pro.jpg` | Couverture style affiche (1640 × 624), à remettre après les fêtes |
 | `couverture-page.jpg` | Ancienne photo de couverture (1640 × 624) |
 | `affiche-1-coupure.jpg` | Affiche « Sachez avant la coupure. » (1080 × 1350) |
