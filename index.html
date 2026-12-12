@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https://byezbuxezwhfjyomnial.supabase.co https://alert.eneo.cm; worker-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080A0E">
+<meta name="theme-color" content="#FFFFFF">
 <title>Alerte Coupure 237</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -505,6 +505,42 @@ body.sb-mini #sb-compte .ct-point{display:none}
 .rebours{white-space:nowrap}
 .pv-conseils{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .pv-conseils summary{cursor:pointer;font-weight:600}.pv-conseils ul{margin:6px 0 0 18px;padding:0}.pv-conseils li{margin:3px 0}
+/* ================= v54 : identité blanc et vert ================= */
+:root{--bg:#F6F8F7;--card2:#F7F9F8;--line:#E6EAE8;--line2:#D3DAD6;--acc:#047857;--accfg:#FFFFFF;--acc2:#EEF3F0;--vert:#10B981;--vertbg:#E8F7F0;--ombre:0 1px 2px rgba(6,40,28,.04),0 6px 20px rgba(6,40,28,.06)}
+:root[data-theme=dark]{--acc:#34D399;--accfg:#052E1F;--vert:#34D399;--vertbg:rgba(52,211,153,.10)}
+:root:not([data-theme=dark]) body{background:radial-gradient(1200px 520px at 85% -10%,rgba(16,185,129,.07),transparent 60%),linear-gradient(180deg,#FFFFFF 0,#F6F8F7 420px) fixed}
+button:hover{box-shadow:0 4px 14px rgba(4,120,87,.18)}
+.sb-liste button.on{background:var(--vertbg);color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+nav#bn button.on{color:var(--acc)}
+/* Menu allégé : sans icônes quand il est déplié ; elles restent dans le menu replié et dans la barre du bas */
+.sb-liste button .ic{display:none}
+body.sb-mini .sb-liste button .ic{display:block}
+.sb-liste button{padding:9px 12px}
+.sb-g{margin-top:18px}
+/* Carte du crédit : vert profond au lieu du noir */
+:root:not([data-theme=dark]) .db-cpt{background:linear-gradient(150deg,#064E3B 0%,#047857 62%,#0A8F68 100%);border-color:#065F46;box-shadow:0 12px 32px rgba(4,120,87,.22)}
+:root:not([data-theme=dark]) .db-cpt:hover{box-shadow:0 16px 40px rgba(4,120,87,.28)}
+:root:not([data-theme=dark]) .db-cpt .t,:root:not([data-theme=dark]) .db-cpt .v small,:root:not([data-theme=dark]) .db-cpt .m{color:#B7E4D1}
+:root:not([data-theme=dark]) .db-cpt .s{color:#D7F0E5}
+:root:not([data-theme=dark]) .db-cpt .m{border-top-color:rgba(255,255,255,.16)}
+:root:not([data-theme=dark]) .db-cpt .t span{background:rgba(255,255,255,.12);color:#fff}
+/* Formulaire de compte : mot de passe */
+.mdp-z{position:relative}.mdp-z input{padding-right:96px}
+.mdp-voir{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin:0;padding:6px 10px;font-size:12.5px;background:var(--card2);color:var(--txt);border:1px solid var(--line2);border-radius:8px}
+.mdp-voir:hover{box-shadow:none;background:var(--acc2)}
+.mdp-voir:active{transform:translateY(-50%) scale(.97)}
+.mdp-jauge{display:flex;gap:4px;margin:8px 0 4px}.mdp-jauge i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.mdp-jauge[data-n="1"] i:nth-child(-n+1){background:var(--bad)}
+.mdp-jauge[data-n="2"] i:nth-child(-n+2){background:var(--warn)}
+.mdp-jauge[data-n="3"] i:nth-child(-n+3){background:var(--vert)}
+.mdp-jauge[data-n="4"] i{background:var(--acc)}
+.mdp-crit{list-style:none;margin:4px 0 0;padding:0;font-size:12.5px;color:var(--mut)}
+.mdp-crit li::before{content:'○ ';color:var(--soft)}.mdp-crit li.ok{color:var(--acc);font-weight:600}.mdp-crit li.ok::before{content:'✓ ';color:var(--acc)}
+.champ-err{display:block;margin-top:5px;color:var(--bad);font-size:12.5px;font-weight:600}
+input[aria-invalid="true"]{border-color:var(--bad)!important;box-shadow:0 0 0 1px var(--bad)}
+:root:not([data-theme=dark]) #h-deb{background:#13231C;color:#fff}
+:root:not([data-theme=dark]) #h-deb:hover{box-shadow:0 4px 14px rgba(8,10,14,.2)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 <script>
 /* Thème appliqué avant l'affichage : choix enregistré, sinon réglage du téléphone. */
@@ -4214,7 +4250,7 @@ document.addEventListener('click', e => {
 $('g-lang').value = LANG;
 $('g-lang').onchange = e => changerLangue(e.target.value);
 /* Thème : bouton lune/soleil de l'en-tête et choix dans les Réglages. */
-function theme(t){ if (t) { DB.theme = t; sauver(); } const s = appliquerTheme(DB.theme); $('b-theme').textContent = s ? '☀' : '☾'; document.querySelector('meta[name=theme-color]').content = s ? '#080A0E' : '#F3F4F6'; $('g-theme').value = DB.theme || 'auto'; }
+function theme(t){ if (t) { DB.theme = t; sauver(); } const s = appliquerTheme(DB.theme); $('b-theme').textContent = s ? '☀' : '☾'; document.querySelector('meta[name=theme-color]').content = s ? '#080A0E' : '#FFFFFF'; $('g-theme').value = DB.theme || 'auto'; }
 $('b-theme').onclick = () => theme(document.documentElement.dataset.theme === 'dark' ? 'clair' : 'sombre');
 $('g-theme').onchange = e => theme(e.target.value);
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => theme());
@@ -4980,6 +5016,28 @@ async function nuApi(meth, chemin, corps, h, delai){
 }
 const MDP_FAIBLE = () => B('Mot de passe trop faible : au moins 8 caractères, avec des lettres et des chiffres.', 'Password too weak: at least 8 characters, with letters and numbers.');
 const mdpOk = p => p.length >= 8 && /\d/.test(p) && /\p{L}/u.test(p);
+/* v54 : champ mot de passe avec « Afficher », jauge de robustesse, critères, et erreurs à côté des champs */
+function mdpChamp(id, auto, jauge){
+  return `<div class="mdp-z"><input type="password" id="${id}" autocomplete="${auto}" required><button type="button" class="mdp-voir" data-voir="${id}" aria-controls="${id}" aria-pressed="false">${B('Afficher', 'Show')}</button></div>` +
+    (jauge ? `<div class="mdp-jauge" id="${id}-j" data-n="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <ul class="mdp-crit" id="${id}-c" aria-live="polite"><li data-c="l">${B('8 caractères au moins', 'At least 8 characters')}</li><li data-c="a">${B('des lettres', 'letters')}</li><li data-c="d">${B('des chiffres', 'numbers')}</li><li data-c="x">${B('conseillé : 12 caractères ou un symbole', 'recommended: 12 characters or a symbol')}</li></ul>` : '');
+}
+function mdpJauge(inp){
+  const j = $(inp.id + '-j'), c = $(inp.id + '-c'); if (!j || !c) return;
+  const p = inp.value, k = {l:p.length >= 8, a:/\p{L}/u.test(p), d:/\d/.test(p), x:p.length >= 12 || /[^\p{L}\d\s]/u.test(p)};
+  const base = k.l + k.a + k.d;
+  j.dataset.n = !p ? 0 : base < 3 ? Math.max(1, base - 1) : k.x ? 4 : 3;
+  c.querySelectorAll('li').forEach(li => li.classList.toggle('ok', !!k[li.dataset.c]));
+}
+function champErr(id, msg){
+  const i = $(id); if (!i) return false;
+  const z = i.closest('.mdp-z') || (i.type === 'checkbox' ? i.closest('label') : i);
+  let e = z.nextElementSibling && z.nextElementSibling.classList.contains('champ-err') ? z.nextElementSibling : null;
+  if (!msg) { i.removeAttribute('aria-invalid'); if (e) e.remove(); return false; }
+  if (!e) { e = document.createElement('span'); e.className = 'champ-err'; e.id = id + '-err'; z.after(e); }
+  e.textContent = msg; i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', e.id); i.focus();
+  return true;
+}
 function nuErreur(e){
   if (e && e.reseau) return B('Pas de connexion internet. Réessayez quand le réseau revient.', 'No internet connection. Try again when the network is back.');
   const c = (e && e.code) || '', m = (e && e.msg) || '';
@@ -5102,7 +5160,8 @@ function nuRendre(){
   if (NU.mode === 'nouveau-mdp' && NU.session) {
     el.innerHTML = `<div class="card"><h2>${ic('key')}${B('Nouveau mot de passe', 'New password')}</h2>
       <form id="ct-f-mdp" novalidate><p class="mut" style="margin:0">${B('Choisissez un nouveau mot de passe', 'Choose a new password')}${u ? B(' pour ', ' for ') + '<b>' + esc(u.email) + '</b>' : ''}.</p>
-      <label for="ct-mdp1">${B('Nouveau mot de passe (8 caractères au moins)', 'New password (at least 8 characters)')}</label><input type="password" id="ct-mdp1" autocomplete="new-password" minlength="8" required>
+      <label for="ct-mdp1">${B('Nouveau mot de passe', 'New password')}</label>${mdpChamp('ct-mdp1', 'new-password', 1)}
+      <label for="ct-mdp1c">${B('Confirmez le mot de passe', 'Confirm the password')}</label>${mdpChamp('ct-mdp1c', 'new-password')}
       <button type="submit">${B('Enregistrer le mot de passe', 'Save password')}</button><p id="ct-msg" class="ct-msg" role="status"></p></form></div>`;
   } else if (u) {
     const nom = (DB.profil && DB.profil.nom) || (u.user_metadata && u.user_metadata.nom) || '';
@@ -5120,7 +5179,8 @@ function nuRendre(){
       <p class="mut">${B("Vos compteurs, recharges, relevés et réglages sont copiés sur votre compte et retrouvés sur vos autres appareils connectés au même compte. Tout reste aussi dans ce téléphone : sans réseau, l'application fonctionne normalement. Les photos de preuves restent sur l'appareil.", 'Your meters, top-ups, readings and settings are copied to your account and found again on your other devices signed in to the same account. Everything also stays on this phone: without a network, the app works as usual. Evidence photos stay on the device.')}</p>
       <div class="row"><button type="button" id="ct-sync">${ic('refresh')} ${B('Synchroniser maintenant', 'Sync now')}</button><button type="button" class="sec" id="ct-out">${ic('logout')} ${B('Se déconnecter', 'Sign out')}</button></div></div>
     <div class="card"><h2>${ic('lock')}${B('Sécurité', 'Security')}</h2>
-      <form id="ct-f-mdp" novalidate><label for="ct-mdp1">${B('Nouveau mot de passe (8 caractères au moins)', 'New password (at least 8 characters)')}</label><input type="password" id="ct-mdp1" autocomplete="new-password" minlength="8">
+      <form id="ct-f-mdp" novalidate><label for="ct-mdp1">${B('Nouveau mot de passe', 'New password')}</label>${mdpChamp('ct-mdp1', 'new-password', 1)}
+      <label for="ct-mdp1c">${B('Confirmez le mot de passe', 'Confirm the password')}</label>${mdpChamp('ct-mdp1c', 'new-password')}
       <button type="submit" class="sec">${B('Changer le mot de passe', 'Change password')}</button><p id="ct-msg2" class="ct-msg" role="status"></p></form>
       <p class="mut" style="margin-top:14px">${B('Supprimer la copie en ligne efface vos données du serveur (pas de cet appareil), puis vous déconnecte.', 'Deleting the online copy erases your data from the server (not from this device), then signs you out.')}</p>
       <button type="button" class="sec" id="ct-suppr" style="color:var(--bad);border-color:var(--bad)">${B('Supprimer la copie en ligne', 'Delete the online copy')}</button>
@@ -5136,7 +5196,8 @@ function nuRendre(){
       ${m === 'inscription' ? `<label for="ct-nom">${B('Votre nom', 'Your name')}</label><input id="ct-nom" autocomplete="name" maxlength="60">` : ''}
       <label for="ct-mail">${B('Adresse e-mail', 'E-mail address')}</label><input type="email" id="ct-mail" autocomplete="email" inputmode="email" required value="${esc(NU.mail || '')}">
       ${m === 'oubli' ? `<p class="mut">${B('Vous recevrez un lien pour choisir un nouveau mot de passe.', 'You will receive a link to choose a new password.')}</p>`
-        : `<label for="ct-mdp">${B('Mot de passe', 'Password')}${m === 'inscription' ? B(' (8 caractères au moins, lettres et chiffres)', ' (at least 8 characters, letters and numbers)') : ''}</label><input type="password" id="ct-mdp" autocomplete="${m === 'inscription' ? 'new-password' : 'current-password'}" required>`}
+        : `<label for="ct-mdp">${B('Mot de passe', 'Password')}</label>${mdpChamp('ct-mdp', m === 'inscription' ? 'new-password' : 'current-password', m === 'inscription')}` +
+          (m === 'inscription' ? `<label for="ct-mdpc">${B('Confirmez le mot de passe', 'Confirm the password')}</label>${mdpChamp('ct-mdpc', 'new-password')}` : '')}
       ${m === 'inscription' ? `<label class="ct-cgu" style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px"><input type="checkbox" id="ct-cgu" style="width:auto;margin:3px 0 0;flex:none"><span>${B("J'ai lu et j'accepte les ", 'I have read and accept the ')}<a role="button" tabindex="0" data-p="conditions" style="cursor:pointer;text-decoration:underline">${B("conditions d'utilisation", 'terms of use')}</a>${B(' et la ', ' and the ')}<a role="button" tabindex="0" data-p="donnees" style="cursor:pointer;text-decoration:underline">${B('politique de confidentialité', 'privacy policy')}</a>.</span></label>
       <p class="mut" style="margin:6px 0 0">${B("Aucun e-mail publicitaire. Les alertes de coupure et les bilans par e-mail restent facultatifs : vous les activez vous-même, plus tard, si vous le souhaitez.", 'No advertising e-mails. Outage alerts and e-mailed summaries remain optional: you turn them on yourself, later, if you wish.')}</p>` : ''}
       <button type="submit">${m === 'connexion' ? B('Se connecter', 'Sign in') : m === 'inscription' ? B('Créer mon compte', 'Create my account') : B('Envoyer le lien', 'Send the link')}</button>
@@ -5153,10 +5214,14 @@ async function nuSoumettre(f){
   try {
     if (f.id === 'ct-f-auth') {
       NU.mail = ($('ct-mail').value || '').trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(NU.mail)) return dire(B('Indiquez une adresse e-mail valide.', 'Enter a valid e-mail address.'), 1);
-      if (NU.mode !== 'oubli' && !mdp()) return dire(B('Indiquez le mot de passe.', 'Enter the password.'), 1);
-      if (NU.mode === 'inscription' && !mdpOk(mdp())) return dire(MDP_FAIBLE(), 1);
-      if (NU.mode === 'inscription' && !($('ct-cgu') && $('ct-cgu').checked)) { dire(B("Cochez la case pour accepter les conditions d'utilisation et la politique de confidentialité.", 'Tick the box to accept the terms of use and the privacy policy.'), 1); $('ct-cgu') && $('ct-cgu').focus(); return; }
+      ['ct-mail', 'ct-mdp', 'ct-mdpc', 'ct-cgu'].forEach(i => champErr(i));
+      const ko = (id, t) => { champErr(id, t); dire(t, 1); };
+      if (!NU.mail) return ko('ct-mail', B('Indiquez votre adresse e-mail.', 'Enter your e-mail address.'));
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(NU.mail)) return ko('ct-mail', B('Adresse e-mail incomplète ou mal écrite (exemple : nom@gmail.com).', 'Incomplete or misspelt e-mail address (example: name@gmail.com).'));
+      if (NU.mode !== 'oubli' && !mdp()) return ko('ct-mdp', B('Indiquez le mot de passe.', 'Enter the password.'));
+      if (NU.mode === 'inscription' && !mdpOk(mdp())) return ko('ct-mdp', MDP_FAIBLE());
+      if (NU.mode === 'inscription' && mdp() !== ($('ct-mdpc') || {}).value) return ko('ct-mdpc', B('Les deux mots de passe ne sont pas identiques.', 'The two passwords do not match.'));
+      if (NU.mode === 'inscription' && !($('ct-cgu') && $('ct-cgu').checked)) return ko('ct-cgu', B("Cochez la case pour accepter les conditions d'utilisation et la politique de confidentialité.", 'Tick the box to accept the terms of use and the privacy policy.'));
       occupe(true); dire(B('Un instant…', 'One moment…'));
       if (NU.mode === 'oubli') {
         await nuFetch('POST', '/auth/v1/recover?redirect_to=' + encodeURIComponent(nuRetour()), {email:NU.mail});
@@ -5181,7 +5246,9 @@ async function nuSoumettre(f){
       nuRendre(); toast(B('Nom enregistré.', 'Name saved.'));
     } else if (f.id === 'ct-f-mdp') {
       const p = $('ct-mdp1').value;
-      if (!mdpOk(p)) return dire(MDP_FAIBLE(), 1);
+      champErr('ct-mdp1'); champErr('ct-mdp1c');
+      if (!mdpOk(p)) { champErr('ct-mdp1', MDP_FAIBLE()); return dire(MDP_FAIBLE(), 1); }
+      if (p !== $('ct-mdp1c').value) { const t = B('Les deux mots de passe ne sont pas identiques.', 'The two passwords do not match.'); champErr('ct-mdp1c', t); return dire(t, 1); }
       occupe(true);
       await nuApi('PUT', '/auth/v1/user', {password:p});
       const avant = NU.mode; NU.mode = 'connexion'; nuRendre(); toast(B('Mot de passe enregistré.', 'Password saved.'));
@@ -5203,8 +5270,11 @@ function nuageInit(){
   if (NU.session && !(NU.session.user && NU.session.user.id && NU.session.refresh_token)) nuFinSession();
   const z = $('ct-zone');
   z.addEventListener('submit', e => { e.preventDefault(); nuSoumettre(e.target); });
+  z.addEventListener('input', e => { const i = e.target; if (i.getAttribute('aria-invalid')) champErr(i.id); if (i.type === 'password' || i.dataset.mdp) mdpJauge(i); });
+  z.addEventListener('change', e => { if (e.target.id === 'ct-cgu' && e.target.checked) champErr('ct-cgu'); });
   z.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.voir) { const i = $(t.dataset.voir), v = i.type === 'password'; i.type = v ? 'text' : 'password'; i.dataset.mdp = 1; t.textContent = v ? B('Masquer', 'Hide') : B('Afficher', 'Show'); t.setAttribute('aria-pressed', v); i.focus(); return; }
     if (t.dataset.ctMode) { NU.mail = ($('ct-mail') || {}).value || NU.mail; NU.mode = t.dataset.ctMode; nuRendre(); if ($('ct-mail')) $('ct-mail').focus(); }
     else if (t.id === 'ct-sync') nuageSync(true);
     else if (t.id === 'ct-out') nuDeconnexion();
@@ -5262,7 +5332,7 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '53 — ' + B('10 déc. 2026', '10 Dec 2026');
+const VERSION = '54 — ' + B('12 déc. 2026', '12 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 /* ---------- Premiers pas : guide de la première ouverture (compteur, premier relevé, quartier, compte facultatif) ----------
    Montré une seule fois, à un nouvel utilisateur qui n'a encore rien saisi. Rien n'est obligatoire : chaque étape se passe. */

@@ -2,253 +2,472 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alerte Coupure 237 — Restez au courant</title>
-<meta name="description" content="Les coupures d'électricité de votre quartier et le crédit de votre compteur prépayé, sur votre téléphone. Gratuit, sans inscription, en français et en anglais.">
-<meta name="theme-color" content="#0b6e4f">
+<title>Alerte Coupure 237 — Gardez le contrôle sur votre électricité</title>
+<meta name="description" content="Les coupures de votre quartier et le crédit de votre compteur prépayé, sur votre téléphone. Gratuit, sans inscription obligatoire, en français et en anglais.">
+<meta name="theme-color" content="#FFFFFF">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Alerte Coupure 237 — Restez au courant.">
+<meta property="og:title" content="Alerte Coupure 237 — Gardez le contrôle sur votre électricité">
 <meta property="og:description" content="Coupures de votre quartier, alerte avant la fin du crédit, preuve si une recharge n'est pas créditée, et moins cher à chaque recharge. Gratuit.">
 <meta property="og:image" content="https://placidon.github.io/suivi-compteur/icon-512.png">
 <meta property="og:url" content="https://placidon.github.io/suivi-compteur/presentation.html">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{--vert:#0b6e4f;--vert2:#0f8a63;--clair:#e7f4ee;--fond:#f4f6f5;--carte:#fff;--txt:#17201c;--mut:#5b6a63;--ligne:#dde3e0;--or:#f5b70a}
+:root{--v:#047857;--v2:#10B981;--vf:#064E3B;--vbg:#E8F7F0;--fond:#FFFFFF;--fond2:#F6F8F7;--txt:#0B1A14;--mut:#5A6B63;--soft:#94A39C;--ligne:#E3E9E6;--or:#D97706;--orbg:#FFF4E5;--rouge:#DC2626;--rougebg:#FDECEC;
+  --r:20px;--ombre:0 1px 2px rgba(6,40,28,.05),0 10px 30px rgba(6,40,28,.08);--ombre2:0 24px 60px rgba(6,40,28,.16);
+  --font:Inter,"Inter var",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--fond);color:var(--txt);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--fond);color:var(--txt);font:16.5px/1.6 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 body.en .fr,body:not(.en) .en{display:none!important}
-a{color:var(--vert)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-header.top{position:sticky;top:0;z-index:10;background:rgba(11,110,79,.97);color:#fff}
-header.top .wrap{display:flex;align-items:center;gap:12px;height:60px}
-header.top img{width:34px;height:34px;border-radius:9px}
-header.top b{font-size:18px;flex:1}
-.lg{background:transparent;border:1.5px solid rgba(255,255,255,.6);color:#fff;border-radius:8px;padding:5px 11px;font:600 14px system-ui;cursor:pointer}
-.hero{background:linear-gradient(160deg,#0b6e4f 0%,#0f8a63 55%,#13a374 100%);color:#fff;overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding-top:56px;padding-bottom:56px}
-.hero h1{font-size:clamp(40px,7vw,68px);line-height:1.05;margin:0 0 18px;letter-spacing:-.02em}
-.hero h1 .or{color:var(--or)}
-.hero p.sous{font-size:clamp(18px,2.4vw,21px);margin:0 0 28px;opacity:.95;max-width:34em}
-.btns{display:flex;flex-wrap:wrap;gap:12px}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:12px;font-weight:700;text-decoration:none;font-size:17px}
-.btn.p{background:var(--or);color:#2b1d00;box-shadow:0 6px 18px rgba(0,0,0,.18)}
-.btn.s{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.55)}
-.hero .note{font-size:14px;opacity:.85;margin-top:16px}
-.tel{width:100%;max-width:290px;margin:0 auto;border-radius:34px;border:9px solid #17201c;background:#17201c;box-shadow:0 22px 50px rgba(0,0,0,.3);overflow:hidden}
-.tel img{display:block;width:100%;height:auto}
-.hero .tel{transform:rotate(3deg)}
-section{padding:64px 0}
-h2{font-size:clamp(28px,4vw,38px);line-height:1.2;margin:0 0 14px;letter-spacing:-.01em}
-.chap{color:var(--vert);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:13px;margin-bottom:8px}
-.atout{display:grid;grid-template-columns:.8fr 1.2fr;gap:56px;align-items:center;margin-bottom:72px}
-.atout:last-child{margin-bottom:0}
-.atout.inv .img{order:2}
-.atout ul{padding-left:0;list-style:none;margin:16px 0 0}
-.atout li{padding-left:30px;position:relative;margin-bottom:10px}
-.atout li::before{content:"✓";position:absolute;left:0;top:0;color:var(--vert);font-weight:900}
-.chiffre{display:inline-block;background:var(--clair);border:1px solid #bfe3d2;border-radius:12px;padding:12px 16px;margin-top:8px;font-weight:700}
-.blanc{background:var(--carte);border-top:1px solid var(--ligne);border-bottom:1px solid var(--ligne)}
-.grille{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
-.case{background:var(--fond);border:1px solid var(--ligne);border-radius:16px;padding:20px}
-.case .ic{font-size:28px}
-.case b{display:block;margin:6px 0 4px;font-size:17px}
+a{color:var(--v)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.12;margin:0}
+.vert{color:var(--v)}
+/* ---------- En-tête ---------- */
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.82);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid rgba(227,233,230,.9)}
+header.top .wrap{display:flex;align-items:center;gap:14px;height:66px}
+.marque{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--txt);margin-right:auto}
+.marque img{width:36px;height:36px;border-radius:10px;box-shadow:0 2px 8px rgba(4,120,87,.25)}
+.marque b{font-size:16.5px;letter-spacing:-.02em;line-height:1.1}
+.marque small{display:block;font-size:11.5px;color:var(--mut);font-weight:500;letter-spacing:0}
+nav.liens{display:flex;gap:4px}
+nav.liens a{padding:8px 12px;border-radius:10px;color:var(--mut);text-decoration:none;font-size:14.5px;font-weight:600}
+nav.liens a:hover{color:var(--txt);background:var(--fond2)}
+.lg,.burger{font:600 13.5px var(--font);background:#fff;color:var(--txt);border:1px solid var(--ligne);border-radius:10px;padding:8px 12px;cursor:pointer}
+.burger{display:none;padding:8px 11px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:13px;font-weight:700;text-decoration:none;font-size:16px;transition:transform .25s ease,box-shadow .25s ease,background .25s}
+.btn.p{background:var(--v);color:#fff;box-shadow:0 8px 22px rgba(4,120,87,.28)}
+.btn.p:hover{background:#036148;transform:translateY(-2px);box-shadow:0 12px 28px rgba(4,120,87,.34)}
+.btn.s{background:#fff;color:var(--txt);border:1px solid var(--ligne)}
+.btn.s:hover{border-color:var(--v);color:var(--v)}
+.btn.petit{padding:9px 15px;font-size:14px;border-radius:11px;box-shadow:none}
+#menu-mob{display:none}
+/* ---------- Accroche ---------- */
+.hero{position:relative;overflow:hidden;background:radial-gradient(900px 480px at 82% 8%,rgba(16,185,129,.13),transparent 62%),radial-gradient(700px 420px at 0% 100%,rgba(4,120,87,.07),transparent 60%),linear-gradient(180deg,#fff,#F6F8F7)}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding-top:64px;padding-bottom:72px}
+.surtitre{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--vbg);color:var(--v);font-size:12.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;margin-bottom:18px}
+.surtitre i{width:7px;height:7px;border-radius:50%;background:var(--v2);box-shadow:0 0 0 4px rgba(16,185,129,.18)}
+.hero h1{font-size:clamp(36px,5.6vw,60px);margin-bottom:18px}
+.hero p.sous{font-size:clamp(17px,2vw,19.5px);color:var(--mut);margin:0 0 28px;max-width:33em}
+.btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero .note{font-size:14px;color:var(--mut);margin-top:16px}
+.hero .note b{color:var(--txt)}
+/* ---------- Maquettes ---------- */
+.demo-tag{position:absolute;z-index:3;top:-12px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:700;color:var(--mut);background:#fff;border:1px solid var(--ligne);border-radius:999px;padding:4px 10px;box-shadow:var(--ombre)}
+.scene{position:relative;max-width:420px;margin:0 auto;padding:18px 0}
+.tel{position:relative;z-index:1;width:290px;margin:0 auto;border-radius:38px;background:#0B1A14;padding:10px;box-shadow:var(--ombre2)}
+.ecran{border-radius:30px;background:linear-gradient(180deg,#fff,#F6F8F7);padding:16px 14px 18px;overflow:hidden;min-height:520px}
+.e-tete{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin-bottom:10px}
+.e-tete b{color:var(--txt);font-size:15px}
+.credit{border-radius:18px;padding:16px;color:#fff;background:linear-gradient(150deg,#064E3B,#047857 62%,#0A8F68);box-shadow:0 10px 24px rgba(4,120,87,.28)}
+.credit .t{display:flex;justify-content:space-between;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:#B7E4D1;font-weight:700}
+.credit .t span{background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:2px 8px;text-transform:none;letter-spacing:0}
+.credit .v{font-size:38px;font-weight:800;letter-spacing:-.04em;margin:8px 0 0;font-variant-numeric:tabular-nums}
+.credit .v small{font-size:14px;color:#B7E4D1;font-weight:600;margin-left:4px}
+.credit .s{font-size:12px;color:#D7F0E5}
+.jauge{height:7px;border-radius:4px;background:rgba(255,255,255,.18);margin-top:12px;overflow:hidden}
+.jauge i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#A7F3D0,#fff);transition:width 2.4s cubic-bezier(.2,.8,.2,1)}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mini div{background:#fff;border:1px solid var(--ligne);border-radius:14px;padding:10px;font-size:11px;color:var(--mut)}
+.mini b{display:block;color:var(--txt);font-size:16px;font-variant-numeric:tabular-nums}
+.graphe{background:#fff;border:1px solid var(--ligne);border-radius:14px;padding:10px 10px 6px;margin-top:10px}
+.graphe .lib{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-bottom:4px}
+.graphe svg{display:block;width:100%;height:auto}
+.courbe{fill:none;stroke:var(--v);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:420;stroke-dashoffset:420;transition:stroke-dashoffset 2.6s cubic-bezier(.3,.7,.2,1) .3s}
+.aire{fill:url(#deg);opacity:0;transition:opacity 1.4s ease 1.6s}
+.barres rect{fill:var(--v2);transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.vu .courbe{stroke-dashoffset:0}.vu .aire{opacity:1}.vu .barres rect{transform:scaleY(1)}
+.etat{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--ligne);border-radius:14px;padding:10px;margin-top:10px;font-size:12px}
+.etat .pt{width:10px;height:10px;border-radius:50%;background:var(--or);box-shadow:0 0 0 5px rgba(217,119,6,.15);flex:none}
+.etat b{display:block;font-size:13px}
+.notif{position:absolute;z-index:2;left:-54px;top:322px;width:240px;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);border:1px solid rgba(255,255,255,.9);box-shadow:0 16px 40px rgba(6,40,28,.16);font-size:12.5px;opacity:0;transform:translateY(14px) scale(.97);transition:opacity 1s ease,transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.notif.d2{left:auto;right:-46px;top:auto;bottom:-8px}
+.notif img{width:28px;height:28px;border-radius:8px;flex:none}
+.notif b{display:block;font-size:13px}
+.notif span{color:var(--mut)}
+.vu .notif{opacity:1;transform:none}.vu .notif.d1{transition-delay:1.4s}.vu .notif.d2{transition-delay:2.6s}
+.flotte{animation:flotte 7s ease-in-out infinite}
+@keyframes flotte{50%{transform:translateY(-8px)}}
+.vu .notif.flotte{animation-delay:3s}
+/* ---------- Sections ---------- */
+section{padding:84px 0}
+.fond2{background:var(--fond2);border-top:1px solid var(--ligne);border-bottom:1px solid var(--ligne)}
+.chap{color:var(--v);font-weight:800;text-transform:uppercase;letter-spacing:.09em;font-size:12.5px;margin-bottom:10px}
+.titre{max-width:700px;margin-bottom:40px}
+.titre h2{font-size:clamp(28px,3.8vw,42px);margin-bottom:12px}
+.titre p{color:var(--mut);margin:0;font-size:17px}
+.centre{text-align:center;margin-left:auto;margin-right:auto}
+.grille{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.case{background:#fff;border:1px solid var(--ligne);border-radius:var(--r);padding:24px;box-shadow:0 1px 2px rgba(6,40,28,.04);transition:transform .35s ease,box-shadow .35s ease,border-color .35s}
+.case:hover{transform:translateY(-4px);box-shadow:var(--ombre);border-color:#CFE3D9}
+.case h3{font-size:17.5px;margin:12px 0 6px}
 .case p{margin:0;color:var(--mut);font-size:15px}
-.etapes{counter-reset:e;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
-.etape{background:var(--carte);border:1px solid var(--ligne);border-radius:16px;padding:22px;position:relative}
-.etape::before{counter-increment:e;content:counter(e);display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--vert);color:#fff;font-weight:800;margin-bottom:10px}
+.pic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--vbg);color:var(--v)}
+.pic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pic.or{background:var(--orbg);color:var(--or)}.pic.rouge{background:var(--rougebg);color:var(--rouge)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.duo .case h3{margin-top:0}
+.probleme li,.solution li{margin:8px 0;padding-left:28px;position:relative;list-style:none;color:var(--mut)}
+.probleme ul,.solution ul{margin:12px 0 0;padding:0}
+.probleme li::before{content:'';position:absolute;left:4px;top:9px;width:9px;height:9px;border-radius:50%;background:var(--rouge);opacity:.75}
+.solution li::before{content:'';position:absolute;left:2px;top:7px;width:12px;height:7px;border-left:2.5px solid var(--v);border-bottom:2.5px solid var(--v);transform:rotate(-45deg)}
+.solution{border-color:#BFE3D2!important;background:linear-gradient(180deg,#fff,#F3FBF7)!important}
+/* Démonstrations */
+.demo{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-bottom:84px}
+.demo:last-child{margin-bottom:0}
+.demo.inv>.vis{order:2}
+.demo h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:12px}
+.demo p{color:var(--mut);margin:0 0 6px}
+.demo ul{margin:14px 0 0;padding:0}
+.demo li{list-style:none;padding-left:28px;position:relative;margin:9px 0}
+.demo li::before{content:'';position:absolute;left:2px;top:7px;width:12px;height:7px;border-left:2.5px solid var(--v);border-bottom:2.5px solid var(--v);transform:rotate(-45deg)}
+.vis{position:relative;padding:18px 0}
+.panneau{position:relative;background:#fff;border:1px solid var(--ligne);border-radius:24px;padding:20px;box-shadow:var(--ombre2);max-width:440px;margin:0 auto}
+.panneau h4{margin:0 0 12px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.panneau h4 span{font-size:11.5px;color:var(--mut);font-weight:600}
+.ligne-q{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--ligne);border-radius:14px;margin-top:8px;font-size:13.5px;opacity:0;transform:translateX(-14px);transition:opacity .8s ease,transform 1s cubic-bezier(.2,.8,.2,1)}
+.vu .ligne-q{opacity:1;transform:none}
+.vu .ligne-q:nth-child(3){transition-delay:.25s}.vu .ligne-q:nth-child(4){transition-delay:.5s}.vu .ligne-q:nth-child(5){transition-delay:.75s}
+.ligne-q .pt{width:10px;height:10px;border-radius:50%;flex:none}
+.ligne-q b{flex:1}
+.ligne-q small{color:var(--mut)}
+.badge{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px}
+.b-ok{background:var(--vbg);color:var(--v)}.b-or{background:var(--orbg);color:var(--or)}.b-rouge{background:var(--rougebg);color:var(--rouge)}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calc div{border:1px solid var(--ligne);border-radius:16px;padding:14px}
+.calc div.mieux{border-color:#9FD9BF;background:linear-gradient(180deg,#fff,#F0FAF5)}
+.calc small{display:block;color:var(--mut);font-size:12px}
+.calc b{display:block;font-size:28px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:4px}
+.calc em{font-style:normal;color:var(--mut);font-size:12px}
+.codes{font:600 13px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.code-l{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:12px;background:var(--fond2);margin-top:7px;opacity:0;transition:opacity .8s ease}
+.vu .code-l{opacity:1}.vu .code-l:nth-child(3){transition-delay:.3s}.vu .code-l:nth-child(4){transition-delay:.6s}.vu .code-l:nth-child(5){transition-delay:.9s}
+/* Étapes */
+.etapes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:e}
+.etape{background:#fff;border:1px solid var(--ligne);border-radius:var(--r);padding:24px}
+.etape::before{counter-increment:e;content:counter(e);display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;background:var(--v);color:#fff;font-weight:800;margin-bottom:14px}
+.etape h3{font-size:17px;margin-bottom:6px}
 .etape p{margin:0;color:var(--mut);font-size:15px}
-.manuel{display:flex;gap:28px;align-items:center;background:var(--clair);border:1px solid #bfe3d2;border-radius:20px;padding:28px}
-.manuel .doc{font-size:56px}
-.manuel .btn.p{background:var(--vert);color:#fff}
-.manuel .btn.s{background:#fff;color:var(--vert);border:1.5px solid var(--vert)}
-.fin{background:#0b3d2c;color:#d7e9e1;text-align:center}
-.fin h2{color:#fff}
-.fin .btn{margin-top:10px}
-footer{background:#082c20;color:#9fbcb0;font-size:14px;padding:26px 0;text-align:center}
-footer p{margin:4px 0}
-@media (max-width:820px){
-  .hero .wrap,.atout{grid-template-columns:1fr;gap:28px}
-  .atout.inv .img{order:0}
-  .hero .tel{transform:none;max-width:240px}
-  .atout .tel{max-width:250px}
+/* FAQ */
+.faq{max-width:780px;margin:0 auto}
+.faq details{background:#fff;border:1px solid var(--ligne);border-radius:16px;margin-bottom:10px;padding:0 20px;transition:border-color .3s,box-shadow .3s}
+.faq details[open]{border-color:#BFE3D2;box-shadow:var(--ombre)}
+.faq summary{cursor:pointer;font-weight:700;padding:17px 0;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';color:var(--v);font-size:22px;line-height:1;transition:transform .3s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin:0 0 18px;color:var(--mut)}
+/* Appel final */
+.fin{position:relative;overflow:hidden;border-radius:28px;padding:56px 32px;text-align:center;color:#fff;background:linear-gradient(150deg,#064E3B,#047857 60%,#0A8F68)}
+.fin::after{content:'';position:absolute;inset:-40% -10% auto auto;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 65%);pointer-events:none}
+.fin h2{font-size:clamp(28px,4vw,42px);margin-bottom:10px}
+.fin p{color:#D7F0E5;margin:0 0 26px}
+.fin .btn.p{background:#fff;color:var(--vf);box-shadow:0 10px 26px rgba(0,0,0,.18)}
+.fin .btn.s{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+footer{padding:36px 0 44px;color:var(--mut);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center}
+footer a{color:var(--mut)}
+footer p{margin:2px 0}
+/* Apparitions */
+.ap{opacity:0;transform:translateY(22px);transition:opacity 1s ease,transform 1.1s cubic-bezier(.2,.8,.2,1)}
+.ap.vu{opacity:1;transform:none}
+.ap.r2{transition-delay:.12s}.ap.r3{transition-delay:.24s}
+/* Téléphone */
+@media (max-width:900px){
+  nav.liens,.top .btn{display:none}
+  .burger{display:inline-block}
+  #menu-mob{position:fixed;inset:66px 0 auto 0;z-index:19;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--ligne);padding:10px 20px 18px;box-shadow:0 18px 30px rgba(6,40,28,.08)}
+  #menu-mob.ouvert{display:block}
+  #menu-mob a{display:block;padding:13px 4px;border-bottom:1px solid var(--ligne);color:var(--txt);text-decoration:none;font-weight:600}
+  #menu-mob .btn{display:flex;margin-top:14px;border-bottom:0;color:#fff}
+  .hero .wrap,.demo,.duo{grid-template-columns:1fr;gap:36px}
+  .demo.inv>.vis{order:0}
   .grille,.etapes{grid-template-columns:1fr}
-  .manuel{flex-direction:column;text-align:center}
-  .manuel .btns{justify-content:center}
-  section{padding:48px 0}
-  .atout{margin-bottom:56px}
+  section{padding:60px 0}
+  .demo{margin-bottom:60px}
+  .notif{left:-4px;width:220px}.notif.d2{right:-4px}
+}
+@media (max-width:380px){.tel{width:260px}.notif{width:210px}.calc b{font-size:23px}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .ap,.notif,.ligne-q,.code-l{opacity:1;transform:none}
+  .courbe{stroke-dashoffset:0}.aire{opacity:1}.barres rect{transform:none}
 }
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <img src="icon-180.png" alt="">
-  <b>Alerte Coupure 237</b>
-  <button class="lg" id="lg" type="button" aria-label="Langue / Language"><span class="fr">EN</span><span class="en">FR</span></button>
-</div></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cut" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12h3l3-8 4 16 3-8h7"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></symbol>
+  <symbol id="i-lang" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></symbol>
+</svg>
 
+<header class="top"><div class="wrap">
+  <a class="marque" href="#accueil"><img src="icon-180.png" alt=""><b>Alerte Coupure 237<small class="fr">Courant et compteur prépayé</small><small class="en">Power and prepaid meter</small></b></a>
+  <nav class="liens" aria-label="Sections">
+    <a href="#fonctions"><span class="fr">Fonctionnalités</span><span class="en">Features</span></a>
+    <a href="#comment"><span class="fr">Comment ça marche</span><span class="en">How it works</span></a>
+    <a href="#avantages"><span class="fr">Avantages</span><span class="en">Benefits</span></a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <button class="lg" id="lg" type="button" aria-label="Langue / Language"><span class="fr">EN</span><span class="en">FR</span></button>
+  <a class="btn p petit" href="index.html"><span class="fr">Ouvrir l'application</span><span class="en">Open the app</span></a>
+  <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="menu-mob" aria-label="Menu">☰</button>
+</div></header>
+<div id="menu-mob">
+  <a href="#fonctions"><span class="fr">Fonctionnalités</span><span class="en">Features</span></a>
+  <a href="#comment"><span class="fr">Comment ça marche</span><span class="en">How it works</span></a>
+  <a href="#avantages"><span class="fr">Avantages</span><span class="en">Benefits</span></a>
+  <a href="#faq">FAQ</a>
+  <a class="btn p" href="index.html"><span class="fr">Ouvrir l'application</span><span class="en">Open the app</span></a>
+</div>
+
+<main id="accueil">
 <div class="hero"><div class="wrap">
-  <div>
-    <h1><span class="fr">Restez <span class="or">au courant.</span></span><span class="en">Know <span class="or">before it cuts.</span></span></h1>
-    <p class="sous fr">Les coupures de votre quartier et le crédit de votre compteur prépayé, sur votre téléphone. Gratuit, sans inscription, en français et en anglais.</p>
-    <p class="sous en">The power cuts in your neighbourhood and the credit on your prepaid meter, on your phone. Free, no sign-up, in English and French.</p>
+  <div class="ap">
+    <div class="surtitre"><i></i><span class="fr">Une meilleure visibilité sur votre électricité</span><span class="en">A clearer view of your electricity</span></div>
+    <h1><span class="fr">Gardez le contrôle sur votre <span class="vert">électricité</span>.</span><span class="en">Stay in control of your <span class="vert">electricity</span>.</span></h1>
+    <p class="sous fr">Suivez le crédit de votre compteur prépayé, comprenez votre consommation, anticipez vos recharges et les coupures de votre quartier.</p>
+    <p class="sous en">Follow the credit on your prepaid meter, understand your consumption, plan your top-ups and your neighbourhood's power cuts.</p>
     <div class="btns">
-      <a class="btn p" href="index.html"><span class="fr">⚡ Ouvrir l'application</span><span class="en">⚡ Open the app</span></a>
-      <a class="btn s" href="#manuel"><span class="fr">📘 Le manuel</span><span class="en">📘 The manual</span></a>
+      <a class="btn p" href="index.html"><span class="fr">Commencer maintenant</span><span class="en">Get started</span></a>
+      <a class="btn s" href="#fonctions"><span class="fr">Découvrir les fonctionnalités</span><span class="en">See the features</span></a>
     </div>
-    <p class="note fr">Fonctionne dans le navigateur de tout téléphone ou ordinateur. Rien à télécharger depuis un magasin d'applications.</p>
-    <p class="note en">Works in the browser of any phone or computer. Nothing to download from an app store.</p>
+    <p class="note fr"><b>Gratuit, sans inscription obligatoire.</b> Fonctionne dans le navigateur de tout téléphone, même sans réseau.</p>
+    <p class="note en"><b>Free, no sign-up required.</b> Works in the browser of any phone, even offline.</p>
   </div>
-  <div class="tel"><img data-img="05" src="presentation/fr05.jpg" alt=""></div>
+
+  <div class="scene" data-anim>
+    <div class="demo-tag"><span class="fr">Données de démonstration</span><span class="en">Demo data</span></div>
+    <div class="tel"><div class="ecran">
+      <div class="e-tete"><b class="fr">Bonsoir</b><b class="en">Good evening</b><span class="fr">Compteur « Maison »</span><span class="en">Meter "Home"</span></div>
+      <div class="credit">
+        <div class="t"><span class="fr" style="background:none;padding:0">Crédit disponible</span><span class="en" style="background:none;padding:0">Credit available</span><span class="fr">≈ 9 jours</span><span class="en">≈ 9 days</span></div>
+        <div class="v"><span data-compte="62.4" data-dec="1">0</span><small>kWh</small></div>
+        <div class="s fr">Épuisé vers le 21 déc., 19 h</div><div class="s en">Runs out around 21 Dec, 7 pm</div>
+        <div class="jauge"><i data-largeur="58%"></i></div>
+      </div>
+      <div class="mini">
+        <div><span class="fr">Consommation / jour</span><span class="en">Use per day</span><b><span data-compte="6.9" data-dec="1">0</span> kWh</b></div>
+        <div><span class="fr">Dépensé ce mois</span><span class="en">Spent this month</span><b><span data-compte="12500">0</span> F</b></div>
+      </div>
+      <div class="graphe">
+        <div class="lib"><span class="fr">7 derniers jours</span><span class="en">Last 7 days</span><span>kWh</span></div>
+        <svg viewBox="0 0 240 80" aria-hidden="true">
+          <defs><linearGradient id="deg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10B981" stop-opacity=".28"/><stop offset="1" stop-color="#10B981" stop-opacity="0"/></linearGradient></defs>
+          <path class="aire" d="M6 52 L42 44 L78 50 L114 30 L150 38 L186 22 L234 28 L234 78 L6 78 Z"/>
+          <path class="courbe" d="M6 52 L42 44 L78 50 L114 30 L150 38 L186 22 L234 28"/>
+        </svg>
+      </div>
+      <div class="etat"><i class="pt"></i><div><b class="fr">Coupure programmée demain</b><b class="en">Scheduled outage tomorrow</b><span class="fr">Votre quartier · 09:00 – 14:00</span><span class="en">Your area · 9 am – 2 pm</span></div></div>
+    </div></div>
+    <div class="notif d1 flotte"><img src="icon-180.png" alt=""><div><b class="fr">Crédit bientôt épuisé</b><b class="en">Credit running low</b><span class="fr">Pensez à recharger avant dimanche.</span><span class="en">Top up before Sunday.</span></div></div>
+    <div class="notif d2"><img src="icon-180.png" alt=""><div><b class="fr">Coupure annoncée</b><b class="en">Outage announced</b><span class="fr">Demain de 9 h à 14 h chez vous.</span><span class="en">Tomorrow 9 am – 2 pm at home.</span></div></div>
+  </div>
 </div></div>
 
-<section><div class="wrap">
-  <div class="atout">
-    <div class="img"><div class="tel"><img data-img="01" src="presentation/fr01.jpg" alt="" loading="lazy"></div></div>
-    <div>
-      <div class="chap fr">Coupures</div><div class="chap en">Outages</div>
-      <h2 class="fr">Les coupures de votre quartier, avant qu'elles arrivent</h2>
-      <h2 class="en">Your neighbourhood's power cuts, before they happen</h2>
-      <ul class="fr">
-        <li>Le programme officiel des coupures de votre quartier, mis à jour à chaque ouverture.</li>
-        <li>Une pré-alerte avant chaque coupure programmée, même application fermée.</li>
-        <li>Les signalements anonymes des habitants : « coupé chez moi », « le courant est revenu ».</li>
-        <li>Jusqu'à 6 autres quartiers suivis (travail, famille, boutique) et des alertes par e-mail.</li>
-      </ul>
-      <ul class="en">
-        <li>The official outage schedule for your neighbourhood, updated every time you open the app.</li>
-        <li>A warning before each scheduled cut, even with the app closed.</li>
-        <li>Anonymous reports from residents: "power off at my place", "power is back".</li>
-        <li>Up to 6 more neighbourhoods followed (work, family, shop) and e-mail alerts.</li>
-      </ul>
-    </div>
+<section class="fond2"><div class="wrap">
+  <div class="titre centre ap" style="text-align:center">
+    <div class="chap fr">Le constat</div><div class="chap en">The problem</div>
+    <h2 class="fr">Le compteur prépayé ne vous dit presque rien</h2>
+    <h2 class="en">A prepaid meter tells you almost nothing</h2>
   </div>
-
-  <div class="atout inv">
-    <div class="img"><div class="tel"><img data-img="13" src="presentation/fr13.jpg" alt="" loading="lazy"></div></div>
-    <div>
-      <div class="chap fr">Crédit</div><div class="chap en">Credit</div>
-      <h2 class="fr">Prévenu avant la fin du crédit</h2>
-      <h2 class="en">Warned before your credit runs out</h2>
-      <ul class="fr">
-        <li>L'application calcule votre consommation réelle et la date où le crédit s'épuisera.</li>
-        <li>Elle vous prévient à l'avance, et plus tôt encore si ça tombe la nuit, un dimanche ou un jour férié.</li>
-        <li>Un gyrophare et une sirène pour les alertes graves : crédit presque vide, tension anormale, recharge oubliée.</li>
-      </ul>
-      <ul class="en">
-        <li>The app works out your real consumption and the date your credit will run out.</li>
-        <li>It warns you ahead of time, even earlier if that falls at night, on a Sunday or a public holiday.</li>
-        <li>A beacon and a siren for serious alerts: credit almost empty, abnormal voltage, forgotten top-up.</li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="atout">
-    <div class="img"><div class="tel"><img data-img="07" src="presentation/fr07.jpg" alt="" loading="lazy"></div></div>
-    <div>
-      <div class="chap fr">Preuves</div><div class="chap en">Proof</div>
-      <h2 class="fr">Une preuve si votre recharge n'est pas créditée</h2>
-      <h2 class="en">Proof when a top-up is not credited</h2>
-      <ul class="fr">
-        <li>Le boîtier garde les 10 derniers codes acceptés : l'application les compare à ceux que vous avez payés.</li>
-        <li>Elle vérifie aussi que le compteur ne compte pas plus que vous ne consommez.</li>
-        <li>Un rapport PDF et une lettre de réclamation prêts à envoyer, photos jointes.</li>
-        <li>Le coffre à codes garde tous vos codes de recharge, à afficher en grand devant le boîtier.</li>
-      </ul>
-      <ul class="en">
-        <li>The keypad keeps the last 10 accepted codes: the app compares them with the ones you paid for.</li>
-        <li>It also checks that the meter does not count more than you use.</li>
-        <li>A PDF report and a complaint letter ready to send, with photos attached.</li>
-        <li>The code vault keeps all your top-up codes, shown in large print at the keypad.</li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="atout inv">
-    <div class="img"><div class="tel"><img data-img="22" src="presentation/fr22.jpg" alt="" loading="lazy"></div></div>
-    <div>
-      <div class="chap fr">Économies</div><div class="chap en">Savings</div>
-      <h2 class="fr">Plus de kWh pour le même argent</h2>
-      <h2 class="en">More kWh for the same money</h2>
-      <p class="fr">Le prix du kWh dépend de ce que vous avez déjà acheté dans le mois (barème officiel ARSEL). Une recharge qui dépasse 110 kWh est payée entièrement au prix de la tranche supérieure, TVA comprise. L'application vous le dit avant de payer :</p>
-      <p class="en">The kWh price depends on what you have already bought in the month (official ARSEL tariff). A top-up that goes past 110 kWh is charged entirely at the higher tier's price, VAT included. The app tells you before you pay:</p>
-      <div class="chiffre fr">💡 14 000 F d'un coup = 149 kWh.<br>En deux fois (5 500 F puis 8 500 F) = 200 kWh.</div>
-      <div class="chiffre en">💡 14,000 F in one go = 149 kWh.<br>In two goes (5,500 F then 8,500 F) = 200 kWh.</div>
-    </div>
+  <div class="duo">
+    <div class="case probleme ap"><h3 class="fr">Sans l'application</h3><h3 class="en">Without the app</h3>
+      <ul class="fr"><li>Le courant s'arrête quand le crédit est fini, souvent la nuit ou le dimanche.</li><li>Les coupures programmées passent inaperçues.</li><li>Une recharge non créditée est difficile à prouver.</li><li>On paie parfois le kWh plus cher sans le savoir.</li></ul>
+      <ul class="en"><li>Power stops when the credit runs out, often at night or on a Sunday.</li><li>Scheduled outages go unnoticed.</li><li>A top-up that was not credited is hard to prove.</li><li>You sometimes pay more per kWh without knowing.</li></ul></div>
+    <div class="case solution ap r2"><h3 class="fr">Avec Alerte Coupure 237</h3><h3 class="en">With Alerte Coupure 237</h3>
+      <ul class="fr"><li>La date où le crédit s'épuisera, et une alerte avant.</li><li>Le programme officiel des coupures de votre quartier.</li><li>Un rapport PDF et une lettre de réclamation prêts.</li><li>Le meilleur montant de recharge, calculé avant de payer.</li></ul>
+      <ul class="en"><li>The date your credit will run out, and a warning before.</li><li>The official outage schedule for your neighbourhood.</li><li>A PDF report and a complaint letter ready to send.</li><li>The best top-up amount, worked out before you pay.</li></ul></div>
   </div>
 </div></section>
 
-<section class="blanc"><div class="wrap">
-  <div class="chap fr">Et aussi</div><div class="chap en">And also</div>
-  <h2 class="fr">Tout votre compteur dans la poche</h2>
-  <h2 class="en">Your whole meter in your pocket</h2>
+<section id="fonctions"><div class="wrap">
+  <div class="titre ap">
+    <div class="chap fr">Fonctionnalités</div><div class="chap en">Features</div>
+    <h2 class="fr">Tout votre compteur dans la poche</h2><h2 class="en">Your whole meter in your pocket</h2>
+    <p class="fr">Des outils simples, pensés pour les compteurs prépayés du Cameroun.</p><p class="en">Simple tools, designed for Cameroon's prepaid meters.</p>
+  </div>
   <div class="grille">
-    <div class="case"><div class="ic">📷</div><b class="fr">Lecture à la caméra</b><b class="en">Camera reading</b><p class="fr">Visez l'écran du boîtier : le chiffre est lu tout seul.</p><p class="en">Point at the keypad screen: the number is read for you.</p></div>
-    <div class="case"><div class="ic">🔌</div><b class="fr">Mes appareils</b><b class="en">My appliances</b><p class="fr">Ce que coûte chaque appareil par mois, et lesquels ne pas allumer ensemble.</p><p class="en">What each appliance costs per month, and which ones not to switch on together.</p></div>
-    <div class="case"><div class="ic">⚡</div><b class="fr">Alerte de tension</b><b class="en">Voltage alert</b><p class="fr">Tension trop basse ou trop haute : protégez frigo, congélateur et climatiseur.</p><p class="en">Voltage too low or too high: protect your fridge, freezer and air conditioner.</p></div>
-    <div class="case"><div class="ic">🏠</div><b class="fr">Plusieurs compteurs</b><b class="en">Several meters</b><p class="fr">Maison, boutique, famille : chacun avec ses recharges et ses tarifs.</p><p class="en">Home, shop, family: each with its own top-ups and tariffs.</p></div>
-    <div class="case"><div class="ic">🔒</div><b class="fr">Vos données chez vous</b><b class="en">Your data stays with you</b><p class="fr">Relevés et recharges restent dans votre téléphone. Aucun compte à créer.</p><p class="en">Readings and top-ups stay on your phone. No account to create.</p></div>
-    <div class="case"><div class="ic">🌍</div><b class="fr">Français et anglais</b><b class="en">English and French</b><p class="fr">L'application, les rapports et le manuel suivent votre langue.</p><p class="en">The app, the reports and the manual follow your language.</p></div>
+    <div class="case ap"><div class="pic or"><svg><use href="#i-cut"/></svg></div><h3 class="fr">Coupures du quartier</h3><h3 class="en">Neighbourhood outages</h3><p class="fr">Programme officiel, signalements anonymes des habitants et cartes des villes.</p><p class="en">Official schedule, anonymous reports from residents and city maps.</p></div>
+    <div class="case ap r2"><div class="pic"><svg><use href="#i-bell"/></svg></div><h3 class="fr">Alertes de crédit</h3><h3 class="en">Credit alerts</h3><p class="fr">Prévenu avant la fin du crédit, plus tôt si ça tombe la nuit ou un jour férié.</p><p class="en">Warned before the credit runs out, earlier if it falls at night or on a holiday.</p></div>
+    <div class="case ap r3"><div class="pic"><svg><use href="#i-coin"/></svg></div><h3 class="fr">Recharges moins chères</h3><h3 class="en">Cheaper top-ups</h3><p class="fr">Le barème ARSEL appliqué à votre mois : le bon montant au bon moment.</p><p class="en">The ARSEL tariff applied to your month: the right amount at the right time.</p></div>
+    <div class="case ap"><div class="pic rouge"><svg><use href="#i-file"/></svg></div><h3 class="fr">Preuves et réclamations</h3><h3 class="en">Proof and claims</h3><p class="fr">Rapport PDF, lettre de réclamation et coffre de vos codes de recharge.</p><p class="en">PDF report, complaint letter and a vault for your top-up codes.</p></div>
+    <div class="case ap r2"><div class="pic"><svg><use href="#i-cam"/></svg></div><h3 class="fr">Lecture à la caméra</h3><h3 class="en">Camera reading</h3><p class="fr">Visez l'écran du boîtier : le chiffre est lu pour vous.</p><p class="en">Point at the keypad screen: the number is read for you.</p></div>
+    <div class="case ap r3"><div class="pic"><svg><use href="#i-plug"/></svg></div><h3 class="fr">Mes appareils</h3><h3 class="en">My appliances</h3><p class="fr">Ce que coûte chaque appareil, et lesquels ne pas allumer ensemble.</p><p class="en">What each appliance costs, and which not to switch on together.</p></div>
   </div>
 </div></section>
 
-<section><div class="wrap">
-  <div class="chap fr">Démarrer</div><div class="chap en">Get started</div>
-  <h2 class="fr">Prêt en une minute</h2>
-  <h2 class="en">Ready in a minute</h2>
-  <div class="etapes">
-    <div class="etape"><b class="fr">Ouvrez l'application</b><b class="en">Open the app</b><p class="fr">Touchez « Ouvrir l'application » sur votre téléphone.</p><p class="en">Tap "Open the app" on your phone.</p></div>
-    <div class="etape"><b class="fr">Ajoutez-la à l'écran d'accueil</b><b class="en">Add it to your home screen</b><p class="fr">Android : menu ⋮ → « Installer l'application ». iPhone : bouton Partager → « Sur l'écran d'accueil ».</p><p class="en">Android: ⋮ menu → "Install app". iPhone: Share button → "Add to Home Screen".</p></div>
-    <div class="etape"><b class="fr">Choisissez votre quartier</b><b class="en">Choose your neighbourhood</b><p class="fr">Puis saisissez le numéro de votre compteur (code 804 sur le boîtier).</p><p class="en">Then enter your meter number (code 804 on the keypad).</p></div>
+<section class="fond2"><div class="wrap">
+  <div class="demo">
+    <div class="vis" data-anim>
+      <div class="panneau">
+        <div class="demo-tag"><span class="fr">Données de démonstration</span><span class="en">Demo data</span></div>
+        <h4><span class="fr">Coupures aujourd'hui</span><span class="en">Outages today</span><span>Douala</span></h4>
+        <div class="ligne-q"><i class="pt" style="background:var(--rouge)"></i><b>Bonamoussadi</b><span class="badge b-rouge"><span class="fr">Coupé · 5 signalements</span><span class="en">Off · 5 reports</span></span></div>
+        <div class="ligne-q"><i class="pt" style="background:var(--or)"></i><b>Makepe</b><small>14:00 – 18:00</small><span class="badge b-or"><span class="fr">Programmée</span><span class="en">Scheduled</span></span></div>
+        <div class="ligne-q"><i class="pt" style="background:var(--v2)"></i><b>Akwa</b><span class="badge b-ok"><span class="fr">Rien d'annoncé</span><span class="en">Nothing announced</span></span></div>
+        <div class="ligne-q"><i class="pt" style="background:var(--v2)"></i><b>Bonapriso</b><span class="badge b-ok"><span class="fr">Courant revenu</span><span class="en">Power back</span></span></div>
+      </div>
+    </div>
+    <div class="ap">
+      <div class="chap fr">Coupures</div><div class="chap en">Outages</div>
+      <h2 class="fr">Les coupures de votre quartier, avant qu'elles arrivent</h2><h2 class="en">Your neighbourhood's power cuts, before they happen</h2>
+      <ul class="fr"><li>Le programme officiel, mis à jour à chaque ouverture.</li><li>Une pré-alerte avant chaque coupure programmée.</li><li>Les signalements « coupé chez moi » et « courant revenu » des habitants.</li><li>Jusqu'à 6 autres quartiers suivis.</li></ul>
+      <ul class="en"><li>The official schedule, updated every time you open the app.</li><li>A warning before each scheduled cut.</li><li>"Power off" and "power back" reports from residents.</li><li>Up to 6 more neighbourhoods followed.</li></ul>
+    </div>
   </div>
-</div></section>
 
-<section class="blanc" id="manuel"><div class="wrap">
-  <div class="manuel">
-    <div class="doc">📘</div>
-    <div>
-      <h2 class="fr">Le manuel d'utilisation</h2><h2 class="en">The user manual</h2>
-      <p class="fr">22 pages illustrées : chaque écran expliqué pas à pas, les codes du boîtier et les questions fréquentes.</p>
-      <p class="en">22 illustrated pages: every screen explained step by step, the keypad codes and frequently asked questions.</p>
-      <div class="btns fr">
-        <a class="btn p" href="manuel/Manuel-utilisation-Alerte-Coupure-237.pdf" download>⬇ PDF</a>
-        <a class="btn s" href="manuel/Manuel-utilisation-Alerte-Coupure-237.docx" download>⬇ Word</a>
+  <div class="demo inv">
+    <div class="vis" data-anim>
+      <div class="panneau">
+        <div class="demo-tag"><span class="fr">Exemple réel du barème</span><span class="en">Real tariff example</span></div>
+        <h4><span class="fr">Même budget : 14 000 F</span><span class="en">Same budget: 14,000 F</span></h4>
+        <div class="calc">
+          <div><small class="fr">En une fois</small><small class="en">In one go</small><b><span data-compte="149">0</span> kWh</b><em>14 000 F</em></div>
+          <div class="mieux"><small class="fr">En deux fois</small><small class="en">In two goes</small><b class="vert"><span data-compte="200">0</span> kWh</b><em>5 500 F + 8 500 F</em></div>
+        </div>
+        <div class="graphe" style="margin-top:12px">
+          <div class="lib"><span class="fr">kWh obtenus</span><span class="en">kWh obtained</span><span class="vert">+51 kWh</span></div>
+          <svg viewBox="0 0 240 70" aria-hidden="true"><g class="barres"><rect x="30" y="18" width="60" height="50" rx="6" style="fill:#CBD5D1"/><rect x="150" y="1" width="60" height="67" rx="6" style="transition-delay:.4s"/></g></svg>
+        </div>
       </div>
-      <div class="btns en">
-        <a class="btn p" href="manuel/User-manual-Alerte-Coupure-237.pdf" download>⬇ PDF</a>
-        <a class="btn s" href="manuel/User-manual-Alerte-Coupure-237.docx" download>⬇ Word</a>
+    </div>
+    <div class="ap">
+      <div class="chap fr">Économies</div><div class="chap en">Savings</div>
+      <h2 class="fr">Plus de kWh pour le même argent</h2><h2 class="en">More kWh for the same money</h2>
+      <p class="fr">Le prix du kWh dépend de ce que vous avez déjà acheté dans le mois (barème officiel ARSEL). Une recharge qui dépasse 110 kWh est payée entièrement au prix de la tranche supérieure. L'application vous le dit avant de payer.</p>
+      <p class="en">The kWh price depends on what you have already bought in the month (official ARSEL tariff). A top-up that goes past 110 kWh is charged entirely at the higher tier's price. The app tells you before you pay.</p>
+    </div>
+  </div>
+
+  <div class="demo">
+    <div class="vis" data-anim>
+      <div class="panneau codes">
+        <div class="demo-tag"><span class="fr">Données de démonstration</span><span class="en">Demo data</span></div>
+        <h4 style="font-family:var(--font)"><span class="fr">Codes acceptés par le boîtier</span><span class="en">Codes accepted by the keypad</span></h4>
+        <div class="code-l"><span>4721 0938 …</span><span class="badge b-ok">✓ <span class="fr">payé et crédité</span><span class="en">paid and credited</span></span></div>
+        <div class="code-l"><span>1866 3402 …</span><span class="badge b-ok">✓ <span class="fr">payé et crédité</span><span class="en">paid and credited</span></span></div>
+        <div class="code-l"><span>9054 7712 …</span><span class="badge b-rouge"><span class="fr">payé, jamais crédité</span><span class="en">paid, never credited</span></span></div>
       </div>
+    </div>
+    <div class="ap">
+      <div class="chap fr">Preuves</div><div class="chap en">Proof</div>
+      <h2 class="fr">Une preuve si votre recharge n'est pas créditée</h2><h2 class="en">Proof when a top-up is not credited</h2>
+      <ul class="fr"><li>Le boîtier garde les derniers codes acceptés : l'application les compare à ceux que vous avez payés.</li><li>Elle vérifie que le compteur ne compte pas plus que vous ne consommez.</li><li>Rapport PDF et lettre de réclamation, photos jointes.</li></ul>
+      <ul class="en"><li>The keypad keeps the last accepted codes: the app compares them with the ones you paid for.</li><li>It checks the meter does not count more than you use.</li><li>PDF report and complaint letter, with photos attached.</li></ul>
     </div>
   </div>
 </div></section>
 
-<section class="fin"><div class="wrap">
-  <h2 class="fr">Restez au courant.</h2><h2 class="en">Know before it cuts.</h2>
-  <p class="fr">Gratuit, sans inscription, sur tout téléphone.</p><p class="en">Free, no sign-up, on any phone.</p>
-  <a class="btn p" href="index.html"><span class="fr">⚡ Ouvrir l'application</span><span class="en">⚡ Open the app</span></a>
+<section id="comment"><div class="wrap">
+  <div class="titre ap">
+    <div class="chap fr">Comment ça marche</div><div class="chap en">How it works</div>
+    <h2 class="fr">Prêt en une minute</h2><h2 class="en">Ready in a minute</h2>
+  </div>
+  <div class="etapes">
+    <div class="etape ap"><h3 class="fr">Ouvrez l'application</h3><h3 class="en">Open the app</h3><p class="fr">Dans le navigateur, puis « Installer » (Android) ou « Sur l'écran d'accueil » (iPhone).</p><p class="en">In the browser, then "Install" (Android) or "Add to Home Screen" (iPhone).</p></div>
+    <div class="etape ap r2"><h3 class="fr">Choisissez votre quartier</h3><h3 class="en">Choose your neighbourhood</h3><p class="fr">Touchez « Me localiser » ou tapez son nom : les coupures s'affichent.</p><p class="en">Tap "Locate me" or type its name: the outages appear.</p></div>
+    <div class="etape ap r3"><h3 class="fr">Faites un premier relevé</h3><h3 class="en">Take a first reading</h3><p class="fr">Tapez 801 ↵ sur le boîtier et notez le chiffre, ou lisez-le à la caméra.</p><p class="en">Type 801 ↵ on the keypad and note the number, or read it with the camera.</p></div>
+  </div>
 </div></section>
+
+<section class="fond2" id="avantages"><div class="wrap">
+  <div class="titre ap">
+    <div class="chap fr">Avantages</div><div class="chap en">Benefits</div>
+    <h2 class="fr">Simple, gratuit et respectueux</h2><h2 class="en">Simple, free and respectful</h2>
+  </div>
+  <div class="grille">
+    <div class="case ap"><div class="pic"><svg><use href="#i-gift"/></svg></div><h3 class="fr">Gratuit</h3><h3 class="en">Free</h3><p class="fr">Aucun abonnement, aucune publicité.</p><p class="en">No subscription, no advertising.</p></div>
+    <div class="case ap r2"><div class="pic"><svg><use href="#i-lock"/></svg></div><h3 class="fr">Vos données chez vous</h3><h3 class="en">Your data stays with you</h3><p class="fr">Relevés et recharges restent dans votre téléphone. Le compte en ligne est facultatif.</p><p class="en">Readings and top-ups stay on your phone. The online account is optional.</p></div>
+    <div class="case ap r3"><div class="pic"><svg><use href="#i-wifi"/></svg></div><h3 class="fr">Même sans réseau</h3><h3 class="en">Even offline</h3><p class="fr">L'essentiel fonctionne hors connexion ; le programme se met à jour dès que le réseau revient.</p><p class="en">The essentials work offline; the schedule updates as soon as the network is back.</p></div>
+    <div class="case ap"><div class="pic"><svg><use href="#i-home"/></svg></div><h3 class="fr">Plusieurs compteurs</h3><h3 class="en">Several meters</h3><p class="fr">Maison, boutique, famille : chacun avec ses recharges.</p><p class="en">Home, shop, family: each with its own top-ups.</p></div>
+    <div class="case ap r2"><div class="pic"><svg><use href="#i-wave"/></svg></div><h3 class="fr">Alerte de tension</h3><h3 class="en">Voltage alert</h3><p class="fr">Tension trop basse ou trop haute : protégez vos appareils.</p><p class="en">Voltage too low or too high: protect your appliances.</p></div>
+    <div class="case ap r3"><div class="pic"><svg><use href="#i-lang"/></svg></div><h3 class="fr">Français, anglais, pidgin</h3><h3 class="en">French, English, Pidgin</h3><p class="fr">L'application, les rapports et le manuel suivent votre langue.</p><p class="en">The app, the reports and the manual follow your language.</p></div>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <div class="titre centre ap" style="text-align:center">
+    <div class="chap">FAQ</div>
+    <h2 class="fr">Questions fréquentes</h2><h2 class="en">Frequently asked questions</h2>
+  </div>
+  <div class="faq ap">
+    <details><summary><span class="fr">L'application est-elle gratuite ?</span><span class="en">Is the app free?</span></summary><p class="fr">Oui, entièrement, sans publicité.</p><p class="en">Yes, completely, with no advertising.</p></details>
+    <details><summary><span class="fr">Dois-je créer un compte ?</span><span class="en">Do I need an account?</span></summary><p class="fr">Non. Tout fonctionne sans compte. Un compte facultatif sert seulement à sauvegarder vos données en ligne et à recevoir des bilans par e-mail.</p><p class="en">No. Everything works without an account. An optional account only backs up your data online and sends summaries by e-mail.</p></details>
+    <details><summary><span class="fr">Est-ce lié à la Socadel, à Eneo ou à l'ARSEL ?</span><span class="en">Is it linked to Socadel, Eneo or ARSEL?</span></summary><p class="fr">Non. C'est une application indépendante, qui n'est pas reliée à votre compteur : elle calcule à partir de vos relevés et de vos recharges. Les chiffres sont des estimations.</p><p class="en">No. It is an independent app, not connected to your meter: it works from your readings and top-ups. The figures are estimates.</p></details>
+    <details><summary><span class="fr">Où sont mes données ?</span><span class="en">Where is my data?</span></summary><p class="fr">Dans votre téléphone. Avec un compte, une copie est gardée en ligne, lisible par vous seul. Vous pouvez la supprimer, et supprimer le compte, à tout moment.</p><p class="en">On your phone. With an account, a copy is kept online, readable only by you. You can delete it, and the account, at any time.</p></details>
+    <details><summary><span class="fr">Fonctionne-t-elle sur iPhone et sans réseau ?</span><span class="en">Does it work on iPhone and offline?</span></summary><p class="fr">Oui. Sur iPhone, ouvrez-la dans Safari puis « Sur l'écran d'accueil ». Sans réseau, vos relevés, recharges et calculs restent disponibles.</p><p class="en">Yes. On iPhone, open it in Safari then "Add to Home Screen". Offline, your readings, top-ups and calculations stay available.</p></details>
+    <details><summary><span class="fr">Où trouver le mode d'emploi ?</span><span class="en">Where is the user guide?</span></summary><p class="fr">Le manuel illustré est dans l'application (Menu → Manuel), en <a href="manuel/Manuel-utilisation-Alerte-Coupure-237.pdf">PDF</a> et en <a href="manuel/Manuel-utilisation-Alerte-Coupure-237.docx">Word</a>.</p><p class="en">The illustrated manual is in the app (Menu → Manual), as <a href="manuel/User-manual-Alerte-Coupure-237.pdf">PDF</a> and <a href="manuel/User-manual-Alerte-Coupure-237.docx">Word</a>.</p></details>
+  </div>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+  <div class="fin ap">
+    <h2 class="fr">Prenez de l'avance sur la prochaine coupure</h2><h2 class="en">Get ahead of the next power cut</h2>
+    <p class="fr">Gratuit, sans inscription obligatoire, sur tout téléphone.</p><p class="en">Free, no sign-up required, on any phone.</p>
+    <div class="btns" style="justify-content:center"><a class="btn p" href="index.html"><span class="fr">Ouvrir l'application</span><span class="en">Open the app</span></a><a class="btn s" href="#faq"><span class="fr">Lire la FAQ</span><span class="en">Read the FAQ</span></a></div>
+  </div>
+</div></section>
+</main>
 
 <footer><div class="wrap">
-  <p class="fr">Alerte Coupure 237 est une application indépendante. Elle n'est liée ni à Eneo, ni à la Socadel, ni à l'ARSEL.</p>
-  <p class="en">Alerte Coupure 237 is an independent app. It is not linked to Eneo, Socadel or ARSEL.</p>
-  <p class="fr">Les captures d'écran utilisent des données d'exemple.</p><p class="en">The screenshots use sample data.</p>
+  <div><p><b style="color:var(--txt)">Alerte Coupure 237</b></p>
+    <p class="fr">Application indépendante, liée ni à la Socadel (ex-Eneo), ni à l'ARSEL.</p><p class="en">Independent app, not linked to Socadel (formerly Eneo) or ARSEL.</p>
+    <p class="fr">Les maquettes de cette page utilisent des données de démonstration.</p><p class="en">The mock-ups on this page use demo data.</p></div>
+  <div><a href="index.html"><span class="fr">Ouvrir l'application</span><span class="en">Open the app</span></a> · <a href="https://github.com/PLACIDON/suivi-compteur/issues" rel="noopener"><span class="fr">Contact</span><span class="en">Contact</span></a></div>
 </div></footer>
 
 <script>
 (function(){
-  var lang = 'fr';
+  var lang = 'fr', calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   try { lang = localStorage.getItem('ac237-pres-lang') || ((navigator.language || '').slice(0,2) === 'en' ? 'en' : 'fr'); } catch(e) {}
+  function fmt(n, d){ return n.toLocaleString(lang === 'en' ? 'en-GB' : 'fr-FR', {minimumFractionDigits:d, maximumFractionDigits:d}); }
   function appliquer(l){
     lang = l;
     document.body.classList.toggle('en', l === 'en');
     document.documentElement.lang = l;
-    document.title = l === 'en' ? 'Alerte Coupure 237 — Know before it cuts' : 'Alerte Coupure 237 — Restez au courant';
-    document.querySelectorAll('img[data-img]').forEach(function(i){ i.src = 'presentation/' + l + i.getAttribute('data-img') + '.jpg'; });
+    document.title = l === 'en' ? 'Alerte Coupure 237 — Stay in control of your electricity' : 'Alerte Coupure 237 — Gardez le contrôle sur votre électricité';
+    document.querySelectorAll('[data-compte].fini').forEach(function(e){ e.textContent = fmt(+e.getAttribute('data-compte'), +(e.getAttribute('data-dec') || 0)); });
     try { localStorage.setItem('ac237-pres-lang', l); } catch(e) {}
   }
   document.getElementById('lg').onclick = function(){ appliquer(lang === 'en' ? 'fr' : 'en'); };
   appliquer(lang);
+
+  // Menu du téléphone
+  var bg = document.getElementById('burger'), mm = document.getElementById('menu-mob');
+  bg.onclick = function(){ var o = mm.classList.toggle('ouvert'); bg.setAttribute('aria-expanded', o); bg.textContent = o ? '✕' : '☰'; };
+  mm.addEventListener('click', function(e){ if (e.target.closest('a')) { mm.classList.remove('ouvert'); bg.setAttribute('aria-expanded', false); bg.textContent = '☰'; } });
+
+  // Compteurs qui montent doucement (données de démonstration)
+  function compter(e){
+    var fin = +e.getAttribute('data-compte'), d = +(e.getAttribute('data-dec') || 0), t0 = null, duree = 2200;
+    if (calme) { e.textContent = fmt(fin, d); e.classList.add('fini'); return; }
+    function pas(t){ if (!t0) t0 = t; var k = Math.min(1, (t - t0) / duree), v = fin * (1 - Math.pow(1 - k, 3)); e.textContent = fmt(v, d); if (k < 1) requestAnimationFrame(pas); else e.classList.add('fini'); }
+    requestAnimationFrame(pas);
+  }
+  function animer(z){
+    z.classList.add('vu');
+    z.querySelectorAll('[data-compte]').forEach(compter);
+    z.querySelectorAll('[data-largeur]').forEach(function(i){ i.style.width = i.getAttribute('data-largeur'); });
+  }
+  var cibles = document.querySelectorAll('.ap,[data-anim]');
+  if (!('IntersectionObserver' in window)) { cibles.forEach(animer); return; }
+  var io = new IntersectionObserver(function(es){ es.forEach(function(en){ if (en.isIntersecting) { animer(en.target); io.unobserve(en.target); } }); }, {threshold:.18, rootMargin:'0px 0px -6% 0px'});
+  cibles.forEach(function(c){ io.observe(c); });
 })();
 </script>
 </body>
