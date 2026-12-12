@@ -3417,6 +3417,7 @@ function donneesRendre(){
     ${sec(B('☁️ Ce qui est envoyé, et pourquoi', '☁️ What is sent, and why'), li([
       B(`<b>Avec un compte</b>${u ? ' (' + esc(u.email) + ')' : ''} : une copie de vos données (compteurs, recharges, relevés, réglages, nom, coordonnées de la lettre, liste d'adresses e-mail) est sauvegardée en ligne pour la retrouver sur vos autres appareils. Seul votre compte peut la lire : la base refuse tout autre accès.`, `<b>With an account</b>${u ? ' (' + esc(u.email) + ')' : ''}: a copy of your data (meters, top-ups, readings, settings, name, letter details, e-mail list) is backed up online so you find it on your other devices. Only your account can read it: the database refuses any other access.`),
       B('<b>Signalements « Coupé / Revenu »</b> : la ville, le quartier, l\'état et un numéro d\'appareil tiré au hasard. Ni nom, ni numéro de téléphone, ni position.', '<b>“Cut / Back” reports</b>: the city, the neighbourhood, the state and a random device number. No name, phone number or location.'),
+      B("<b>Nombre d'utilisateurs</b> : une fois par jour, le même numéro d'appareil tiré au hasard, la ville choisie, la langue et le mode d'ouverture (application installée ou navigateur), pour savoir combien de personnes utilisent l'application. Seul l'administrateur voit les totaux ; ces lignes sont effacées après 13 mois.", '<b>Number of users</b>: once a day, the same random device number, the chosen city, the language and how the app is opened (installed or browser), to know how many people use the app. Only the administrator sees the totals; these lines are erased after 13 months.'),
       B('<b>Alertes de coupure par e-mail</b> : votre adresse e-mail, vos quartiers et votre langue, pour vous écrire. Chaque e-mail contient un lien pour vous désabonner.', '<b>Outage e-mail alerts</b>: your e-mail address, your neighbourhoods and your language, to write to you. Each e-mail has a link to unsubscribe.'),
       B('<b>Notifications</b> : l\'adresse technique de notification du navigateur, les heures de rappel, et le texte de l\'alerte de crédit (crédit restant, nom du compteur), pour vous prévenir même application fermée.', '<b>Notifications</b>: the browser\'s technical notification address, reminder times, and the credit alert text (credit left, meter name), to warn you even when the app is closed.'),
       B('<b>Rapport envoyé par e-mail</b> : le PDF passe par le serveur et par Gmail pour être remis au destinataire. Le serveur ne garde pas le PDF, seulement la date de l\'envoi (pour limiter à 10 par jour).', '<b>Report sent by e-mail</b>: the PDF goes through the server and Gmail to reach the recipient. The server does not keep the PDF, only the date of sending (to limit to 10 a day).'),
@@ -5412,6 +5413,16 @@ function nuageInit(){
 $('r-dt').value = $('v-dt').value = maintenant();
 const VERSION = '56 — ' + B('12 déc. 2026', '12 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
+/* Compteur anonyme d'utilisateurs (supabase-visites.sql) : une fois par jour et par appareil, le numéro d'appareil
+   tiré au hasard, la ville choisie, la langue et le mode d'ouverture. Seul l'administrateur voit les totaux. */
+setTimeout(() => {
+  const j = new Date().toLocaleDateString('en-CA', {timeZone:'Africa/Douala'});
+  let vu = ''; try { vu = localStorage.getItem('ac237-vu') || ''; } catch(e) {}
+  if (!sigActif() || vu === j || navigator.webdriver || !navigator.onLine) return;
+  const mode = matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'installee' : 'navigateur';
+  rpc('visite_compter', {p_appareil:DB.appareil, p_zone:S.zone || '', p_langue:LANG, p_mode:mode, p_version:VERSION.split(' ')[0]})
+    .then(() => { try { localStorage.setItem('ac237-vu', j); } catch(e) {} }).catch(() => {});
+}, 4000);
 /* ---------- Premiers pas : guide de la première ouverture (compteur, premier relevé, quartier, compte facultatif) ----------
    Montré une seule fois, à un nouvel utilisateur qui n'a encore rien saisi. Rien n'est obligatoire : chaque étape se passe. */
 /* Lien direct vers une page (fiche Play Store : politique de confidentialité, suppression du compte) : index.html?page=donnees */

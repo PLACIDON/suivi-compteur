@@ -3,12 +3,20 @@
 **Lien à partager partout** : https://placidon.github.io/suivi-compteur/presentation.html
 (Facebook et WhatsApp affichent automatiquement l'image « Sachez avant la coupure » sous le lien.)
 
+**Adresse de la page Facebook** : https://www.facebook.com/alertecoupure237
+
 Images de ce dossier :
 
 | Fichier | Usage |
 |---|---|
 | `photo-profil.png` | Photo de profil de la page |
-| `couverture-page.jpg` | Photo de couverture de la page (1640 × 624) |
+| `couverture-fetes.jpg` | Couverture des fêtes, guirlande d'ampoules (en ligne depuis le 13 déc. 2026 ; remettre `couverture-pro.jpg` début janvier) |
+| `voeux-noel.jpg` / `voeux-nouvel-an.jpg` | Vœux programmés le 24 déc. à 19 h et le 31 déc. à 18 h (1080 × 1350) |
+| `couverture-pro.jpg` | Couverture style affiche (1640 × 624), à remettre après les fêtes |
+| `couverture-page.jpg` | Ancienne photo de couverture (1640 × 624) |
+| `affiche-1-coupure.jpg` | Affiche « Sachez avant la coupure. » (1080 × 1350) |
+| `affiche-2-credit.jpg` | Affiche « Votre crédit va finir ? » (1080 × 1350) |
+| `affiche-3-coupe-chez-vous.jpg` | Affiche « Coupé chez vous ? » (1080 × 1350) |
 | `publication-carree.jpg` | Image à joindre aux publications (1080 × 1080) |
 | `apercu-lien.jpg` | La même image que l'aperçu du lien (1200 × 630), si vous voulez la joindre à la main |
 
@@ -125,6 +133,7 @@ Touchez « Coupé chez moi » dans l'application : en un geste, vous voyez combi
 
 ```
 Bonjour à tous 👋 J'ai fait une petite application gratuite pour notre quartier : elle montre les coupures annoncées chez nous et le crédit restant du compteur prépayé. Pas de compte, pas de pub. Si ça peut vous aider : https://placidon.github.io/suivi-compteur/presentation.html
+Suivez aussi la page Facebook : https://www.facebook.com/alertecoupure237
 ```
 
 ---

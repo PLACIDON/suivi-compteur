@@ -123,10 +123,11 @@ site web : `https://placidon.github.io/suivi-compteur/presentation.html`.
 |---|---|---|---|---|
 | Informations personnelles › **Adresse e-mail** | Oui | Non | Fonctionnement de l'application ; gestion du compte ; communications du développeur (alertes demandées) | Compte, alertes de coupure par e-mail, rapports envoyés |
 | Informations personnelles › **Nom** | Oui | Non | Fonctionnement de l'application | Nom et coordonnées de la lettre, dans la sauvegarde du compte |
-| Position › **Position approximative** | Oui | Non | Fonctionnement de l'application | Ville et quartier choisis, envoyés avec les signalements « Coupé / Revenu » et les alertes. (La position GPS de « Me localiser » reste dans le téléphone : elle n'est pas collectée.) |
+| Position › **Position approximative** | Oui | Non | Fonctionnement de l'application ; analyses | Ville et quartier choisis, envoyés avec les signalements « Coupé / Revenu » et les alertes ; la ville seule avec le comptage quotidien. (La position GPS de « Me localiser » reste dans le téléphone : elle n'est pas collectée.) |
 | Photos et vidéos › **Photos** | Oui | **Oui** | Fonctionnement de l'application | Seulement « Reconnaître l'appareil » et « Lire avec l'IA », après accord à chaque photo ; non gardées |
 | Activité dans les applis › **Autre contenu généré par l'utilisateur** | Oui | Non | Fonctionnement de l'application ; gestion du compte | Sauvegarde en ligne (compteurs, recharges, relevés, réglages) ; questions à l'assistant IA (éphémères) |
-| Identifiants de l'appareil ou autres › **ID de l'appareil ou autres ID** | Oui | Non | Fonctionnement de l'application ; prévention des abus | Numéro tiré au hasard (signalements, limite de 10 questions IA par jour) et adresse technique des notifications |
+| Identifiants de l'appareil ou autres › **ID de l'appareil ou autres ID** | Oui | Non | Fonctionnement de l'application ; prévention des abus ; **analyses** | Numéro tiré au hasard (signalements, limite de 10 questions IA par jour, comptage anonyme des utilisateurs une fois par jour) et adresse technique des notifications |
+| Activité dans les applis › **Interactions avec l'application** | Oui | Non | **Analyses** | Une ouverture par jour : jour, ville choisie, langue, application installée ou navigateur (totaux vus par l'administrateur seul, effacés après 13 mois) |
 
 Données **non** collectées : contacts, messages, données financières, santé, audio, fichiers, historique de navigation,
 identifiant publicitaire.
