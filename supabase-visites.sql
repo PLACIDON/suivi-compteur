@@ -55,3 +55,39 @@ create or replace view public.stats_villes with (security_invoker = on) as
   group by 1 order by 2 desc;
 
 revoke all on public.stats_jours, public.stats_villes from anon, authenticated;
+
+-- ===== Tableau de statistiques de l'administrateur (STATISTIQUES.html) =====
+-- Seuls les comptes listés dans admins peuvent appeler stats_admin() (connexion avec e-mail et mot de passe).
+create table if not exists public.admins (user_id uuid primary key references auth.users(id) on delete cascade);
+alter table public.admins enable row level security;
+revoke all on public.admins from anon, authenticated;
+-- insert into public.admins values ('<identifiant du compte administrateur>');
+
+create or replace function public.stats_admin() returns json
+language plpgsql security definer set search_path = public as $$
+declare j date := (now() at time zone 'Africa/Douala')::date;
+begin
+  if auth.uid() is null or not exists (select 1 from admins where user_id = auth.uid()) then
+    raise exception 'reserve a l''administrateur' using errcode = '42501';
+  end if;
+  return json_build_object(
+    'jour', j,
+    'aujourdhui', (select count(*) from visites where jour = j),
+    'hier', (select count(*) from visites where jour = j - 1),
+    'sept_jours', (select count(distinct appareil) from visites where jour > j - 7),
+    'trente_jours', (select count(distinct appareil) from visites where jour > j - 30),
+    'depuis_debut', (select count(distinct appareil) from visites),
+    'installee_30j', (select count(distinct appareil) from visites where jour > j - 30 and mode = 'installee'),
+    'par_jour', (select coalesce(json_agg(s order by s.jour desc), '[]') from (select * from stats_jours where jour > j - 30) s),
+    'par_ville', (select coalesce(json_agg(v), '[]') from stats_villes v),
+    'par_langue', (select coalesce(json_agg(x), '[]') from (select langue, count(distinct appareil) n from visites where jour > j - 30 group by 1 order by 2 desc) x),
+    'signalements', (select count(*) from signalements),
+    'signalements_appareils', (select count(distinct appareil) from signalements),
+    'ia_appareils', (select count(distinct appareil) from ia_usage),
+    'comptes', (select count(*) from auth.users),
+    'abonnes_email', (select count(*) from abonnes),
+    'notifications', (select count(*) from push_abonnes)
+  );
+end $$;
+revoke all on function public.stats_admin() from public, anon;
+grant execute on function public.stats_admin() to authenticated;
