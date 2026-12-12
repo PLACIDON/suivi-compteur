@@ -5418,7 +5418,7 @@ $('version').textContent = $('version2').textContent = B("Version de l'applicati
 setTimeout(() => {
   const j = new Date().toLocaleDateString('en-CA', {timeZone:'Africa/Douala'});
   let vu = ''; try { vu = localStorage.getItem('ac237-vu') || ''; } catch(e) {}
-  if (!sigActif() || vu === j || navigator.webdriver || !navigator.onLine) return;
+  if (!sigActif() || vu === j || navigator.webdriver || !navigator.onLine || !/^https:$/.test(location.protocol) || /^(localhost|127\.|\[::1\])/.test(location.hostname)) return;   // pas les essais en local
   const mode = matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'installee' : 'navigateur';
   rpc('visite_compter', {p_appareil:DB.appareil, p_zone:S.zone || '', p_langue:LANG, p_mode:mode, p_version:VERSION.split(' ')[0]})
     .then(() => { try { localStorage.setItem('ac237-vu', j); } catch(e) {} }).catch(() => {});
