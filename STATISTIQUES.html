@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Statistiques — Alerte Coupure 237</title>
+<style>
+  :root{--vert:#0E5A3F;--fond:#F4F7F5;--bord:#DCE5E0;--mut:#5B6B63}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--fond);color:#13201A}
+  header{background:var(--vert);color:#fff;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  header h1{margin:0;font-size:22px}header small{opacity:.8}
+  main{max-width:1100px;margin:0 auto;padding:24px}
+  .cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:24px}
+  .carte{background:#fff;border:1px solid var(--bord);border-radius:14px;padding:16px}
+  .carte b{display:block;font-size:30px;color:var(--vert)}.carte span{color:var(--mut);font-size:14px}
+  section{background:#fff;border:1px solid var(--bord);border-radius:14px;padding:18px 20px;margin-bottom:20px}
+  h2{margin:0 0 12px;font-size:18px}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bord)}th{color:var(--mut);font-weight:600}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .deux{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:800px){.deux{grid-template-columns:1fr}}
+  button{background:var(--vert);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:15px;cursor:pointer}
+  button.sec{background:#fff;color:var(--vert);border:1px solid #fff}
+  input{width:100%;padding:10px 12px;border:1px solid var(--bord);border-radius:10px;font-size:15px;margin:4px 0 12px}
+  #connexion{max-width:420px;margin:40px auto}
+  .err{color:#B91C1C}.mut{color:var(--mut);font-size:14px}
+  a{color:var(--vert)}
+  ul.liens{margin:0;padding-left:20px;line-height:1.9}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>📊 Statistiques — Alerte Coupure 237</h1><small id="maj">Réservé à l'administrateur</small></div>
+  <div id="actions" hidden><button class="sec" id="rafraichir">↻ Actualiser</button> <button class="sec" id="deco">Se déconnecter</button></div>
+</header>
+<main>
+  <section id="connexion">
+    <h2>Connexion administrateur</h2>
+    <p class="mut">Le même e-mail et le même mot de passe que votre compte dans l'application. La connexion est gardée sur cet ordinateur.</p>
+    <label>E-mail<input id="mail" type="email" autocomplete="username"></label>
+    <label>Mot de passe<input id="mdp" type="password" autocomplete="current-password"></label>
+    <button id="go">Se connecter</button>
+    <p id="err" class="err"></p>
+  </section>
+
+  <div id="tableau" hidden>
+    <div class="cartes" id="cartes"></div>
+    <div class="deux">
+      <section><h2>Utilisateurs par jour (30 derniers jours)</h2><table id="jours"></table></section>
+      <div>
+        <section><h2>Par ville (30 jours)</h2><table id="villes"></table></section>
+        <section><h2>Par langue (30 jours)</h2><table id="langues"></table></section>
+      </div>
+    </div>
+    <section><h2>Autres chiffres de l'application</h2><table id="autres"></table></section>
+    <section><h2>Site en ligne</h2><table id="site"></table></section>
+    <section>
+      <h2>Facebook (s'ouvre dans votre navigateur, connecté à votre compte)</h2>
+      <ul class="liens">
+        <li><a target="_blank" href="https://business.facebook.com/latest/ad_center/ads_summary?asset_id=1539573819235095">Publicités : vues, personnes touchées, interactions, visites du site, dépense</a></li>
+        <li><a target="_blank" href="https://www.facebook.com/professional_dashboard/content/content_library/">Bibliothèque de contenu : vues et interactions de chaque publication</a></li>
+        <li><a target="_blank" href="https://business.facebook.com/latest/insights/overview?asset_id=1539573819235095">Statistiques de la page : abonnés, couverture</a></li>
+        <li><a target="_blank" href="https://www.facebook.com/alertecoupure237">La page Alerte Coupure 237</a></li>
+      </ul>
+      <p class="mut">Facebook ne laisse pas lire ces chiffres sans une clé d'accès spéciale : ils restent donc sur Facebook.</p>
+    </section>
+  </div>
+</main>
+<script>
+const SB = 'https://byezbuxezwhfjyomnial.supabase.co', CLE = 'sb_publishable_AjZbFPpT5VAl0AlPY04O9Q_TUrx-Fgm';
+const SITE = 'https://placidon.github.io/suivi-compteur/';
+const $ = id => document.getElementById(id);
+const nf = n => Number(n).toLocaleString('fr-FR');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S = null; try { S = JSON.parse(localStorage.getItem('stats-session') || 'null'); } catch(e) {}
+
+async function api(chemin, corps, jeton){
+  const h = {'Content-Type':'application/json', apikey:CLE};
+  if (jeton) h.Authorization = 'Bearer ' + jeton;
+  const r = await fetch(SB + chemin, {method:'POST', headers:h, body:JSON.stringify(corps || {})});
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e) {}
+  if (!r.ok) throw {status:r.status, msg:(j && (j.msg || j.message || j.error_description)) || r.statusText};
+  return j;
+}
+function garder(s){ S = {a:s.access_token, r:s.refresh_token, x:Math.floor(Date.now()/1000) + (s.expires_in || 3600)}; localStorage.setItem('stats-session', JSON.stringify(S)); }
+async function jeton(){
+  if (!S) throw {status:401};
+  if (S.x - 60 < Date.now()/1000) garder(await api('/auth/v1/token?grant_type=refresh_token', {refresh_token:S.r}));
+  return S.a;
+}
+function lignes(id, entetes, rangs){
+  $(id).innerHTML = '<tr>' + entetes.map((e, i) => `<th class="${i ? 'n' : ''}">${e}</th>`).join('') + '</tr>' +
+    (rangs.length ? rangs.map(r => '<tr>' + r.map((c, i) => `<td class="${i ? 'n' : ''}">${c}</td>`).join('') + '</tr>').join('')
+                  : `<tr><td colspan="${entetes.length}" class="mut">Pas encore de données</td></tr>`);
+}
+const ville = v => esc(String(v || '—').replace(/^[vr]:/, '').replace(/_/g, ' ').toLowerCase().replace(/(^|[\s-])\p{L}/gu, m => m.toUpperCase())) || '—';
+const LANG = {fr:'Français', en:'English', pid:'Pidgin'};
+
+async function charger(){
+  $('maj').textContent = 'Chargement…';
+  let d;
+  try { d = await api('/rest/v1/rpc/stats_admin', {}, await jeton()); }
+  catch(e) {
+    if (e.status === 401 || e.status === 400 || e.status === 403) { localStorage.removeItem('stats-session'); S = null; montrer(false);
+      $('err').textContent = e.status === 403 ? "Ce compte n'est pas administrateur." : ''; return; }
+    $('maj').textContent = 'Erreur : ' + (e.msg || 'pas de réseau'); return;
+  }
+  montrer(true);
+  $('maj').textContent = 'Mis à jour le ' + new Date().toLocaleString('fr-FR', {dateStyle:'full', timeStyle:'short'});
+  const c = [[d.aujourdhui, "Utilisateurs aujourd'hui"], [d.hier, 'Hier'], [d.sept_jours, '7 derniers jours'], [d.trente_jours, '30 derniers jours'],
+             [d.installee_30j, 'Application installée (30 j)'], [d.depuis_debut, 'Depuis le début du comptage']];
+  $('cartes').innerHTML = c.map(([n, t]) => `<div class="carte"><b>${nf(n)}</b><span>${t}</span></div>`).join('');
+  lignes('jours', ['Jour', 'Utilisateurs', 'Nouveaux', 'Appli installée'],
+    d.par_jour.map(r => [new Date(r.jour + 'T12:00').toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'}), nf(r.utilisateurs), nf(r.nouveaux), nf(r.app_installee)]));
+  lignes('villes', ['Ville', 'Utilisateurs'], d.par_ville.map(r => [ville(r.ville), nf(r.utilisateurs_30_jours)]));
+  lignes('langues', ['Langue', 'Utilisateurs'], d.par_langue.map(r => [esc(LANG[r.langue] || r.langue || '—'), nf(r.n)]));
+  lignes('autres', ['', 'Nombre'], [
+    ['Signalements « Coupé / Revenu »', nf(d.signalements)], ['Téléphones ayant fait un signalement', nf(d.signalements_appareils)],
+    ["Téléphones ayant utilisé l'IA", nf(d.ia_appareils)], ['Comptes créés', nf(d.comptes)],
+    ['Abonnés aux alertes par e-mail', nf(d.abonnes_email)], ['Téléphones avec notifications', nf(d.notifications)]]);
+  site();
+}
+const DEPOT = 'https://raw.githubusercontent.com/PLACIDON/suivi-compteur/main/';
+async function lire(f){
+  for (const base of [SITE, DEPOT]) {          // le site, sinon les fichiers publiés sur GitHub (identiques)
+    try { const r = await fetch(base + f + '?x=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(6000)}); if (r.ok) return await r.text(); } catch(e) {}
+  }
+  throw new Error('injoignable');
+}
+async function site(){
+  const rangs = [];
+  try {
+    const t = await lire('index.html'), s = await lire('sw.js');
+    const v = (t.match(/const VERSION = '([^']*)'/) || [])[1] || '?';
+    const dt = (t.match(/const VERSION = [^;]*B\('([^']*)'/) || [])[1] || '';
+    rangs.push(['Version en ligne', esc(v + dt)], ['Cache des téléphones', esc((s.match(/CACHE = '([^']*)'/) || [])[1] || '?')]);
+  } catch(e) { rangs.push(['Version en ligne', 'Impossible de joindre le site depuis cet ordinateur']); }
+  try {
+    const c = await (await fetch('https://api.github.com/repos/PLACIDON/suivi-compteur/commits/main')).json();
+    rangs.push(['Dernière publication', esc(new Date(c.commit.committer.date).toLocaleString('fr-FR', {dateStyle:'long', timeStyle:'short'})) +
+      '<br><span class="mut">' + esc(c.commit.message.split('\n')[0].slice(0, 110)) + '…</span>']);
+  } catch(e) {}
+  rangs.push(['Adresse', `<a target="_blank" href="${SITE}">${SITE}</a>`]);
+  lignes('site', ['', ''], rangs);
+}
+function montrer(ok){ $('connexion').hidden = ok; $('tableau').hidden = !ok; $('actions').hidden = !ok; if (!ok) $('maj').textContent = "Réservé à l'administrateur"; }
+
+$('go').onclick = async () => {
+  $('err').textContent = '';
+  try { garder(await api('/auth/v1/token?grant_type=password', {email:$('mail').value.trim(), password:$('mdp').value})); $('mdp').value = ''; charger(); }
+  catch(e) { $('err').textContent = e.status === 400 ? 'E-mail ou mot de passe incorrect.' : 'Connexion impossible : ' + (e.msg || 'pas de réseau'); }
+};
+$('mdp').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
+$('rafraichir').onclick = charger;
+$('deco').onclick = () => { localStorage.removeItem('stats-session'); S = null; montrer(false); };
+if (S) charger(); else montrer(false);
+</script>
+</body>
+</html>
