@@ -3408,7 +3408,7 @@ function donneesRendre(){
       B('<b>Notifications</b> : l\'adresse technique de notification du navigateur, les heures de rappel, et le texte de l\'alerte de crédit (crédit restant, nom du compteur), pour vous prévenir même application fermée.', '<b>Notifications</b>: the browser\'s technical notification address, reminder times, and the credit alert text (credit left, meter name), to warn you even when the app is closed.'),
       B('<b>Rapport envoyé par e-mail</b> : le PDF passe par le serveur et par Gmail pour être remis au destinataire. Le serveur ne garde pas le PDF, seulement la date de l\'envoi (pour limiter à 10 par jour).', '<b>Report sent by e-mail</b>: the PDF goes through the server and Gmail to reach the recipient. The server does not keep the PDF, only the date of sending (to limit to 10 a day).'),
       B('<b>Bilans automatiques</b> : calculés sur le serveur à partir de votre sauvegarde, envoyés seulement si vous les avez cochés.', '<b>Automatic summaries</b>: computed on the server from your backup, sent only if you ticked them.'),
-      B("<b>Assistant IA</b> : votre question et un résumé chiffré de votre compteur (sans nom, numéro de compteur ni position) passent par le serveur de l'application vers le service d'IA (Anthropic), qui ne les garde pas pour l'application. <b>Photo d'appareil</b> (« Reconnaître l'appareil sur une photo ») : envoyée de la même façon, seulement après votre accord à chaque photo, et pas gardée. Les photos du boîtier, elles, sont lues dans le téléphone.", "<b>AI assistant</b>: your question and a numeric summary of your meter (no name, meter number or location) go through the app's server to the AI service (Anthropic), which does not keep them for the app. <b>Appliance photo</b> (“Recognise the appliance from a photo”): sent the same way, only after you agree for each photo, and not kept. Photos of the meter unit are read on the phone."),
+      B("<b>Assistant IA</b> : votre question et un résumé chiffré de votre compteur (sans nom, numéro de compteur ni position) passent par le serveur de l'application vers le service d'IA (Anthropic), qui ne les garde pas pour l'application. <b>Photo d'appareil</b> (« Reconnaître l'appareil sur une photo ») : envoyée de la même façon, seulement après votre accord à chaque photo, et pas gardée. Les photos du boîtier sont lues dans le téléphone ; si la lecture échoue, « Lire avec l'IA » envoie l'image de l'écran du boîtier de la même façon, seulement après votre accord, et elle n'est pas gardée.", "<b>AI assistant</b>: your question and a numeric summary of your meter (no name, meter number or location) go through the app's server to the AI service (Anthropic), which does not keep them for the app. <b>Appliance photo</b> (“Recognise the appliance from a photo”): sent the same way, only after you agree for each photo, and not kept. Photos of the meter unit are read on the phone; if reading fails, “Read with AI” sends the picture of the unit's screen the same way, only after you agree, and it is not kept."),
     ]))}
     ${sec(B('👀 Qui peut les voir', '👀 Who can see them'), li([
       B('Vous, depuis vos appareils connectés à votre compte.', 'You, from your devices signed in to your account.'),
@@ -5401,7 +5401,9 @@ const VERSION = '56 — ' + B('12 déc. 2026', '12 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 /* ---------- Premiers pas : guide de la première ouverture (compteur, premier relevé, quartier, compte facultatif) ----------
    Montré une seule fois, à un nouvel utilisateur qui n'a encore rien saisi. Rien n'est obligatoire : chaque étape se passe. */
-const PP_LIEN = /access_token=|error_description=/.test(location.hash);   // arrivée par un lien d'e-mail : pas de guide
+/* Lien direct vers une page (fiche Play Store : politique de confidentialité, suppression du compte) : index.html?page=donnees */
+const PAGE_LIEN = (() => { const p = new URLSearchParams(location.search).get('page'); return /^(donnees|conditions|compte|droits|methode)$/.test(p || '') ? p : ''; })();
+const PP_LIEN = /access_token=|error_description=/.test(location.hash) || !!PAGE_LIEN;   // arrivée par un lien d'e-mail ou un lien direct : pas de guide
 const PP = {i:0};
 function ppVide(){ return DB.compteurs.every(c => !c.releves.length && !c.recharges.length && !c.quartier && !(c.lectures || []).length); }
 function ppFini(){ DB.premiersPas = 1; sauver(); const d = $('pp-dlg'); if (d && d.open) d.close(); }
@@ -5466,7 +5468,8 @@ function ppInit(){
     if (a === 'geo') { ppFini(); aller('home'); meLocaliser(); return; }
     if (a === 'compte') { ppFini(); NU.mode = 'inscription'; nuRendre(); aller('compte'); }
   });
-  if (!DB.premiersPas) { if (ppVide() && !PP_LIEN) setTimeout(() => ppOuvrir(0), 400); else { DB.premiersPas = 1; sauver(); } }
+  if (!DB.premiersPas) { if (ppVide() && !PP_LIEN) setTimeout(() => ppOuvrir(0), 400); else if (!PAGE_LIEN) { DB.premiersPas = 1; sauver(); } }
+  if (PAGE_LIEN) aller(PAGE_LIEN);
 }
 ckInit(); rpInit(); jtInit(); coffreInit(); pvInit(); manuelInit(); svInit(); paInit(); tout();
 $('sb-version').textContent = B('Version ', 'Version ') + VERSION;

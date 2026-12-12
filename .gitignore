@@ -13,3 +13,10 @@ MOT DE PASSE*
 
 # captures de démonstration de la page de présentation
 !presentation/*.jpg
+
+# Clés et paquets Android : jamais dans le dépôt
+*.keystore
+*.jks
+*.aab
+*.apk
+signing-key-info.txt

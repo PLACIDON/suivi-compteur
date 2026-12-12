@@ -1,15 +1,44 @@
 {
+  "id": "/suivi-compteur/",
   "name": "Alerte Coupure 237",
   "short_name": "Coupure 237",
-  "description": "Coupures d'électricité par quartier et suivi du compteur prépayé au Cameroun",
-  "start_url": "index.html",
+  "description": "Coupures d'électricité par quartier et suivi du compteur prépayé au Cameroun. Application indépendante (pas un service de la Socadel ni de l'ARSEL).",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6f5",
-  "theme_color": "#0b6e4f",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "lang": "fr",
+  "dir": "ltr",
+  "categories": [
+    "utilities",
+    "lifestyle"
+  ],
   "icons": [
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
