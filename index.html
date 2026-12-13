@@ -3544,7 +3544,7 @@ function avisRendre(){
     <textarea id="av-msg" rows="6" maxlength="1000" placeholder="${B("Décrivez en quelques phrases. Pour un problème : ce que vous faisiez, ce qui s'est passé, et votre téléphone.", 'Describe in a few sentences. For a problem: what you were doing, what happened, and your phone.')}"></textarea>
     <div class="mut" id="av-n" style="text-align:right;font-size:12px">0 / 1000</div>
     <label>${B("Votre note pour l'application (facultatif)", 'Your rating for the app (optional)')}</label>
-    <div id="av-note" role="radiogroup" style="font-size:30px;letter-spacing:4px;user-select:none">${[1,2,3,4,5].map(i => `<span role="radio" tabindex="0" aria-checked="${AV.note === i}" aria-label="${i} / 5" data-n="${i}" style="cursor:pointer;color:${i <= AV.note ? '#f59e0b' : '#cbd5e1'}">★</span>`).join('')}</div>
+    <div id="av-note" role="radiogroup" style="font-size:30px;letter-spacing:4px;user-select:none">${[1,2,3,4,5].map(i => `<span role="radio" tabindex="0" aria-checked="${AV.note === i}" aria-label="${i} / 5" data-n="${i}" style="cursor:pointer;color:#FFC107;-webkit-text-stroke:1px #D9A400">${i <= AV.note ? '★' : '☆'}</span>`).join('')}</div>
     <label for="av-contact" style="margin-top:8px">${B('Pour vous répondre (facultatif)', 'So we can reply (optional)')}</label>
     <input id="av-contact" maxlength="120" autocomplete="off" placeholder="${B('Numéro WhatsApp ou e-mail', 'WhatsApp number or e-mail')}">
     <p class="mut" style="font-size:12.5px">${B("Laissez vide si vous ne voulez pas de réponse. N'écrivez jamais de code de recharge, de mot de passe ni de numéro de compteur.", 'Leave empty if you do not want a reply. Never write a top-up code, a password or a meter number.')}</p>
