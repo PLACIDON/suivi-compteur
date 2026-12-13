@@ -516,7 +516,7 @@ body.sb-mini #sb-compte .ct-point{display:none}
 .lang-seg button+button{border-left:1px solid var(--line2)}
 .lang-seg button[aria-pressed="true"]{background:var(--acc);color:var(--accfg)}
 #lang-pop{position:fixed;z-index:60;top:calc(var(--hdh) + env(safe-area-inset-top) + 4px);right:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-.rebours{white-space:nowrap}
+.rebours{white-space:nowrap}.rebours.grand{display:block;margin-top:6px;font-size:1.35em;font-variant-numeric:tabular-nums;white-space:normal}
 .pv-conseils{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .pv-conseils summary{cursor:pointer;font-weight:600}.pv-conseils ul{margin:6px 0 0 18px;padding:0}.pv-conseils li{margin:3px 0}
 /* ================= v54 : identité blanc et vert ================= */
@@ -1340,13 +1340,18 @@ function reboursTxt(cible){
     : h ? B(`dans ${h} h ${d2(mi)} min ${d2(se)} s`, `in ${h} h ${d2(mi)} min ${d2(se)} s`)
     : B(`dans ${mi} min ${d2(se)} s`, `in ${mi} min ${d2(se)} s`);
 }
-const rebours = g => { const c = g.date + 'T' + (g.deb || '00:00'); const t = reboursTxt(c); return t ? ` <b class="rebours" data-rebours="${c}">⏳ ${t}</b>` : ''; };
-setInterval(() => { if (document.hidden) return; document.querySelectorAll('[data-rebours]').forEach(x => { const t = reboursTxt(x.dataset.rebours); x.textContent = t ? '⏳ ' + t : ''; }); }, 1000);
+const reboursHtml = (c, pre, grand) => { const t = reboursTxt(c); return t ? ` <b class="rebours${grand ? ' grand' : ''}" data-rebours="${c}" data-pre="${pre}">${pre}${t}</b>` : ''; };
+/* jusqu'au début de la plage ; « grand » : gros chiffres (carte d'accueil) */
+const rebours = (g, grand) => reboursHtml(g.date + 'T' + (g.deb || '00:00'), '⏳ ' + (grand ? B('Début ', 'Starts ') : ''), grand);
+/* jusqu'à la fin d'une plage en cours (une plage « 18:00 – 00:00 » finit à minuit, le lendemain) */
+const reboursFin = (g, grand) => { const d = new Date(g.date + 'T' + (g.fin || '00:00')); if (g.fin <= g.deb) d.setDate(d.getDate() + 1);
+  const p = n => String(n).padStart(2, '0'); return reboursHtml(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${g.fin}`, '⏳ ' + B('Fin prévue ', 'Expected end '), grand); };
+setInterval(() => { if (document.hidden) return; document.querySelectorAll('[data-rebours]').forEach(x => { const t = reboursTxt(x.dataset.rebours); x.textContent = t ? (x.dataset.pre || '⏳ ') + t : ''; }); }, 1000);
 /* Situation à l'instant présent : plage en cours, sinon prochaine plage. */
 function situation(G){
   const n = maintenant(), auj = n.slice(0,10), h = n.slice(11,16);
   const c = G.find(g => g.date === auj && g.deb <= h && (g.fin > h || g.fin <= g.deb));
-  if (c) return `<div class="tip w">${B(`<b>Coupure possible en ce moment</b> : plage de ${esc(c.deb)} à ${esc(c.fin)}`, `<b>Outage possible right now</b>: window from ${esc(c.deb)} to ${esc(c.fin)}`)}${c.obs ? ' — ' + esc(c.obs) : ''}.</div>`;
+  if (c) return `<div class="tip w">${B(`<b>Coupure possible en ce moment</b> : plage de ${esc(c.deb)} à ${esc(c.fin)}`, `<b>Outage possible right now</b>: window from ${esc(c.deb)} to ${esc(c.fin)}`)}${c.obs ? ' — ' + esc(c.obs) : ''}.${reboursFin(c)}</div>`;
   const p = G.find(g => g.date > auj || g.deb > h);
   if (p) return `<div class="tip">${B(`Pas de coupure programmée en ce moment. <b>Prochaine plage : ${p.date === auj ? "aujourd'hui" : jourFr(p.date)} de ${esc(p.deb)} à ${esc(p.fin)}</b>.`, `No outage scheduled right now. <b>Next window: ${p.date === auj ? 'today' : jourFr(p.date)} from ${esc(p.deb)} to ${esc(p.fin)}</b>.`)}${rebours(p)}</div>`;
   return '<div class="tip">Aucune coupure programmée à venir.</div>';
@@ -1594,9 +1599,9 @@ function rendreHome(){
   if (o) { cl = 'h-coupe'; ico = '⚫'; titre = B('Coupure en cours', 'Outage right now'); sous = B(`Depuis ${o.deb.slice(11,16)} (${dureeTxt(panneMs(o))}).`, `Since ${o.deb.slice(11,16)} (${dureeTxt(panneMs(o))}).`) + (enCours ? B(` Le programme officiel annonçait une coupure ${plage(enCours)}.`, ` The official schedule announced an outage ${plage(enCours)}.`) : ''); }
   else if (!q) { cl = 'h-neutre'; ico = '📍'; titre = B('Choisissez votre quartier', 'Choose your neighbourhood'); sous = B("L'application vous dira ensuite, à chaque ouverture, si une coupure est annoncée chez vous. Touchez « Me localiser », ou touchez ici pour le chercher à la main.", 'The app will then tell you, each time you open it, whether an outage is announced for you. Tap “Locate me”, or tap here to search by hand.'); }
   else if (!pret) { cl = 'h-neutre'; ico = '⏳'; titre = chargeOff ? B('Lecture du programme…', 'Reading the schedule…') : B('Programme non chargé', 'Schedule not loaded'); sous = errOff ? B('Impossible de joindre le site officiel. Vérifiez votre connexion, puis touchez ici.', 'Cannot reach the official site. Check your connection, then tap here.') : B('Le programme officiel des coupures se charge.', 'The official outage schedule is loading.'); }
-  else if (enCours) { cl = 'h-prevu'; ico = '⚠️'; titre = B('Coupure annoncée en ce moment', 'Outage announced right now'); sous = B(`Plage ${plage(enCours)}, annoncée au programme officiel.`, `Window ${plage(enCours)}, announced in the official schedule.`); }
-  else if (suivante && suivante.date <= demain) { cl = 'h-prevu'; ico = '⚠️'; titre = suivante.date === auj ? B("Coupure prévue aujourd'hui", 'Outage planned today') : B('Coupure prévue demain', 'Outage planned tomorrow'); sous = B(`${plage(suivante)[0].toUpperCase() + plage(suivante).slice(1)}, annoncée au programme officiel.`, `${plage(suivante)[0].toUpperCase() + plage(suivante).slice(1)}, announced in the official schedule.`) + rebours(suivante); }
-  else { cl = 'h-ok'; ico = '💡'; titre = B('Courant normal', 'Power is normal'); sous = suivante ? B(`Prochaine coupure annoncée : ${jourFr(suivante.date)} ${plage(suivante)}.`, `Next announced outage: ${jourFr(suivante.date)} ${plage(suivante)}.`) + rebours(suivante) : B("Aucune coupure annoncée aujourd'hui ni les jours suivants.", 'No outage announced today or in the coming days.'); }
+  else if (enCours) { cl = 'h-prevu'; ico = '⚠️'; titre = B('Coupure annoncée en ce moment', 'Outage announced right now'); sous = B(`Plage ${plage(enCours)}, annoncée au programme officiel.`, `Window ${plage(enCours)}, announced in the official schedule.`) + reboursFin(enCours, true); }
+  else if (suivante && suivante.date <= demain) { cl = 'h-prevu'; ico = '⚠️'; titre = suivante.date === auj ? B("Coupure prévue aujourd'hui", 'Outage planned today') : B('Coupure prévue demain', 'Outage planned tomorrow'); sous = B(`${plage(suivante)[0].toUpperCase() + plage(suivante).slice(1)}, annoncée au programme officiel.`, `${plage(suivante)[0].toUpperCase() + plage(suivante).slice(1)}, announced in the official schedule.`) + rebours(suivante, true); }
+  else { cl = 'h-ok'; ico = '💡'; titre = B('Courant normal', 'Power is normal'); sous = suivante ? B(`Prochaine coupure annoncée : ${jourFr(suivante.date)} ${plage(suivante)}.`, `Next announced outage: ${jourFr(suivante.date)} ${plage(suivante)}.`) + rebours(suivante, true) : B("Aucune coupure annoncée aujourd'hui ni les jours suivants : le compte à rebours ⏳ s'affichera ici dès qu'une coupure sera annoncée dans votre quartier.", 'No outage announced today or in the coming days: the ⏳ countdown will show here as soon as an outage is announced in your area.'); }
   const R = rechargesCalc(), C = conso(R), P = prevision(C), A = alerteReglage(), mois = n.slice(0,7);
   const duMois = R.filter(r => r.mois === mois), dep = duMois.reduce((s,r) => s + r.montant, 0), kMois = duMois.reduce((s,r) => s + r.kwhEff, 0);
   const derR = R[R.length - 1], derV = C.last;
