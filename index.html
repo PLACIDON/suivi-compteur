@@ -592,6 +592,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <button type="button" data-p="conditions"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span>Conditions d'utilisation</span></button>
     <button type="button" data-p="reglages"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Paramètres</span></button>
     <button type="button" data-p="manuel"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>Manuel</span></button>
+    <button type="button" data-p="avis"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg><span>Donner mon avis</span></button>
     <button type="button" id="sb-partager"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span>Partager l'application</span></button>
     <button type="button" data-p="soutien" id="sb-soutien" hidden><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg><span>Soutenir l'application</span></button>
   </div>
@@ -768,6 +769,7 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <button data-p="droits">⚖️ Mes droits d'abonné<small>Coupures, tension, compteur, appareils abîmés, recours à l'ARSEL</small></button>
     <button data-p="donnees">🔒 Vos données<small>Ce qui reste dans le téléphone, ce qui est envoyé, et qui peut le voir</small></button>
     <button data-p="conditions">📄 Conditions d'utilisation<small>Ce que l'application fait, ce qu'elle ne garantit pas, vos engagements</small></button>
+    <button data-p="avis">✉️ Donner mon avis<small>Une idée, un problème, un merci : écrivez à l'auteur de l'application</small></button>
   </div>
   <p class="mut" style="text-align:center;font-size:12px;margin-top:12px">Alerte Coupure 237 est une application indépendante : ce n'est pas un service de la Socadel ni de l'ARSEL.</p>
   <p class="mut" id="version2" style="text-align:center;margin-top:14px"></p>
@@ -794,6 +796,10 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 
 <section id="p-conditions">
   <div class="card" id="cg-carte"></div>
+</section>
+
+<section id="p-avis">
+  <div class="card" id="av-carte"></div>
 </section>
 
 <section id="p-soutien">
@@ -1041,7 +1047,7 @@ const B = (fr, en) => EN ? pc(en) : fr;
 const D = {
   "Poser une question (IA)":"Ask a question (AI)", "🤖 Poser une question (IA)":"🤖 Ask a question (AI)", "Recharge, ampères, consommation : réponse avec vos chiffres":"Top-ups, amps, consumption: answers with your figures",
   "Imprimer la fiche : codes et numéros utiles":"Print the sheet: codes and useful numbers", "🖨️ Imprimer la fiche : codes et numéros utiles":"🖨️ Print the sheet: codes and useful numbers", "Comment c'est calculé":"How it is calculated", "🧾 Comment c'est calculé":"🧾 How it is calculated", "Crédit estimatif, jours restants, date de coupure, kWh d'une recharge":"Estimated credit, days left, cut-off date, kWh of a top-up", "🧾 Comment ces chiffres sont calculés":"🧾 How these figures are calculated", "Positions des quartiers : © les contributeurs d'OpenStreetMap (licence ODbL). Programme : site officiel alert.eneo.cm.":"Neighbourhood positions: © OpenStreetMap contributors (ODbL licence). Schedule: official website alert.eneo.cm.",   "Mes droits d'abonné":"My rights as a customer", "⚖️ Mes droits d'abonné":"⚖️ My rights as a customer", "Coupures, tension, compteur, appareils abîmés, recours à l'ARSEL":"Outages, voltage, meter, damaged appliances, recourse to ARSEL",   "Alerte Coupure 237 est une application indépendante : ce n'est pas un service de la Socadel ni de l'ARSEL.":"Alerte Coupure 237 is an independent app: it is not a Socadel or ARSEL service.", "Vos données":"Your data", "Conditions d'utilisation":"Terms of use", "Ce que l'application fait, ce qu'elle ne garantit pas, vos engagements":"What the app does, what it does not guarantee, your commitments", "Ce qui reste dans le téléphone, ce qui est envoyé, et qui peut le voir":"What stays on the phone, what is sent, and who can see it", "🔒 Vos données":"🔒 Your data", 
-  "Tableau de bord":"Dashboard", "Mon compteur":"My meter", "Alertes":"Alerts", "Coupures par quartier":"Outages by area", "Appareils électriques":"Electrical appliances", "Rapports":"Reports", "Codes du boîtier":"Meter unit codes", "Paramètres":"Settings", "Manuel":"Manual", "Partager l'application":"Share the app", "Soutenir l'application":"Support the app", "Suivi":"Tracking", "Électricité":"Electricity", "Application":"App", "Menu":"Menu", "Compteur actif":"Active meter", "Ouvrir le menu":"Open menu", "Réduire le menu":"Collapse menu", "Navigation principale":"Main navigation", "Navigation":"Navigation", "Courant et compteur prépayé":"Power and prepaid meter", "Recharge enregistrée.":"Top-up saved.", "Relevé enregistré.":"Reading saved.", "Appareil ajouté.":"Appliance added.", "Coupure enregistrée.":"Outage saved.", "Code ajouté.":"Code added.", "Quartier enregistré.":"Neighbourhood saved.",
+  "Tableau de bord":"Dashboard", "Mon compteur":"My meter", "Alertes":"Alerts", "Coupures par quartier":"Outages by area", "Appareils électriques":"Electrical appliances", "Rapports":"Reports", "Codes du boîtier":"Meter unit codes", "Paramètres":"Settings", "Manuel":"Manual", "Partager l'application":"Share the app", "Donner mon avis":"Give feedback", "✉️ Donner mon avis":"✉️ Give feedback", "Une idée, un problème, un merci : écrivez à l'auteur de l'application":"An idea, a problem, a thank-you: write to the app's author", "Soutenir l'application":"Support the app", "Suivi":"Tracking", "Électricité":"Electricity", "Application":"App", "Menu":"Menu", "Compteur actif":"Active meter", "Ouvrir le menu":"Open menu", "Réduire le menu":"Collapse menu", "Navigation principale":"Main navigation", "Navigation":"Navigation", "Courant et compteur prépayé":"Power and prepaid meter", "Recharge enregistrée.":"Top-up saved.", "Relevé enregistré.":"Reading saved.", "Appareil ajouté.":"Appliance added.", "Coupure enregistrée.":"Outage saved.", "Code ajouté.":"Code added.", "Quartier enregistré.":"Neighbourhood saved.",
   "Carte lumière du Cameroun":"Light map of Cameroon", "Rien d'annoncé":"Nothing announced", "Coupure programmée en cours":"Scheduled outage in progress", "Coupure confirmée par les habitants":"Outage confirmed by residents", "Information indisponible":"Information unavailable", "Carte schématique. Une ampoule allumée signifie seulement qu'aucune coupure n'est programmée ni signalée dans la zone : ce n'est pas une garantie de courant.":"Schematic map. A lit bulb only means that no outage is scheduled or reported in the area: it is not a guarantee of power.",
   "Carte de Bangangté":"Map of Bangangté", "Carte de Bafoussam":"Map of Bafoussam", "Carte de Bafang":"Map of Bafang", "Carte de Dschang":"Map of Dschang", "Carte de Douala par quartier":"Map of Douala by neighbourhood", "Carte de Yaoundé par quartier":"Map of Yaoundé by neighbourhood",
   "Carte d'une ville, quartier par quartier":"Map of a city, by neighbourhood",
@@ -3461,6 +3467,7 @@ function donneesRendre(){
       B('<b>Notifications</b> : l\'adresse technique de notification du navigateur, les heures de rappel, et le texte de l\'alerte de crédit (crédit restant, nom du compteur), pour vous prévenir même application fermée.', '<b>Notifications</b>: the browser\'s technical notification address, reminder times, and the credit alert text (credit left, meter name), to warn you even when the app is closed.'),
       B('<b>Rapport envoyé par e-mail</b> : le PDF passe par le serveur et par Gmail pour être remis au destinataire. Le serveur ne garde pas le PDF, seulement la date de l\'envoi (pour limiter à 10 par jour).', '<b>Report sent by e-mail</b>: the PDF goes through the server and Gmail to reach the recipient. The server does not keep the PDF, only the date of sending (to limit to 10 a day).'),
       B('<b>Bilans automatiques</b> : calculés sur le serveur à partir de votre sauvegarde, envoyés seulement si vous les avez cochés.', '<b>Automatic summaries</b>: computed on the server from your backup, sent only if you ticked them.'),
+      B("<b>Donner mon avis</b> : votre message, le type d'avis, la note et le contact si vous en donnez un, avec la version de l'application, la langue et l'identifiant aléatoire de l'appareil (pour éviter les envois en masse). Seul l'auteur de l'application les lit ; rien n'est publié.", '<b>Give feedback</b>: your message, the kind of feedback, the rating and the contact if you give one, with the app version, the language and the device\'s random identifier (to prevent mass sending). Only the app author reads them; nothing is published.'),
       B("<b>Assistant IA</b> : votre question et un résumé chiffré de votre compteur (sans nom, numéro de compteur ni position) passent par le serveur de l'application vers le service d'IA (Anthropic), qui ne les garde pas pour l'application. <b>Photo d'appareil</b> (« Reconnaître l'appareil sur une photo ») : envoyée de la même façon, seulement après votre accord à chaque photo, et pas gardée. Les photos du boîtier sont lues dans le téléphone ; si la lecture échoue, « Lire avec l'IA » envoie l'image de l'écran du boîtier de la même façon, seulement après votre accord, et elle n'est pas gardée.", "<b>AI assistant</b>: your question and a numeric summary of your meter (no name, meter number or location) go through the app's server to the AI service (Anthropic), which does not keep them for the app. <b>Appliance photo</b> (“Recognise the appliance from a photo”): sent the same way, only after you agree for each photo, and not kept. Photos of the meter unit are read on the phone; if reading fails, “Read with AI” sends the picture of the unit's screen the same way, only after you agree, and it is not kept."),
     ]))}
     ${sec(B('👀 Qui peut les voir', '👀 Who can see them'), li([
@@ -3520,8 +3527,60 @@ function conditionsRendre(){
     ]))}
     ${sec(B('6. Données personnelles', '6. Personal data'), `<p style="margin:4px 0">${B("Ce qui reste dans le téléphone, ce qui est envoyé, à qui et comment tout effacer est expliqué dans la ", 'What stays on the phone, what is sent, to whom and how to erase everything is explained in the ')}<a role="button" tabindex="0" data-p="donnees" style="cursor:pointer;text-decoration:underline">${B('politique de confidentialité (Vos données)', 'privacy policy (Your data)')}</a>. ${B("Aucune donnée n'est vendue, et aucun e-mail publicitaire n'est envoyé.", 'No data is sold, and no advertising e-mail is sent.')}</p>`)}
     ${sec(B('7. Changements', '7. Changes'), `<p style="margin:4px 0">${B("Ces conditions peuvent évoluer avec l'application. La date de la version est indiquée en haut de la page ; si elle change, un compte existant est invité à relire et accepter la nouvelle version.", 'These terms may change with the app. The version date is shown at the top of the page; if it changes, an existing account is asked to read and accept the new version.')}</p>`)}
-    ${sec(B('8. Contact', '8. Contact'), `<p style="margin:4px 0">${B('Une question, une erreur, une demande sur vos données : ', 'A question, an error, a request about your data: ')}<a href="https://github.com/PLACIDON/suivi-compteur/issues" target="_blank" rel="noopener">github.com/PLACIDON/suivi-compteur/issues</a>${B(' (page publique : ne mettez pas d\'information personnelle dans le message).', ' (public page: do not put personal information in the message).')}</p>`)}
+    ${sec(B('8. Contact', '8. Contact'), `<p style="margin:4px 0">${B('Une question, une erreur, une demande sur vos données : écrivez depuis ', 'A question, an error, a request about your data: write from ')}<a role="button" tabindex="0" data-p="avis" style="cursor:pointer;text-decoration:underline">${B('Menu → Donner mon avis', 'Menu → Give feedback')}</a>${B(" (message privé, lu seulement par l'auteur), ou sur ", ' (private message, read only by the author), or on ')}<a href="https://github.com/PLACIDON/suivi-compteur/issues" target="_blank" rel="noopener">github.com/PLACIDON/suivi-compteur/issues</a>${B(' (page publique : ne mettez pas d\'information personnelle dans le message).', ' (public page: do not put personal information in the message).')}</p>`)}
     <div class="row" style="margin-top:14px"><button type="button" class="sec" data-p="donnees">${B('Vos données', 'Your data')}</button><button type="button" class="sec" data-p="compte">${B('Compte', 'Account')}</button></div>`;
+}
+
+/* ---------- Donner mon avis : message privé à l'auteur (table avis, lue seulement par un compte administrateur) ---------- */
+const AV = {type:'', note:0, envoi:false};
+function avisRendre(){
+  const el = $('av-carte'); if (!el) return;
+  const types = [['idee', '💡', B('Une idée', 'An idea')], ['probleme', '🐞', B('Un problème', 'A problem')], ['merci', '💚', B('Un merci', 'A thank-you')], ['autre', '💬', B('Autre chose', 'Something else')]];
+  el.innerHTML = `<h2>${B('Donner mon avis', 'Give feedback')}</h2>
+    <p class="mut">${B("Une idée d'amélioration, quelque chose qui ne marche pas, une erreur dans le programme d'un quartier, ou simplement un merci : votre message arrive directement à l'auteur de l'application. Il n'est <b>pas publié</b>.", "An idea for improvement, something that doesn't work, a mistake in an area's schedule, or just a thank-you: your message goes straight to the app's author. It is <b>not published</b>.")}</p>
+    <label>${B("C'est…", "It's…")}</label>
+    <div class="row" id="av-types" role="radiogroup" style="gap:8px;flex-wrap:wrap">${types.map(t => `<button type="button" role="radio" aria-checked="${AV.type === t[0]}" data-t="${t[0]}" class="${AV.type === t[0] ? '' : 'sec'}" style="flex:1 1 40%;margin:0">${t[1]} ${t[2]}</button>`).join('')}</div>
+    <label for="av-msg" style="margin-top:12px">${B('Votre message', 'Your message')}</label>
+    <textarea id="av-msg" rows="6" maxlength="1000" placeholder="${B("Décrivez en quelques phrases. Pour un problème : ce que vous faisiez, ce qui s'est passé, et votre téléphone.", 'Describe in a few sentences. For a problem: what you were doing, what happened, and your phone.')}"></textarea>
+    <div class="mut" id="av-n" style="text-align:right;font-size:12px">0 / 1000</div>
+    <label>${B("Votre note pour l'application (facultatif)", 'Your rating for the app (optional)')}</label>
+    <div id="av-note" role="radiogroup" style="font-size:30px;letter-spacing:4px;user-select:none">${[1,2,3,4,5].map(i => `<span role="radio" tabindex="0" aria-checked="${AV.note === i}" aria-label="${i} / 5" data-n="${i}" style="cursor:pointer;color:${i <= AV.note ? '#f59e0b' : '#cbd5e1'}">★</span>`).join('')}</div>
+    <label for="av-contact" style="margin-top:8px">${B('Pour vous répondre (facultatif)', 'So we can reply (optional)')}</label>
+    <input id="av-contact" maxlength="120" autocomplete="off" placeholder="${B('Numéro WhatsApp ou e-mail', 'WhatsApp number or e-mail')}">
+    <p class="mut" style="font-size:12.5px">${B("Laissez vide si vous ne voulez pas de réponse. N'écrivez jamais de code de recharge, de mot de passe ni de numéro de compteur.", 'Leave empty if you do not want a reply. Never write a top-up code, a password or a meter number.')}</p>
+    <button type="button" id="av-go" style="width:100%">✉️ ${B("Envoyer à l'auteur", 'Send to the author')}</button>
+    <div id="av-res" role="status" aria-live="polite" style="margin-top:10px"></div>`;
+  const msg = $('av-msg'), n = $('av-n');
+  if (AV.brouillon) msg.value = AV.brouillon;
+  const compte = () => { n.textContent = msg.value.length + ' / 1000'; AV.brouillon = msg.value; };
+  msg.oninput = compte; compte();
+  $('av-types').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; AV.type = b.dataset.t; AV.brouillon = msg.value; avisRendre(); };
+  const noter = e => { const x = e.target.closest('[data-n]'); if (!x) return; AV.note = AV.note === +x.dataset.n ? 0 : +x.dataset.n; AV.brouillon = msg.value; avisRendre(); };
+  $('av-note').onclick = noter; $('av-note').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); noter(e); } };
+  $('av-go').onclick = avisEnvoyer;
+}
+async function avisEnvoyer(){
+  const msg = $('av-msg').value.trim(), go = $('av-go');
+  const dire = (t, w) => { const res = $('av-res'); if (res) { res.innerHTML = `<div class="tip${w ? ' w' : ''}">${t}</div>`; res.scrollIntoView({block:'nearest'}); } };
+  if (!AV.type) return dire(B("Choisissez d'abord : une idée, un problème, un merci ou autre chose.", 'First choose: an idea, a problem, a thank-you or something else.'), 1);
+  if (msg.length < 10) { $('av-msg').focus(); return dire(B('Écrivez au moins quelques mots (10 caractères).', 'Write at least a few words (10 characters).'), 1); }
+  if (/\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}\b/.test(msg)) return dire(B("Votre message semble contenir un code de recharge (20 chiffres) : retirez-le, il ne doit jamais être partagé.", 'Your message seems to contain a top-up code (20 digits): remove it, it must never be shared.'), 1);
+  if (!sigActif() || navigator.onLine === false) return dire(B("Pas de connexion internet : votre message est gardé ici, réessayez quand vous aurez du réseau.", 'No internet connection: your message is kept here, try again when you have network.'), 1);
+  if (AV.envoi) return;
+  AV.envoi = true; go.disabled = true; go.textContent = B('Envoi en cours…', 'Sending…');
+  try {
+    const h = {'Content-Type':'application/json', apikey:SIG.cle};
+    if (SIG.cle.startsWith('eyJ')) h.Authorization = 'Bearer ' + SIG.cle;
+    const r = await fetch(SIG.url.replace(/\/$/, '') + '/rest/v1/rpc/avis_envoyer', {method:'POST', headers:h, signal:AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined,
+      body:JSON.stringify({p_appareil:DB.appareil, p_type:AV.type, p_message:msg, p_note:AV.note || null, p_contact:$('av-contact').value.trim(), p_version:VERSION.split(' ')[0], p_langue:LANG})});
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(/trop/.test(j.message || '') ? 'trop' : 'serveur'); }
+    AV.type = ''; AV.note = 0; AV.brouillon = '';
+    avisRendre();
+    dire(`<b>${B('Merci, votre message est bien arrivé !', 'Thank you, your message has arrived!')}</b> ${B("L'auteur lit chaque avis. S'il a besoin de précisions et que vous avez laissé un contact, il vous répondra.", 'The author reads every message. If more details are needed and you left a contact, you will get a reply.')}`);
+  } catch(e) {
+    dire(e && e.message === 'trop' ? B("Vous avez déjà envoyé plusieurs messages aujourd'hui : réessayez demain. Merci pour votre intérêt !", 'You have already sent several messages today: try again tomorrow. Thanks for your interest!')
+      : B("Le message n'a pas pu partir (réseau ou serveur). Il est gardé ici : réessayez dans un moment.", 'The message could not be sent (network or server). It is kept here: try again in a moment.'), 1);
+  } finally { AV.envoi = false; const b = $('av-go'); if (b) { b.disabled = false; b.textContent = '✉️ ' + B("Envoyer à l'auteur", 'Send to the author'); } }
 }
 
 /* ---------- Photos de preuve : gardées dans le téléphone (IndexedDB), jamais envoyées ---------- */
@@ -4050,6 +4109,7 @@ function aller(p, histo){
   if (p === 'appareils') rendreMesure();
   if (p === 'donnees') donneesRendre();
   if (p === 'conditions') conditionsRendre();
+  if (p === 'avis') avisRendre();
   if (p === 'droits') droitsRendre();
   if (p === 'methode') methodeRendre();
   if (p === 'ia') iaRendre();
@@ -4899,6 +4959,7 @@ const PAGES = {
   droits:[B("Mes droits d'abonné", 'My rights as a customer'), B('Ce que disent la loi et le règlement de service', 'What the law and the service rules say')],
   donnees:[B('Vos données', 'Your data'), B('Politique de confidentialité : qui peut les voir, comment les effacer', 'Privacy policy: who can see them, how to erase them')],
   conditions:[B("Conditions d'utilisation", 'Terms of use'), B('Version du 10 décembre 2026', 'Version of 10 December 2026')],
+  avis:[B('Donner mon avis', 'Give feedback'), B("Une idée, un problème, un merci", 'An idea, a problem, a thank-you')],
 };
 let PAGE = 'home';
 const dateLongue = () => { const d = new Date(), s = d.toLocaleDateString(LOC, {weekday:'long', day:'numeric', month:'long'}); return s[0].toUpperCase() + s.slice(1) + ' · ' + d.toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'}); };
@@ -4919,7 +4980,7 @@ const RECH_MOTS = {   // mots courants qui ne sont pas dans les titres
   coupures:B('délestage programme quartier carte signaler coupé revenu', 'load-shedding schedule neighbourhood map report cut back'), codes:B('code clavier dépannage secours alarme', 'code keypad troubleshooting emergency alarm'),
   compte:B('connexion mot de passe e-mail inscription', 'sign in password e-mail register'), ia:B('assistant intelligence artificielle question', 'assistant artificial intelligence question'),
   rapports:B('pdf imprimer partager lettre réclamation preuve', 'pdf print share letter complaint evidence'), droits:B('loi arsel réclamation indemnisation appareil abîmé', 'law arsel complaint compensation damaged appliance'),
-  simu:B('combien kwh somme fcfa', 'how many kwh amount fcfa'), donnees:B('confidentialité vie privée effacer politique', 'privacy erase delete policy'), conditions:B('cgu conditions générales règles responsabilité garantie', 'terms conditions rules liability warranty'), manuel:B('aide notice mode d emploi', 'help guide instructions'),
+  simu:B('combien kwh somme fcfa', 'how many kwh amount fcfa'), donnees:B('confidentialité vie privée effacer politique', 'privacy erase delete policy'), avis:B('avis contact écrire message suggestion idée problème bug réclamation auteur', 'feedback contact write message suggestion idea problem bug complaint author'), conditions:B('cgu conditions générales règles responsabilité garantie', 'terms conditions rules liability warranty'), manuel:B('aide notice mode d emploi', 'help guide instructions'),
 };
 function rechIndex(){
   const L = [], pageDe = el => { const sec = el.closest('section[id^="p-"]'); return sec ? sec.id.slice(2) : null; };

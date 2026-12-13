@@ -27,6 +27,9 @@
   button.sec{background:#fff;color:var(--vert);border:1px solid #fff}
   input{width:100%;padding:10px 12px;border:1px solid var(--bord);border-radius:10px;font-size:15px;margin:4px 0 12px}
   #connexion{max-width:420px;margin:40px auto}
+  .avis{border-top:1px solid var(--bord);padding:12px 0}.avis.lu{opacity:.55}.avis p{margin:6px 0;white-space:pre-wrap}
+  .avis .tete{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+  .avis button{padding:4px 12px;font-size:13px}.etoiles{color:#f59e0b}
   .err{color:#B91C1C}.mut{color:var(--mut);font-size:14px}
   a{color:var(--vert)}
   ul.liens{margin:0;padding-left:20px;line-height:1.9}
@@ -56,6 +59,9 @@
         <section><h2>Par langue (30 jours)</h2><table id="langues"></table></section>
       </div>
     </div>
+    <section id="avis-sec"><h2>✉️ Avis des utilisateurs <span id="avis-nb" class="mut"></span></h2>
+      <p class="mut">Messages envoyés depuis Menu → « Donner mon avis ». Ils ne sont pas publiés. Cliquez « Lu » une fois traité.</p>
+      <div id="avis"></div></section>
     <section><h2>Autres chiffres de l'application</h2><table id="autres"></table></section>
     <section><h2>Site en ligne</h2><table id="site"></table></section>
     <section>
@@ -124,8 +130,26 @@ async function charger(){
     ['Signalements « Coupé / Revenu »', nf(d.signalements)], ['Téléphones ayant fait un signalement', nf(d.signalements_appareils)],
     ["Téléphones ayant utilisé l'IA", nf(d.ia_appareils)], ['Comptes créés', nf(d.comptes)],
     ['Abonnés aux alertes par e-mail', nf(d.abonnes_email)], ['Téléphones avec notifications', nf(d.notifications)]]);
-  site();
+  site(); avis();
 }
+const TYPE = {idee:'💡 Idée', probleme:'🐞 Problème', merci:'💚 Merci', autre:'💬 Autre'};
+async function avis(){
+  let L;
+  try { L = await api('/rest/v1/rpc/avis_admin', {}, await jeton()); }
+  catch(e) { $('avis').innerHTML = '<p class="err">Avis illisibles : ' + esc(e.msg || 'erreur') + '</p>'; return; }
+  const nonLus = L.filter(a => !a.lu).length;
+  $('avis-nb').textContent = L.length ? `— ${nf(L.length)} reçu(s), ${nf(nonLus)} non lu(s)` : '';
+  $('avis').innerHTML = L.length ? L.map(a => `<div class="avis${a.lu ? ' lu' : ''}"><div class="tete"><span><b>${TYPE[a.type] || esc(a.type)}</b>${a.note ? ' · <span class="etoiles">' + '★'.repeat(a.note) + '</span>' : ''} · ${new Date(a.cree).toLocaleString('fr-FR', {dateStyle:'medium', timeStyle:'short'})} · v${esc(a.version || '?')} · ${esc(LANG[a.langue] || a.langue || '')}</span>
+      <button class="${a.lu ? 'sec' : ''}" data-id="${a.id}" data-lu="${a.lu ? 0 : 1}" style="${a.lu ? 'border-color:var(--vert)' : ''}">${a.lu ? 'Marquer non lu' : '✓ Lu'}</button></div>
+      <p>${esc(a.message)}</p>${a.contact ? `<div class="mut">Contact : <b>${esc(a.contact)}</b></div>` : ''}</div>`).join('')
+    : '<p class="mut">Aucun avis reçu pour le moment.</p>';
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#avis button[data-id]'); if (!b) return;
+  b.disabled = true;
+  try { await api('/rest/v1/rpc/avis_lu', {p_id:+b.dataset.id, p_lu:b.dataset.lu === '1'}, await jeton()); } catch(er) {}
+  avis();
+});
 const DEPOT = 'https://raw.githubusercontent.com/PLACIDON/suivi-compteur/main/';
 async function lire(f){
   for (const base of [SITE, DEPOT]) {          // le site, sinon les fichiers publiés sur GitHub (identiques)
