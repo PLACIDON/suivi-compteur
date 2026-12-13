@@ -1,5 +1,5 @@
 // Envoi SMTP direct par Gmail (port 465, TLS), sans bibliothèque : nodemailer restait bloqué dans les fonctions Supabase.
-// Copie identique dans rapport-mail/ et rapport-auto/.
+// Copie identique dans rapport-mail/ et rapport-auto/ ; la copie de alertes-abonnes/ ajoute les en-têtes facultatifs (List-Unsubscribe).
 export type PieceJointe = { nom: string; octets: Uint8Array; type: string };
 export type Message = { de: string; nomDe: string; a: string[]; repondreA?: string; sujet: string; texte: string; html?: string; pieces?: PieceJointe[] };
 

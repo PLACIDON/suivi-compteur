@@ -1,4 +1,5 @@
 // Alertes par e-mail pour les usagers inscrits dans l'application.
+// Secours à la main seulement : les envois automatiques partent de Supabase (supabase/functions/alertes-abonnes).
 //   node abonnes.mjs confirmations   envoie l'e-mail de confirmation aux nouvelles inscriptions
 //   node abonnes.mjs alertes         envoie le programme des coupures aux abonnés confirmés
 // Secrets attendus : SUPABASE_KEY (clé secrète de la base), MAIL_USER et MAIL_PASS (compte d'envoi).

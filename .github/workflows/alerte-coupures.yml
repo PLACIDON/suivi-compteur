@@ -2,6 +2,7 @@ name: Alerte coupures
 
 # Envoie un e-mail avec le programme officiel des coupures du quartier (script : alerte.mjs).
 # Secrets à créer : QUARTIER, ZONE (facultatif), MAIL_USER, MAIL_PASS, MAIL_TO.
+# Les alertes des usagers inscrits dans l'application partent désormais de Supabase (fonction alertes-abonnes, toutes les 5 minutes).
 
 on:
   schedule:
@@ -47,11 +48,3 @@ jobs:
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           CRENEAU: ${{ steps.prog.outputs.creneau }}
         run: node -e "import('./creneau.mjs').then(m => m.liberer(process.env.SUPABASE_KEY, process.env.CRENEAU))"
-      - name: Alerter les usagers inscrits dans l'application
-        if: always()
-        env:
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-          MAIL_USER: ${{ secrets.MAIL_USER }}
-          MAIL_PASS: ${{ secrets.MAIL_PASS }}
-          ESSAI: ${{ github.event_name == 'workflow_dispatch' }}
-        run: node abonnes.mjs alertes

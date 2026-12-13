@@ -3,9 +3,9 @@ name: Confirmations des abonnés
 # Envoie l'e-mail de confirmation aux usagers qui viennent de s'inscrire dans l'application (script : abonnes.mjs).
 # Secrets nécessaires : SUPABASE_KEY, MAIL_USER, MAIL_PASS.
 
+# Remplacé par la fonction Supabase alertes-abonnes (appelée toutes les 5 minutes) : GitHub ne lançait cette tâche
+# qu'une ou deux fois par jour. Reste disponible à la main (bouton « Run workflow ») en secours.
 on:
-  schedule:
-    - cron: '7,37 * * * *'   # deux fois par heure
   workflow_dispatch:
 
 permissions:
