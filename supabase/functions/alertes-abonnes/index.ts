@@ -3,7 +3,9 @@
 // À chaque appel :
 //   1. confirmations : envoie l'e-mail de confirmation aux nouvelles inscriptions (une seule fois, colonne confirmation_envoyee) ;
 //   2. alertes : de 6 h à 8 h 59 (programme du jour) et de 18 h à 20 h 59 (programme du lendemain), heure du Cameroun,
-//      envoie le programme officiel des coupures aux abonnés confirmés, une seule fois par créneau (table alertes_envois).
+//      envoie le programme officiel des coupures aux abonnés confirmés concernés, une seule fois par créneau et par abonné
+//      (colonne abonnes.derniere_alerte) ; un abonné sans coupure annoncée est revu à chaque appel du créneau,
+//      pour le cas où le programme est publié tard.
 // Sans risque si quelqu'un l'appelle : elle n'envoie que ce qui est dû, une seule fois, et ne renvoie que des nombres.
 // Essai sans aucun envoi : POST {"essai": true} → nombre de lignes lues, d'abonnés et d'alertes qui partiraient.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -13,7 +15,7 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 const SITE = 'https://placidon.github.io/suivi-compteur/';
 const MAX = 400; // plafond d'envois par appel : un compte Gmail est limité à environ 500 messages par jour
 
-type Abonne = { id?: number; email: string; jeton: string; langue: string | null; zone?: string | null; quartiers: string };
+type Abonne = { id?: number; derniere_alerte?: string | null; email: string; jeton: string; langue: string | null; zone?: string | null; quartiers: string };
 const en = (a: Abonne) => a.langue === 'en';
 const pied = (a: Abonne) => en(a)
   ? `\n\nTo stop receiving these alerts: ${SITE}?stop=${a.jeton}\n— Alerte Coupure 237`
@@ -74,23 +76,14 @@ async function lireRegion(id: number) {
 }
 
 async function alertes(essai: boolean) {
-  const C = creneau(), cle = 'abonnes-' + C.nom;
+  const C = creneau();
   if (!essai && !C.ouvert) return { creneau: 'fermé' };
-  if (!essai) {
-    const { data: fait } = await db.from('alertes_envois').select('creneau').eq('creneau', cle).maybeSingle();
-    if (fait) return { creneau: C.nom, deja_envoye: true };
-  }
-  const { data: abonnes, error } = await db.from('abonnes').select('email,jeton,langue,zone,quartiers').eq('confirme', true).order('id');
+  const { data: tous, error } = await db.from('abonnes').select('id,email,jeton,langue,zone,quartiers,derniere_alerte').eq('confirme', true).order('id');
   if (error) throw new Error('Lecture des abonnés : ' + error.message);
-  if (!abonnes?.length) return { creneau: C.nom, abonnes: 0 };
+  const abonnes = ((tous || []) as Abonne[]).filter((a) => essai || a.derniere_alerte !== C.nom);
+  if (!abonnes.length) return { creneau: C.nom, abonnes: tous?.length || 0, a_revoir: 0 };
 
   const brut = (await Promise.all([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(lireRegion))).flat();
-  // Réservation du créneau après la lecture : si le site officiel ne répond pas, l'appel suivant réessaie.
-  if (!essai) {
-    const { data: pris, error: e } = await db.from('alertes_envois').upsert({ creneau: cle }, { onConflict: 'creneau', ignoreDuplicates: true }).select('creneau');
-    if (e) throw new Error('Registre des envois : ' + e.message);
-    if (!pris?.length) return { creneau: C.nom, deja_envoye: true };
-  }
   const jours = C.soir ? [C.dem] : [C.auj];
   const lignes = brut
     .map((x) => ({ date: txt(x.prog_date), deb: txt(x.prog_heure_debut).slice(0, 5), fin: txt(x.prog_heure_fin).slice(0, 5), lieu: txt(x.quartier), nl: norm(x.quartier), ville: txt(x.ville), nv: norm(x.ville), nr: norm(x.region), obs: txt(x.observations) }))
@@ -98,7 +91,7 @@ async function alertes(essai: boolean) {
 
   const mail = essai ? null : mailer();
   let envoyes = 0, prevus = 0, sans = 0, rate = 0;
-  for (const a of abonnes as Abonne[]) {
+  for (const a of abonnes) {
     if (envoyes >= MAX) break;
     const nqs = a.quartiers.split(/[,;]/).map(norm).filter((n) => n.length >= 2);
     const z = a.zone || '', nz = z.slice(2);
@@ -114,6 +107,10 @@ async function alertes(essai: boolean) {
     if (!G.length) { sans++; continue; }
     prevus++;
     if (!mail) continue;
+    // On marque d'abord, pour qu'un appel simultané n'envoie pas deux fois ; on démarque si l'envoi échoue.
+    const { data: pris } = await db.from('abonnes').update({ derniere_alerte: C.nom })
+      .eq('id', a.id).or(`derniere_alerte.is.null,derniere_alerte.neq.${C.nom}`).select('id');
+    if (!pris?.length) continue;
     const E = en(a);
     const jour = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString(E ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
     let corps = E ? `Official outage schedule for “${a.quartiers}”.\n\n` : `Programme officiel des coupures pour « ${a.quartiers} ».\n\n`;
@@ -125,11 +122,10 @@ async function alertes(essai: boolean) {
       : '\n\nPour un rationnement, la plage indique quand la coupure peut commencer ; elle peut durer plusieurs heures au-delà.\nSource : https://alert.eneo.cm — le programme peut changer sans préavis.';
     const quand = E ? (G[0].date === C.auj ? 'today' : 'tomorrow') : (G[0].date === C.auj ? "aujourd'hui" : 'demain');
     const sujet = (E ? `Outage announced in ${G[0].lieux[0]}: ${quand} ${G[0].deb}–${G[0].fin}` : `Coupure annoncée à ${G[0].lieux[0]} : ${quand} ${G[0].deb}–${G[0].fin}`) + (G.length > 1 ? ` (+${G.length - 1})` : '');
-    try { await mail(a, sujet, corps + pied(a)); envoyes++; } catch (_) { rate++; }
+    try { await mail(a, sujet, corps + pied(a)); envoyes++; }
+    catch (_) { rate++; await db.from('abonnes').update({ derniere_alerte: a.derniere_alerte ?? null }).eq('id', a.id); }
   }
-  // Rien n'est parti alors qu'il y avait à envoyer : on libère le créneau pour que l'appel suivant réessaie.
-  if (!essai && rate && !envoyes) await db.from('alertes_envois').delete().eq('creneau', cle);
-  return { creneau: C.nom, lignes_lues: brut.length, lignes_du_jour: lignes.length, abonnes: abonnes.length, alertes_dues: prevus, envoyes, sans_coupure: sans, echecs: rate };
+  return { creneau: C.nom, lignes_lues: brut.length, lignes_du_jour: lignes.length, abonnes: tous?.length || 0, a_revoir: abonnes.length, alertes_dues: prevus, envoyes, sans_coupure: sans, echecs: rate };
 }
 
 Deno.serve(async (req) => {
