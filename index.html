@@ -2587,7 +2587,7 @@ function carteL(){
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">' + B('les contributeurs d’OpenStreetMap', 'OpenStreetMap contributors') + '</a>'})
     .on('tileerror', () => { if (!LM.tuileKo) { LM.tuileKo = true; lEtat(); } }).on('tileload', () => { if (LM.tuileKo) { LM.tuileKo = false; lEtat(); } }).addTo(m);
   LM.pts = L.layerGroup().addTo(m);
-  const leg = L.control({position:'bottomleft'});
+  const leg = L.control({position:'bottomright'});
   leg.onAdd = () => { const d = L.DomUtil.create('div', 'lm-leg'); d.innerHTML = '<b>' + B('Légende', 'Legend') + '</b>' + [['on', B("Rien d'annoncé", 'Nothing announced')], ['prog', B('Coupure programmée', 'Scheduled outage')], ['off', B('Coupure confirmée', 'Confirmed outage')], ['inst', B('Courant instable', 'Unstable power')], ['inc', B('Pas de données', 'No data')]].map(([c, t]) => `<div><i style="background:${COUL_LM[c]}"></i>${t}</div>`).join(''); L.DomEvent.disableClickPropagation(d); return d; };
   leg.addTo(m);
   const ret = L.control({position:'topleft'});
