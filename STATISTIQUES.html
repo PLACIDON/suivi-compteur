@@ -22,6 +22,8 @@
   td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   .deux{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:800px){.deux{grid-template-columns:1fr}}
   button{background:var(--vert);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:15px;cursor:pointer}
+  button:hover{filter:brightness(1.15)}button:disabled{opacity:.6;cursor:wait}
+  #go{width:100%;padding:14px;font-size:17px;font-weight:600}
   button.sec{background:#fff;color:var(--vert);border:1px solid #fff}
   input{width:100%;padding:10px 12px;border:1px solid var(--bord);border-radius:10px;font-size:15px;margin:4px 0 12px}
   #connexion{max-width:420px;margin:40px auto}
@@ -79,7 +81,9 @@ let S = null; try { S = JSON.parse(localStorage.getItem('stats-session') || 'nul
 async function api(chemin, corps, jeton){
   const h = {'Content-Type':'application/json', apikey:CLE};
   if (jeton) h.Authorization = 'Bearer ' + jeton;
-  const r = await fetch(SB + chemin, {method:'POST', headers:h, body:JSON.stringify(corps || {})});
+  let r;
+  try { r = await fetch(SB + chemin, {method:'POST', headers:h, body:JSON.stringify(corps || {}), signal:AbortSignal.timeout(20000)}); }
+  catch(e) { throw {status:0, msg:e.name === 'TimeoutError' ? 'le serveur ne répond pas (20 s)' : 'pas de réseau ou accès bloqué'}; }
   const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e) {}
   if (!r.ok) throw {status:r.status, msg:(j && (j.msg || j.message || j.error_description)) || r.statusText};
   return j;
@@ -148,11 +152,21 @@ async function site(){
 function montrer(ok){ $('connexion').hidden = ok; $('tableau').hidden = !ok; $('actions').hidden = !ok; if (!ok) $('maj').textContent = "Réservé à l'administrateur"; }
 
 $('go').onclick = async () => {
-  $('err').textContent = '';
-  try { garder(await api('/auth/v1/token?grant_type=password', {email:$('mail').value.trim(), password:$('mdp').value})); $('mdp').value = ''; charger(); }
-  catch(e) { $('err').textContent = e.status === 400 ? 'E-mail ou mot de passe incorrect.' : 'Connexion impossible : ' + (e.msg || 'pas de réseau'); }
+  const mail = $('mail').value.trim(), mdp = $('mdp').value;
+  if (!mail || !mdp) { $('err').textContent = !mail ? "Tapez l'e-mail de votre compte." : 'Tapez votre mot de passe.'; (!mail ? $('mail') : $('mdp')).focus(); return; }
+  $('err').textContent = ''; $('go').disabled = true; $('go').textContent = 'Connexion en cours…';
+  try { garder(await api('/auth/v1/token?grant_type=password', {email:mail, password:mdp})); $('mdp').value = ''; await charger(); }
+  catch(e) {
+    const m = String(e.msg || '');
+    $('err').textContent = /confirm/i.test(m) ? "Votre e-mail n'est pas encore confirmé : ouvrez le lien reçu par e-mail, puis réessayez."
+      : e.status === 400 ? 'E-mail ou mot de passe incorrect.'
+      : e.status === 429 ? 'Trop d\'essais : attendez quelques minutes.'
+      : 'Connexion impossible : ' + (m || 'pas de réseau');
+  }
+  finally { $('go').disabled = false; $('go').textContent = 'Se connecter'; }
 };
 $('mdp').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
+$('mail').onkeydown = e => { if (e.key === 'Enter') $('mdp').focus(); };
 $('rafraichir').onclick = charger;
 $('deco').onclick = () => { localStorage.removeItem('stats-session'); S = null; montrer(false); };
 if (S) charger(); else montrer(false);
