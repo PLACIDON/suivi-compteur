@@ -1331,15 +1331,17 @@ function officielGroupes(){
 }
 const offValide = () => { const O = S.officiel; return !!O && O.q === S.quartier.trim() && (O.zone || '') === S.zone; };
 const jourFr = d => new Date(d).toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'});
-/* Compte à rebours jusqu'au début d'une plage du programme ; mis à jour chaque minute. */
+/* Compte à rebours jusqu'au début d'une plage du programme : heures, minutes et secondes, mis à jour chaque seconde. */
 function reboursTxt(cible){
   const t = new Date(cible).getTime() - Date.now();
   if (!(t > 0)) return '';
-  const m = Math.ceil(t / 60000), j = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60;
-  return j ? B(`dans ${j} j ${h} h`, `in ${j} d ${h} h`) : h ? B(`dans ${h} h ${String(mi).padStart(2,'0')}`, `in ${h} h ${mi} min`) : B(`dans ${mi} min`, `in ${mi} min`);
+  const s = Math.floor(t / 1000), j = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), mi = Math.floor(s % 3600 / 60), se = s % 60, d2 = n => String(n).padStart(2, '0');
+  return j ? B(`dans ${j} j ${h} h ${d2(mi)} min`, `in ${j} d ${h} h ${d2(mi)} min`)
+    : h ? B(`dans ${h} h ${d2(mi)} min ${d2(se)} s`, `in ${h} h ${d2(mi)} min ${d2(se)} s`)
+    : B(`dans ${mi} min ${d2(se)} s`, `in ${mi} min ${d2(se)} s`);
 }
 const rebours = g => { const c = g.date + 'T' + (g.deb || '00:00'); const t = reboursTxt(c); return t ? ` <b class="rebours" data-rebours="${c}">⏳ ${t}</b>` : ''; };
-setInterval(() => document.querySelectorAll('[data-rebours]').forEach(x => { const t = reboursTxt(x.dataset.rebours); x.textContent = t ? '⏳ ' + t : ''; }), 30000);
+setInterval(() => { if (document.hidden) return; document.querySelectorAll('[data-rebours]').forEach(x => { const t = reboursTxt(x.dataset.rebours); x.textContent = t ? '⏳ ' + t : ''; }); }, 1000);
 /* Situation à l'instant présent : plage en cours, sinon prochaine plage. */
 function situation(G){
   const n = maintenant(), auj = n.slice(0,10), h = n.slice(11,16);
@@ -1457,12 +1459,43 @@ function rendreSuivis(){
     }).join('') : `<p class="mut">${B('Aucun autre quartier suivi pour le moment.', 'No other area followed yet.')}</p>`) +
     (svCharge ? `<p class="mut">${B('Mise à jour des programmes…', 'Updating schedules…')}</p>` : '') +
     `<label for="sv-pre" style="margin-top:12px">${B('Me prévenir avant une coupure programmée (mon quartier et les quartiers suivis)', 'Warn me before a scheduled outage (my area and the areas I follow)')}</label>
-    <select id="sv-pre">${[[0, B('Non', 'No')], [30, B('30 min avant', '30 min before')], [60, B('1 h avant', '1 h before')], [120, B('2 h avant', '2 h before')], [180, B('3 h avant', '3 h before')]].map(o => `<option value="${o[0]}"${o[0] === p ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>
+    <select id="sv-pre">${[[0, B('Non', 'No')], [5, B('5 min avant', '5 min before')], [10, B('10 min avant', '10 min before')], [15, B('15 min avant', '15 min before')], [30, B('30 min avant', '30 min before')], [60, B('1 h avant', '1 h before')], [120, B('2 h avant', '2 h before')], [180, B('3 h avant', '3 h before')]].map(o => `<option value="${o[0]}"${o[0] === p ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>
     <p class="mut">${!p ? B('Pré-alerte désactivée.', 'Pre-alert off.')
       : (!DB.push ? B('⚠ Activez les notifications (onglet Alertes) pour recevoir ces pré-alertes même application fermée. ', '⚠ Turn on notifications (Alerts tab) to get these pre-alerts even with the app closed. ') : '')
         + (prochaine ? B(`Prochaine pré-alerte : <b>${dateHeure(new Date(prochaine.debut.getTime() - p * 60e3))}</b>, pour ${esc(prochaine.q)} (coupure de ${esc(prochaine.deb)} à ${esc(prochaine.fin)}).`, `Next pre-alert: <b>${dateHeure(new Date(prochaine.debut.getTime() - p * 60e3))}</b>, for ${esc(prochaine.q)} (outage from ${esc(prochaine.deb)} to ${esc(prochaine.fin)}).`)
+            + B(' Début de la coupure', ' Outage starts') + rebours(prochaine) + '. '
+            + B("Si l'application est ouverte à ce moment-là, une sonnerie retentit aussi.", 'If the app is open at that moment, an alarm also rings.')
           : B('Aucune coupure programmée à venir pour le moment.', 'No upcoming scheduled outage for now.'))
         + ' ' + B("Le programme est relu à chaque ouverture de l'application : ouvrez-la au moins une fois par jour pour que les pré-alertes restent à jour.", 'The schedule is re-read each time the app opens: open it at least once a day so pre-alerts stay up to date.')}</p>`;
+  armerAlarme();
+}
+/* Sonnerie dans l'application à l'heure de la pré-alerte (si elle est ouverte) : sirène et bandeau « Arrêter ».
+   Application fermée, c'est la notification envoyée par le serveur qui prévient. */
+let preMinuteur = 0;
+function armerAlarme(){
+  clearTimeout(preMinuteur);
+  const p = preavis();
+  if (!p) return;
+  const sonnes = Array.isArray(DB.preSonnes) ? DB.preSonnes : [], n = Date.now();
+  const c = coupuresAVenir().find(x => !sonnes.includes(x.k + '|' + p) && x.debut.getTime() > n);
+  if (!c) return;
+  const dans = c.debut.getTime() - p * 60e3 - n;
+  preMinuteur = setTimeout(() => preSonner(c, p), Math.min(Math.max(dans, 0), 2147483000));
+}
+function preSonner(c, p){
+  if (!(c.debut.getTime() > Date.now())) return armerAlarme();   // coupure déjà commencée : rien
+  DB.preSonnes = [c.k + '|' + p, ...(Array.isArray(DB.preSonnes) ? DB.preSonnes : [])].slice(0, 50); sauver();
+  sireneJouer(25);
+  const el = document.createElement('div');
+  el.className = 'tip w'; el.setAttribute('role', 'alert');
+  el.style.cssText = 'position:fixed;inset:12px 12px auto 12px;margin:0;width:auto;z-index:99;box-shadow:0 4px 18px rgba(0,0,0,.25)';
+  el.innerHTML = `<b>⚡ ${B(`Coupure à ${esc(c.q)}`, `Outage in ${esc(c.q)}`)}</b>${rebours(c)}<br>${B(`Programme officiel : de ${esc(c.deb)} à ${esc(c.fin)}. Chargez téléphones et lampes, débranchez les appareils fragiles.`, `Official schedule: from ${esc(c.deb)} to ${esc(c.fin)}. Charge phones and lamps, unplug fragile appliances.`)}<br><button type="button" style="margin-top:8px">🔇 ${B('Arrêter la sonnerie', 'Stop the alarm')}</button>`;
+  el.querySelector('button').onclick = () => { sireneStop(); el.remove(); };
+  // au premier plan, même au-dessus d'une fenêtre ouverte (popover), sinon simple bandeau fixe
+  if (el.showPopover) el.setAttribute('popover', 'manual');
+  document.body.appendChild(el);
+  try { if (el.showPopover) el.showPopover(); } catch(e) {}
+  armerAlarme();
 }
 function svInit(){
   const el = $('sv-carte');
