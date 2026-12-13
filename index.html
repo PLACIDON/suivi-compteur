@@ -785,7 +785,19 @@ button.chip small{font-weight:400;color:var(--mut)}
 #k-lmap{height:min(64vh,520px);min-height:340px;border-radius:16px;overflow:hidden;border:1px solid var(--line2);background:#e5e7eb;z-index:0}
 #k-lmap .leaflet-control-attribution{font-size:10px}
 .lm{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#fff;font:700 11px/1 system-ui,sans-serif;box-sizing:border-box}
-.lm.on{background:#22C55E}.lm.prog{background:#F59E0B}.lm.off{background:#EF4444}.lm.inc{background:#9CA3AF}
+.lm.on{background:#22C55E}.lm.prog{background:#F59E0B}.lm.off{background:#EF4444}.lm.inc{background:#9CA3AF}.lm.inst{background:#8B5CF6}
+.lm.inst{animation:lm-puls 1.8s ease-out infinite}
+.pt.inst{background:#8B5CF6}
+#g-instable{background:#8B5CF6!important;color:#fff!important;border:0!important}
+#k-bref{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 10px}
+#k-bref div{border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;background:var(--card)}
+#k-bref b{display:block;font-size:20px;line-height:1.2}
+#k-bref small{display:block;font-size:11px;line-height:1.25;opacity:.8}
+#k-fil li{margin:0 0 6px;list-style:none}
+#k-fil ul{padding:0;margin:6px 0 0}
+.cm-etapes{display:grid;gap:8px;margin:8px 0 0;padding:0;counter-reset:cm}
+.cm-etapes li{list-style:none;display:flex;gap:10px;align-items:flex-start}
+.cm-etapes li::before{counter-increment:cm;content:counter(cm);flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--accfg);font-weight:700;font-size:13px}
 .lm.p{border-width:1.5px}
 .lm-retour{background:#fff;color:#111827;border:0;border-radius:10px;padding:8px 12px;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
 .lm-retour[hidden]{display:none}
@@ -1518,10 +1530,18 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
     <div id="g-sig" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
       <h2>Signalements des habitants</h2>
       <div id="g-sig-etat"></div>
-      <div class="row"><button id="g-coupe" style="background:#b91c1c;color:#fff;margin-top:4px">Coupé chez moi</button><button id="g-revenu" style="background:#fde68a;color:#422006;border:1px solid #f5c542;margin-top:4px">Le courant est revenu</button></div>
+      <div class="row"><button id="g-coupe" style="background:#b91c1c;color:#fff;margin-top:4px">Coupé chez moi</button><button id="g-revenu" style="background:#fde68a;color:#422006;border:1px solid #f5c542;margin-top:4px">Le courant est revenu</button><button id="g-instable" style="margin-top:4px">⚡ Courant instable</button></div>
+      <p class="mut" style="margin-top:2px">« Courant instable » : le courant va et vient, ou la tension est trop faible (ampoules pâles, appareils qui ne démarrent pas).</p>
       <p class="mut" id="g-sig-msg"></p>
       <div id="g-sig-autres"></div>
       <p class="mut">Signalement anonyme : seuls le quartier, l'état et l'heure sont envoyés. Une coupure est indiquée comme confirmée à partir de 3 signalements.</p>
+      <details style="margin-top:6px"><summary><b>Comment ça marche ?</b></summary>
+        <ol class="cm-etapes">
+          <li><span><b>Je signale.</b> D'un geste, je dis ce que je vis chez moi : coupé, revenu ou instable.</span></li>
+          <li><span><b>L'application recoupe.</b> Elle regroupe les signalements récents du même quartier, un seul par téléphone.</span></li>
+          <li><span><b>Les voisins confirment.</b> Plus il y a de personnes, plus le signalement est récent, plus la fiabilité monte.</span></li>
+          <li><span><b>Chacun s'organise.</b> La carte, le programme officiel et les derniers signalements aident tout le quartier à prévoir.</span></li>
+        </ol></details>
     </div>
   </div>
   <div class="card" id="pa-carte"></div>
@@ -1529,9 +1549,11 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
   <div class="card" id="sv-carte"></div>
   <div class="card"><h2>Carte lumière du Cameroun</h2>
     <p class="mut" id="k-etat"></p>
+    <div id="k-bref" hidden></div>
     <div id="k-carte"></div>
     <div id="k-leg" class="mut" style="margin-top:8px"><span><i class="pt on"></i>Rien d'annoncé</span><span><i class="pt prog"></i>Coupure programmée en cours</span><span><i class="pt off"></i>Coupure confirmée par les habitants</span><span><i class="pt inc"></i>Information indisponible</span></div>
     <div id="k-det"></div>
+    <div id="k-fil" hidden></div>
     <div id="k-zones" style="margin-top:8px"></div>
     <div id="k-villes" hidden><label for="k-ville-sel">Carte d'une ville, quartier par quartier</label><select id="k-ville-sel"></select></div>
     <button class="sec" id="k-maj">Afficher la carte</button>
@@ -1791,7 +1813,7 @@ const D = {
   "Estimé":"Estimated", "Aucune recharge enregistrée.":"No top-up recorded.", "Supprimer":"Delete", "kWh disponibles":"kWh available", "Aucun relevé enregistré.":"No reading recorded.", "Cumul déjà acheté":"Already bought", "kWh obtenus":"kWh obtained", "Prix (FCFA/kWh)":"Price (FCFA/kWh)", "au-delà":"beyond",
   "Appareil":"Appliance", "h/jour":"h/day", "kWh/mois":"kWh/month", "FCFA/mois":"FCFA/month", "Aucun appareil enregistré.":"No appliance recorded.", "Horaire":"Time", "Remarque":"Note", "Aucune coupure notée.":"No outage recorded.", "Lieux":"Places", "Motif":"Reason",
   "Cherchez votre quartier ci-dessous, puis touchez « Choisir comme mon quartier » : sa situation s'affichera ici à chaque ouverture.":"Search for your neighbourhood below, then tap “Set as my neighbourhood”: its status will show here each time you open the app.",
-  "Signalements des habitants":"Residents' reports", "Coupé chez moi":"Power cut here", "Le courant est revenu":"Power is back", "Signalement anonyme : seuls le quartier, l'état et l'heure sont envoyés. Une coupure est indiquée comme confirmée à partir de 3 signalements.":"Anonymous report: only the neighbourhood, the status and the time are sent. An outage is shown as confirmed from 3 reports.",
+  "Signalements des habitants":"Residents' reports", "Coupé chez moi":"Power cut here", "Le courant est revenu":"Power is back", "⚡ Courant instable":"⚡ Unstable power", "« Courant instable » : le courant va et vient, ou la tension est trop faible (ampoules pâles, appareils qui ne démarrent pas).":"“Unstable power”: the power keeps going off and on, or the voltage is too low (dim bulbs, appliances that will not start).", "Comment ça marche ?":"How does it work?", "Je signale.":"I report.", "D'un geste, je dis ce que je vis chez moi : coupé, revenu ou instable.":"With one tap, I say what is happening at home: cut, back or unstable.", "L'application recoupe.":"The app cross-checks.", "Elle regroupe les signalements récents du même quartier, un seul par téléphone.":"It groups the recent reports from the same neighbourhood, one per phone.", "Les voisins confirment.":"Neighbours confirm.", "Plus il y a de personnes, plus le signalement est récent, plus la fiabilité monte.":"The more people and the more recent the report, the higher the reliability.", "Chacun s'organise.":"Everyone gets organised.", "La carte, le programme officiel et les derniers signalements aident tout le quartier à prévoir.":"The map, the official schedule and the latest reports help the whole neighbourhood plan ahead.", "Signalement anonyme : seuls le quartier, l'état et l'heure sont envoyés. Une coupure est indiquée comme confirmée à partir de 3 signalements.":"Anonymous report: only the neighbourhood, the status and the time are sent. An outage is shown as confirmed from 3 reports.",
   "Coupures par quartier et suivi du compteur prépayé":"Outages by neighbourhood and prepaid meter tracking", "Mon quartier maintenant":"My neighbourhood now", "À savoir":"Good to know", "Coupures":"Outages", "Accueil":"Home", "Coupures et cartes":"Outages and maps", "Programme du quartier, signalements, carte lumière, mes coupures":"Neighbourhood schedule, reports, light map, my outages", "Consommation, dépenses du mois, bilan, conseils":"Use, monthly spending, summary, tips", "Compteur":"Meter", "🧮 Simulateur":"🧮 Simulator", "Combien de kWh pour une somme donnée":"How many kWh for a given amount", "Chargement du programme…":"Loading the schedule…", "Programme pas encore chargé.":"Schedule not loaded yet.", "Aucune coupure programmée pour ce quartier. Vérifiez l'orthographe du quartier si cela vous étonne.":"No outage scheduled for this neighbourhood. Check the spelling if this surprises you.",
   "Tapez le nom de n'importe quel quartier pour voir son programme de coupures, lu en direct sur le site officiel.":"Type any neighbourhood name to see its outage schedule, read live from the official site.", "Recherche en cours…":"Searching…", "Impossible de joindre le site officiel. Vérifiez votre connexion et réessayez.":"Cannot reach the official site. Check your connection and try again.", "Choisir comme mon quartier":"Set as my neighbourhood", "Chargement des suggestions…":"Loading suggestions…", "Aucun lieu ressemblant dans le programme actuel de cette zone.":"No similar place in the current schedule for this area.", "Aucune coupure programmée à venir.":"No upcoming outage scheduled.",
   "Commencez par enregistrer vos recharges (onglet Recharges), avec les kWh indiqués sur le reçu.":"Start by recording your top-ups (Top-ups tab), with the kWh shown on the receipt.", "Faites un relevé du code 801 de temps en temps (onglet Relevés) : avec deux relevés, l'application calcule votre consommation par jour et les jours restants.":"Take a reading with code 801 from time to time (Readings tab): with two readings, the app computes your daily consumption and the days left.", "Votre énergie disponible suffit jusqu'à la fin du mois.":"Your available energy will last until the end of the month.", "Attention : il reste moins de 3 jours d'énergie.":"Warning: less than 3 days of energy left.",
@@ -2406,6 +2428,11 @@ function autoOfficiel(){
 const SIG = {url:'https://byezbuxezwhfjyomnial.supabase.co', cle:'sb_publishable_AjZbFPpT5VAl0AlPY04O9Q_TUrx-Fgm'};
 const SEUIL_SIG = 3;
 const sigActif = () => !!(SIG.url && SIG.cle);
+/* Fiabilité d'une coupure signalée : nombre de téléphones différents et fraîcheur du dernier signalement. */
+const fiabilite = (n, t) => { const min = t ? (Date.now() - new Date(t).getTime()) / 60e3 : 999;
+  return n >= 5 || (n >= SEUIL_SIG && min <= 30) ? ['haute', B('élevée', 'high')] : n >= SEUIL_SIG ? ['moy', B('moyenne', 'medium')] : ['basse', B('faible', 'low')]; };
+const ilYa = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60e3)); return m < 1 ? B("à l'instant", 'just now') : m < 60 ? B(`il y a ${m} min`, `${m} min ago`) : B(`il y a ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`, `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} ago`); };
+const fiabTxt = s => { const [, f] = fiabilite(s.coupes, s.dernier_coupe || s.dernier); return B(`Fiabilité ${f}`, `Reliability ${f}`) + ' · ' + B(`${s.coupes} personne(s)`, `${s.coupes} person(s)`) + (s.dernier_coupe ? ', ' + B('dernier signalement ', 'last report ') + ilYa(s.dernier_coupe) : ''); };
 let sig = {zone:null, lignes:[], err:false, msg:''};
 if (!DB.appareil) { const a = new Uint8Array(16); crypto.getRandomValues(a); DB.appareil = [...a].map(x => x.toString(16).padStart(2,'0')).join(''); sauver(); }
 async function rpc(fn, args){
@@ -2429,6 +2456,7 @@ async function signaler(etat){
   try {
     const r = await rpc('signaler', {p_zone:S.zone, p_quartier:norm(q), p_libelle:q.slice(0,60), p_etat:etat, p_appareil:DB.appareil});
     sig.msg = r === 'ok' ? B('Merci, signalement envoyé.', 'Thank you, report sent.')
+      : r === 'invalide' && etat === 'instable' ? B('Signalement refusé.', 'Report rejected.')
       : r === 'deja' ? B('Vous avez déjà envoyé ce signalement il y a moins de 30 minutes.', 'You already sent this report less than 30 minutes ago.')
       : r === 'trop' ? B('Trop de signalements envoyés. Réessayez dans une heure.', 'Too many reports sent. Try again in an hour.')
       : B('Signalement refusé.', 'Report rejected.');
@@ -2447,8 +2475,10 @@ function rendreSig(){
   const L = sig.zone === S.zone ? sig.lignes : [], m = L.find(l => l.quartier === nq);
   $('g-sig-etat').innerHTML = !q || !S.zone ? `<div class="tip">${B('Choisissez votre quartier et sa ville pour voir et envoyer des signalements.', 'Choose your neighbourhood and its city to see and send reports.')}</div>`
     : sig.err ? `<div class="tip w">${B('Signalements indisponibles pour le moment.', 'Reports unavailable right now.')}</div>`
-    : m && m.coupes >= SEUIL_SIG ? `<div class="tip w">${B(`<b>Coupure signalée par ${m.coupes} personnes</b> depuis ${heure(m.depuis)}.`, `<b>Outage reported by ${m.coupes} people</b> since ${heure(m.depuis)}.`)}</div>`
+    : m && m.coupes >= SEUIL_SIG ? `<div class="tip w">${B(`<b>Coupure signalée par ${m.coupes} personnes</b> depuis ${heure(m.depuis)}.`, `<b>Outage reported by ${m.coupes} people</b> since ${heure(m.depuis)}.`)}<br><small>${fiabTxt(m)}</small></div>`
+    : m && m.instables >= SEUIL_SIG ? `<div class="tip w">${B(`<b>Courant instable</b>, signalé par ${m.instables} personnes.`, `<b>Unstable power</b>, reported by ${m.instables} people.`)} ${B('Débranchez les appareils fragiles (télé, ordinateur, réfrigérateur) ou protégez-les.', 'Unplug fragile appliances (TV, computer, fridge) or protect them.')}</div>`
     : m && m.coupes > 0 ? `<div class="tip">${B(`${m.coupes} signalement(s) de coupure depuis ${heure(m.depuis)}, à confirmer.`, `${m.coupes} outage report(s) since ${heure(m.depuis)}, to be confirmed.`)}</div>`
+    : m && m.instables > 0 ? `<div class="tip">${B(`${m.instables} signalement(s) de courant instable, à confirmer.`, `${m.instables} unstable-power report(s), to be confirmed.`)}</div>`
     : m && m.revenus > 0 ? `<div class="tip">${B(`Courant revenu, signalé par ${m.revenus} personne(s) à ${heure(m.dernier)}.`, `Power back, reported by ${m.revenus} person(s) at ${heure(m.dernier)}.`)}</div>`
     : `<div class="tip">${B('Aucun signalement en cours dans votre quartier.', 'No current report in your neighbourhood.')}</div>`;
   $('g-sig-msg').textContent = sig.msg;
@@ -2547,7 +2577,7 @@ function ptRendre(garder){
    Mêmes données que la carte schématique (programme officiel + signalements), placées sur une vraie carte
    qu'on fait glisser et qu'on zoome. Sans Leaflet (fichier absent), la carte schématique reste. */
 const LM = {map:null, pts:null, vue:'', etat:null, tuileKo:false};
-const COUL_LM = {on:'#22C55E', prog:'#F59E0B', off:'#EF4444', inc:'#9CA3AF'};
+const COUL_LM = {on:'#22C55E', prog:'#F59E0B', off:'#EF4444', inst:'#8B5CF6', inc:'#9CA3AF'};
 function carteL(){
   if (LM.map) return LM.map;
   if (!window.L) return null;
@@ -2558,7 +2588,7 @@ function carteL(){
     .on('tileerror', () => { if (!LM.tuileKo) { LM.tuileKo = true; lEtat(); } }).on('tileload', () => { if (LM.tuileKo) { LM.tuileKo = false; lEtat(); } }).addTo(m);
   LM.pts = L.layerGroup().addTo(m);
   const leg = L.control({position:'bottomleft'});
-  leg.onAdd = () => { const d = L.DomUtil.create('div', 'lm-leg'); d.innerHTML = '<b>' + B('Légende', 'Legend') + '</b>' + [['on', B("Rien d'annoncé", 'Nothing announced')], ['prog', B('Coupure programmée', 'Scheduled outage')], ['off', B('Coupure confirmée', 'Confirmed outage')], ['inc', B('Pas de données', 'No data')]].map(([c, t]) => `<div><i style="background:${COUL_LM[c]}"></i>${t}</div>`).join(''); L.DomEvent.disableClickPropagation(d); return d; };
+  leg.onAdd = () => { const d = L.DomUtil.create('div', 'lm-leg'); d.innerHTML = '<b>' + B('Légende', 'Legend') + '</b>' + [['on', B("Rien d'annoncé", 'Nothing announced')], ['prog', B('Coupure programmée', 'Scheduled outage')], ['off', B('Coupure confirmée', 'Confirmed outage')], ['inst', B('Courant instable', 'Unstable power')], ['inc', B('Pas de données', 'No data')]].map(([c, t]) => `<div><i style="background:${COUL_LM[c]}"></i>${t}</div>`).join(''); L.DomEvent.disableClickPropagation(d); return d; };
   leg.addTo(m);
   const ret = L.control({position:'topleft'});
   ret.onAdd = () => { const b = L.DomUtil.create('button', 'lm-retour'); b.type = 'button'; b.hidden = true; b.textContent = '← ' + B('Cameroun', 'Cameroon'); L.DomEvent.disableClickPropagation(b); b.onclick = () => { carte.vue = null; carte.lieu = null; rendreCarte(); }; return (LM.retour = b); };
@@ -2580,7 +2610,7 @@ function lEtat(){
     : LM.tuileKo ? B('Fond de carte hors ligne', 'Background map offline') : B('À jour à ', 'Updated ') + carte.t.toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'});
 }
 function lPoint(lat, lon, classe, taille, texte, nom, agir){
-  const mk = L.marker([lat, lon], {icon:L.divIcon({className:'', html:`<span class="lm ${classe}">${texte}</span>`, iconSize:[taille, taille]}), title:nom, alt:nom, keyboard:!/ p\b/.test(classe), riseOnHover:true, zIndexOffset:/off|prog/.test(classe) ? 500 : 0});
+  const mk = L.marker([lat, lon], {icon:L.divIcon({className:'', html:`<span class="lm ${classe}">${texte}</span>`, iconSize:[taille, taille]}), title:nom, alt:nom, keyboard:!/ p\b/.test(classe), riseOnHover:true, zIndexOffset:/off|prog|inst/.test(classe) ? 500 : 0});
   mk.on('click', agir).addTo(LM.pts);
   return mk;
 }
@@ -2612,6 +2642,24 @@ function lVille(V, classe, dedans){
     if (sel) mk.bindTooltip(esc(l[0]), {permanent:true, direction:'top', offset:[0, -12]});
   });
   lEtat();
+}
+
+/* ---------- Situation en bref et derniers signalements, autour de la carte ----------
+   Les chiffres comptent les 12 zones de la carte (régions, plus Douala et Yaoundé), qui couvrent le pays sans doublon. */
+function rendreBref(pret){
+  const b = $('k-bref'), f = $('k-fil');
+  b.hidden = f.hidden = !pret;
+  if (!pret) return;
+  let prog = 0, off = 0, inst = 0, att = 0;
+  AMPOULES.forEach(([zone]) => { const e = carte.z[zone]; if (!e) return; prog += e.prog.length; e.sig.forEach(s => { if (s.coupes >= SEUIL_SIG) off++; else if (s.coupes > 0) att++; if (s.instables >= SEUIL_SIG) inst++; }); });
+  b.innerHTML = [[prog, '#F59E0B', B('coupures programmées en cours', 'scheduled outages in progress')], [off, '#EF4444', B('coupures confirmées', 'confirmed outages')], [inst, '#8B5CF6', B('courant instable', 'unstable power')], [att, 'var(--mut)', B('signalements à confirmer', 'reports to be confirmed')]]
+    .map(([n, c, t]) => `<div><b style="color:${c}">${n}</b><small>${t}</small></div>`).join('');
+  b.setAttribute('aria-label', B('La situation en bref', 'The situation at a glance'));
+  const F = carte.fil, ico = {coupe:'🔴', revenu:'🟢', instable:'🟣'}, mot = {coupe:B('coupé', 'cut'), revenu:B('courant revenu', 'power back'), instable:B('courant instable', 'unstable power')};
+  const zoneNom = z => VILLES[z] ? VILLES[z].nom : nomCarte(z);
+  f.innerHTML = `<h3 style="margin:14px 0 4px;font-size:15px">${B('Derniers signalements', 'Latest reports')}</h3>` + (F == null ? `<p class="mut">${B('Indisponibles pour le moment.', 'Unavailable right now.')}</p>`
+    : !F.length ? `<p class="mut">${B("Aucun signalement depuis 6 heures. Quand le courant est coupé chez vous, touchez « Coupé chez moi » plus haut : vos voisins le verront ici.", 'No report in the last 6 hours. When your power is cut, tap “Power cut here” above: your neighbours will see it here.')}</p>`
+    : '<ul>' + F.map(x => `<li>${ico[x.etat] || '•'} <b>${esc(x.libelle)}</b> <span class="mut">(${esc(zoneNom(x.zone))})</span> · ${mot[x.etat] || esc(x.etat)} · <span class="mut">${ilYa(x.quand)}</span></li>`).join('') + '</ul>');
 }
 
 /* ---------- Carte lumière ----------
@@ -2647,14 +2695,16 @@ async function chargerCarte(force){
       e.prog = [...enCours.values()].sort((a,b) => a.nom.localeCompare(b.nom));
       e.avenir = [...plusTard].filter(q => !enCours.has(q)).length;
     }
-    if (sigActif()) try { const l = await rpc('etat_quartiers', {p_zone:V ? V.sig : zone}); e.sig = (Array.isArray(l) ? l : []).filter(s => s.coupes > 0).sort((a,b) => b.coupes - a.coupes); } catch(er){}
+    if (sigActif()) try { const l = await rpc('etat_quartiers', {p_zone:V ? V.sig : zone}); e.sig = (Array.isArray(l) ? l : []).filter(s => s.coupes > 0 || s.instables > 0).sort((a,b) => b.coupes - a.coupes || (b.instables || 0) - (a.instables || 0)); } catch(er){}
     z[zone] = e;
   }));
-  carte = {...carte, z, t:new Date(), charge:false};
+  let fil = null;
+  if (sigActif()) try { const l = await rpc('derniers_signalements', {p_zone:''}); fil = Array.isArray(l) ? l : []; } catch(er){}
+  carte = {...carte, z, fil, t:new Date(), charge:false};
   rendreCarte();
 }
-const etatCarte = e => !e ? 'inc' : e.sig.some(s => s.coupes >= SEUIL_SIG) ? 'off' : e.prog.length ? 'prog' : e.err ? 'inc' : 'on';
-const nbCarte = e => { const s = etatCarte(e); return s === 'off' ? e.sig.filter(x => x.coupes >= SEUIL_SIG).length : s === 'prog' ? e.prog.length : 0; };
+const etatCarte = e => !e ? 'inc' : e.sig.some(s => s.coupes >= SEUIL_SIG) ? 'off' : e.sig.some(s => s.instables >= SEUIL_SIG) ? 'inst' : e.prog.length ? 'prog' : e.err ? 'inc' : 'on';
+const nbCarte = e => { const s = etatCarte(e); return s === 'off' ? e.sig.filter(x => x.coupes >= SEUIL_SIG).length : s === 'inst' ? e.sig.filter(x => x.instables >= SEUIL_SIG).length : s === 'prog' ? e.prog.length : 0; };
 function rendreCarte(){
   const pret = !!carte.t;
   $('k-maj').textContent = carte.charge ? B('Chargement…', 'Loading…') : pret ? B('Actualiser la carte', 'Refresh the map') : B('Afficher la carte', 'Show the map');
@@ -2664,6 +2714,7 @@ function rendreCarte(){
     : B('La carte lit le programme de tout le pays (environ 1 Mo de données). Elle se chargera ensuite à chaque ouverture.', 'The map reads the schedule for the whole country (about 1 MB of data). It will then load at each opening.');
   $('k-leg').hidden = $('k-zones').hidden = !pret;
   if (window.L) $('k-leg').hidden = true;   // la carte réelle a sa propre légende
+  rendreBref(pret);
   $('k-villes').hidden = !pret || !!carte.vue;
   if (pret && carte.vue) return rendreVille();
   if (carteL()) lPays(pret);
@@ -2678,9 +2729,10 @@ function rendreCarte(){
   $('k-zones').innerHTML = pret ? AMPOULES.map(([zone]) => { const e = carte.z[zone], nb = nbCarte(e); return `<button class="chip${carte.sel === zone ? ' sel' : ''}" data-z="${zone}"><i class="pt ${etatCarte(e)}"></i>${esc(nomCarte(zone))}${nb ? ' <small>' + nb + '</small>' : ''}</button>`; }).join('') : '';
   const e = pret && carte.sel ? carte.z[carte.sel] : null;
   if (!e) { $('k-det').innerHTML = ''; return; }
-  const max = 20, conf = e.sig.filter(s => s.coupes >= SEUIL_SIG), att = e.sig.filter(s => s.coupes < SEUIL_SIG);
+  const max = 20, conf = e.sig.filter(s => s.coupes >= SEUIL_SIG), att = e.sig.filter(s => s.coupes > 0 && s.coupes < SEUIL_SIG), inst = e.sig.filter(s => s.instables > 0);
   let t = `<p style="margin:8px 0 6px"><b>${esc(nomCarte(carte.sel))}</b></p>`;
-  if (conf.length) t += `<div class="tip w"><b>${B('Coupure confirmée par les habitants', 'Outage confirmed by residents')}</b> : ${conf.map(s => esc(s.libelle) + ' (' + s.coupes + ')').join(', ')}.</div>`;
+  if (conf.length) t += `<div class="tip w"><b>${B('Coupure confirmée par les habitants', 'Outage confirmed by residents')}</b> :<br>${conf.map(s => '<b>' + esc(s.libelle) + '</b> <small class="mut">' + fiabTxt(s) + '</small>').join('<br>')}</div>`;
+  if (inst.length) t += `<div class="tip${inst.some(s => s.instables >= SEUIL_SIG) ? ' w' : ''}"><b>⚡ ${B('Courant instable', 'Unstable power')}</b> : ${inst.map(s => esc(s.libelle) + ' (' + s.instables + ')').join(', ')}${inst.some(s => s.instables < SEUIL_SIG) ? ' · ' + B('moins de 3 signalements : à confirmer', 'fewer than 3 reports: to be confirmed') : ''}.</div>`;
   if (e.prog.length) t += `<div class="tip w"><b>${B(`Coupure programmée en cours dans ${e.prog.length} lieu(x)`, `Scheduled outage in progress in ${e.prog.length} place(s)`)}</b> : ${e.prog.slice(0, max).map(p => esc(p.nom.toUpperCase()) + ' <span class="mut">' + esc(p.deb) + '–' + esc(p.fin) + '</span>').join(', ')}${e.prog.length > max ? B(` et ${e.prog.length - max} autres`, ` and ${e.prog.length - max} more`) : ''}.</div>`;
   if (att.length) t += `<div class="tip">${B('Signalements à confirmer', 'Reports to be confirmed')} : ${att.map(s => esc(s.libelle) + ' (' + s.coupes + ')').join(', ')}.</div>`;
   if (e.err) t += `<div class="tip w">${B('Programme officiel indisponible pour cette zone.', 'Official schedule unavailable for this area.')}</div>`;
@@ -2757,7 +2809,7 @@ function rendreVille(){
   e.prog.forEach(p => { const i = situer(V, p.nom); i < 0 ? hors.push(p.nom) : noter(i, 'prog', p); });
   e.tard.forEach(p => { const i = situer(V, p.nom); if (i >= 0) noter(i, 'tard', p); });
   e.sig.forEach(s => { const i = V.idx.get(s.quartier); if (i !== undefined) noter(i, 'sig', s); });
-  const classe = i => { const s = etat.get(i); return !s ? 'on' : s.sig.some(x => x.coupes >= SEUIL_SIG) ? 'off' : s.prog.length ? 'prog' : 'on'; };
+  const classe = i => { const s = etat.get(i); return !s ? 'on' : s.sig.some(x => x.coupes >= SEUIL_SIG) ? 'off' : s.sig.some(x => x.instables >= SEUIL_SIG) ? 'inst' : s.prog.length ? 'prog' : 'on'; };
   const dedans = l => l[1] >= V.lon[0] && l[1] <= V.lon[1] && l[2] >= V.lat[0] && l[2] <= V.lat[1];
   let points = '', ampoules = '', noms = '';
   V.lieux.forEach((l, i) => {
@@ -2775,9 +2827,10 @@ function rendreVille(){
   let t = '';
   if (carte.lieu != null && V.lieux[carte.lieu]) {
     const s = etat.get(carte.lieu) || {prog:[], tard:[], sig:[]}, h = p => esc(p.nom.toUpperCase()) + ' <span class="mut">' + esc(p.deb) + '–' + esc(p.fin) + '</span>';
-    const conf = s.sig.filter(x => x.coupes >= SEUIL_SIG), att = s.sig.filter(x => x.coupes < SEUIL_SIG);
+    const conf = s.sig.filter(x => x.coupes >= SEUIL_SIG), att = s.sig.filter(x => x.coupes > 0 && x.coupes < SEUIL_SIG), inst = s.sig.filter(x => x.instables > 0);
     t += `<p style="margin:8px 0 6px"><b>${esc(V.lieux[carte.lieu][0])}</b></p>`;
-    if (conf.length) t += `<div class="tip w"><b>${B('Coupure confirmée par les habitants', 'Outage confirmed by residents')}</b> (${conf[0].coupes}).</div>`;
+    if (conf.length) t += `<div class="tip w"><b>${B('Coupure confirmée par les habitants', 'Outage confirmed by residents')}</b><br><small>${fiabTxt(conf[0])}</small></div>`;
+    if (inst.length) t += `<div class="tip${inst[0].instables >= SEUIL_SIG ? ' w' : ''}"><b>⚡ ${B('Courant instable', 'Unstable power')}</b> (${inst[0].instables})${inst[0].instables < SEUIL_SIG ? ' · ' + B('à confirmer', 'to be confirmed') : ''}.</div>`;
     if (s.prog.length) t += `<div class="tip w"><b>${B('Coupure programmée en cours', 'Scheduled outage in progress')}</b> : ${s.prog.map(h).join(', ')}.</div>`;
     if (s.tard.length) t += `<div class="tip">${B("Plus tard aujourd'hui", 'Later today')} : ${s.tard.map(h).join(', ')}.</div>`;
     if (att.length) t += `<div class="tip">${B(`${att[0].coupes} signalement(s) de coupure, à confirmer.`, `${att[0].coupes} outage report(s), to be confirmed.`)}</div>`;
@@ -5197,6 +5250,7 @@ $('q-save').onclick = () => {
 };
 $('g-coupe').onclick = () => { if (!panneOuverte()) { pannes().push({id:uid(), deb:maintenant(), fin:null, src:'bouton'}); sauver(); rendre(); } signaler('coupe'); };
 $('g-revenu').onclick = () => { const x = panneOuverte(); if (x) { x.fin = maintenant(); sauver(); rendre(); } signaler('revenu'); };
+$('g-instable').onclick = () => signaler('instable');
 $('d-tips').addEventListener('click', e => { if (e.target.id === 'pa-fin2') panneFin(); });
 setInterval(() => { if (!document.hidden) chargerSig(); }, 120000);
 $('x-zone').innerHTML = $('q-zone').innerHTML = ZONES.map(z => `<option value="${z[0]}">${z[1]}</option>`).join('');
@@ -6271,7 +6325,7 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '58 — ' + B('13 déc. 2026', '13 Dec 2026');
+const VERSION = '59 — ' + B('13 déc. 2026', '13 Dec 2026');
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 /* Compteur anonyme d'utilisateurs (supabase-visites.sql) : une fois par jour et par appareil, le numéro d'appareil
    tiré au hasard, la ville choisie, la langue et le mode d'ouverture. Seul l'administrateur voit les totaux. */
