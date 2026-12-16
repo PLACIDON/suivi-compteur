@@ -205,6 +205,7 @@ footer p{margin:2px 0}
   .courbe{stroke-dashoffset:0}.aire{opacity:1}.barres rect{transform:none}
 }
 </style>
+<noscript><style>.ap,.notif,.ligne-q,.code-l{opacity:1!important;transform:none!important}.courbe{stroke-dashoffset:0!important}.aire{opacity:1!important}.barres rect{transform:none!important}</style></noscript>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -439,16 +440,34 @@ footer p{margin:2px 0}
 </div></footer>
 
 <script>
+/* Filet de secours : les blocs sont invisibles tant que le script ne les a pas animés.
+   Si le script plante (vieux navigateur intégré de Facebook sur Android, par exemple),
+   tout s'affiche quand même au bout de 2,5 s. Écrit en JavaScript très ancien exprès. */
+setTimeout(function(){
+  if (window.ac237PresOK) return;
+  var l = document.querySelectorAll('.ap,[data-anim]');
+  for (var i = 0; i < l.length; i++) { if ((' ' + l[i].className + ' ').indexOf(' vu ') < 0) l[i].className += ' vu'; }
+  var c = document.querySelectorAll('[data-compte]');
+  for (var j = 0; j < c.length; j++) { c[j].innerHTML = c[j].getAttribute('data-compte').replace('.', ','); }
+  var w = document.querySelectorAll('[data-largeur]');
+  for (var k = 0; k < w.length; k++) { w[k].style.width = w[k].getAttribute('data-largeur'); }
+}, 2500);
+</script>
+<script>
 (function(){
-  var lang = 'fr', calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Compatible avec les vieux navigateurs : pas de forEach sur les listes d'éléments, pas de closest. */
+  function chaque(liste, fn){ for (var i = 0; i < liste.length; i++) fn(liste[i]); }
+  function lien(el){ while (el && el !== document) { if (el.tagName === 'A') return el; el = el.parentNode; } return null; }
+  var lang = 'fr', calme = false;
+  try { calme = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)').matches : false; } catch(e) {}
   try { lang = localStorage.getItem('ac237-pres-lang') || ((navigator.language || '').slice(0,2) === 'en' ? 'en' : 'fr'); } catch(e) {}
-  function fmt(n, d){ return n.toLocaleString(lang === 'en' ? 'en-GB' : 'fr-FR', {minimumFractionDigits:d, maximumFractionDigits:d}); }
+  function fmt(n, d){ try { return n.toLocaleString(lang === 'en' ? 'en-GB' : 'fr-FR', {minimumFractionDigits:d, maximumFractionDigits:d}); } catch(e) { return n.toFixed(d); } }
   function appliquer(l){
     lang = l;
     document.body.classList.toggle('en', l === 'en');
     document.documentElement.lang = l;
     document.title = l === 'en' ? 'Alerte Coupure 237 — Stay in control of your electricity' : 'Alerte Coupure 237 — Gardez le contrôle sur votre électricité';
-    document.querySelectorAll('[data-compte].fini').forEach(function(e){ e.textContent = fmt(+e.getAttribute('data-compte'), +(e.getAttribute('data-dec') || 0)); });
+    chaque(document.querySelectorAll('[data-compte].fini'), function(e){ e.textContent = fmt(+e.getAttribute('data-compte'), +(e.getAttribute('data-dec') || 0)); });
     try { localStorage.setItem('ac237-pres-lang', l); } catch(e) {}
   }
   document.getElementById('lg').onclick = function(){ appliquer(lang === 'en' ? 'fr' : 'en'); };
@@ -457,24 +476,26 @@ footer p{margin:2px 0}
   // Menu du téléphone
   var bg = document.getElementById('burger'), mm = document.getElementById('menu-mob');
   bg.onclick = function(){ var o = mm.classList.toggle('ouvert'); bg.setAttribute('aria-expanded', o); bg.textContent = o ? '✕' : '☰'; };
-  mm.addEventListener('click', function(e){ if (e.target.closest('a')) { mm.classList.remove('ouvert'); bg.setAttribute('aria-expanded', false); bg.textContent = '☰'; } });
+  mm.addEventListener('click', function(e){ if (lien(e.target)) { mm.classList.remove('ouvert'); bg.setAttribute('aria-expanded', false); bg.textContent = '☰'; } });
 
   // Compteurs qui montent doucement (données de démonstration)
+  var raf = window.requestAnimationFrame || function(f){ return setTimeout(function(){ f(new Date().getTime()); }, 16); };
   function compter(e){
     var fin = +e.getAttribute('data-compte'), d = +(e.getAttribute('data-dec') || 0), t0 = null, duree = 2200;
     if (calme) { e.textContent = fmt(fin, d); e.classList.add('fini'); return; }
-    function pas(t){ if (!t0) t0 = t; var k = Math.min(1, (t - t0) / duree), v = fin * (1 - Math.pow(1 - k, 3)); e.textContent = fmt(v, d); if (k < 1) requestAnimationFrame(pas); else e.classList.add('fini'); }
-    requestAnimationFrame(pas);
+    function pas(t){ if (!t0) t0 = t; var k = Math.min(1, (t - t0) / duree), v = fin * (1 - Math.pow(1 - k, 3)); e.textContent = fmt(v, d); if (k < 1) raf(pas); else e.classList.add('fini'); }
+    raf(pas);
   }
   function animer(z){
     z.classList.add('vu');
-    z.querySelectorAll('[data-compte]').forEach(compter);
-    z.querySelectorAll('[data-largeur]').forEach(function(i){ i.style.width = i.getAttribute('data-largeur'); });
+    chaque(z.querySelectorAll('[data-compte]'), compter);
+    chaque(z.querySelectorAll('[data-largeur]'), function(i){ i.style.width = i.getAttribute('data-largeur'); });
   }
   var cibles = document.querySelectorAll('.ap,[data-anim]');
-  if (!('IntersectionObserver' in window)) { cibles.forEach(animer); return; }
-  var io = new IntersectionObserver(function(es){ es.forEach(function(en){ if (en.isIntersecting) { animer(en.target); io.unobserve(en.target); } }); }, {threshold:.18, rootMargin:'0px 0px -6% 0px'});
-  cibles.forEach(function(c){ io.observe(c); });
+  window.ac237PresOK = true;
+  if (!('IntersectionObserver' in window)) { chaque(cibles, animer); return; }
+  var io = new IntersectionObserver(function(es){ chaque(es, function(en){ if (en.isIntersecting) { animer(en.target); io.unobserve(en.target); } }); }, {threshold:.18, rootMargin:'0px 0px -6% 0px'});
+  chaque(cibles, function(c){ io.observe(c); });
 })();
 </script>
 </body>
