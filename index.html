@@ -1710,6 +1710,29 @@ try{appliquerTheme((JSON.parse(localStorage.getItem('suivi-compteur-v2'))||{}).t
 </nav>
 
 <script>
+/* Compatibilité avec les vieux téléphones (par exemple le navigateur intégré de Facebook sur un Android ancien).
+   Écrit en JavaScript ancien exprès : il doit tourner partout. Le programme principal note qu'il a bien démarré
+   (window.ac237AppOK) ; sinon, l'écran de secours en bas de page s'affiche au lieu d'une page vide. */
+window.ac237AppOK = false;
+function __nn(a, b){ return a === null || a === undefined ? b : a; }
+(function(){
+  function def(o, nom, f){ if (!o[nom]) { try { Object.defineProperty(o, nom, {configurable:true, writable:true, value:f}); } catch(e) { o[nom] = f; } } }
+  def(Array.prototype, 'flat', function(d){
+    d = d === undefined ? 1 : Math.floor(d); var r = [];
+    (function aplatir(a, n){ for (var i = 0; i < a.length; i++) { if (Array.isArray(a[i]) && n > 0) aplatir(a[i], n - 1); else if (i in a) r.push(a[i]); } })(this, d);
+    return r;
+  });
+  def(Array.prototype, 'flatMap', function(fn, t){ return Array.prototype.map.call(this, fn, t).flat(1); });
+  if (!Object.fromEntries) Object.fromEntries = function(it){ var o = {}; Array.from(it).forEach(function(p){ o[p[0]] = p[1]; }); return o; };
+  if (window.NodeList && !NodeList.prototype.forEach) NodeList.prototype.forEach = Array.prototype.forEach;
+  if (window.Element) {
+    def(Element.prototype, 'matches', Element.prototype.msMatchesSelector || Element.prototype.webkitMatchesSelector);
+    def(Element.prototype, 'closest', function(sel){ var el = this; while (el && el.nodeType === 1) { if (el.matches(sel)) return el; el = el.parentElement; } return null; });
+  }
+})();
+</script>
+<script>
+window.ac237AppOK = true; /* le programme principal a bien démarré (voir l'écran de secours en bas de page) */
 /* Carte (leaflet.js), lecteur du boîtier (lecteur.js) et PDF (pdf.js) : chargés après l'affichage de l'accueil, ou au moment
    où on en a besoin, pour ne plus retarder l'ouverture de l'application (ils étaient téléchargés l'un après l'autre avant tout affichage). */
 const SCRIPTS = {};
@@ -1745,7 +1768,7 @@ DB.compteurs.forEach(c => { if (!c.cfg.mode) { c.cfg.mode = 'global'; c.cfg.seui
 let S = DB.compteurs.find(c => c.id === DB.actif) || DB.compteurs[0];
 DB.actif = S.id;
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(DB)); } catch(e){} nuagePlus(); };
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = s => String(__nn(s, '')).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Langue ----------
    Le français est la langue d'écriture. En anglais : les textes fixes sont remplacés à l'affichage d'après le dictionnaire D,
    et les phrases contenant des valeurs sont écrites dans les deux langues sur place avec B(fr, en).
@@ -1966,7 +1989,7 @@ const SRC = 'https://alert.eneo.cm/ajaxOutage.php', SITE = 'https://alert.eneo.c
 let errOff = false, chargeOff = false;
 /* Zones proposées par le site officiel. « v: » filtre sur la ville, « r: » sur la région. */
 const ZONES = [['', 'Tout le pays'], ['v:DOUALA', 'Douala'], ['v:YAOUNDE', 'Yaoundé'], ['r:ADAMAOUA', 'Adamaoua'], ['r:CENTRE', 'Centre'], ['r:EST', 'Est'], ['r:EXTREMENORD', 'Extrême-Nord'], ['r:LITTORAL', 'Littoral'], ['r:NORD', 'Nord'], ['r:NORDOUEST', 'Nord-Ouest'], ['r:OUEST', 'Ouest'], ['r:SUD', 'Sud'], ['r:SUDOUEST', 'Sud-Ouest']];
-const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const norm = s => String(__nn(s, '')).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const dansZone = (x, zone) => !zone || norm(zone[0] === 'v' ? x.ville : x.region) === zone.slice(2);
 const nomZone = zone => zone ? ' — ' + TR((ZONES.find(z => z[0] === zone) || ['', zone])[1]) : '';
 async function chargerOfficiel(manuel){
@@ -1992,7 +2015,7 @@ async function lireRegion(id){
   const r = await fetch(SRC, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'region=' + encodeURIComponent(id)});
   const j = await r.json();
   if (!Array.isArray(j.data)) throw 0;
-  const txt = v => String(v ?? '').trim();
+  const txt = v => String(__nn(v, '')).trim();
   const data = j.data.slice(0,5000).map(x => ({date:txt(x.prog_date), deb:txt(x.prog_heure_debut).slice(0,5), fin:txt(x.prog_heure_fin).slice(0,5), quartier:txt(x.quartier), ville:txt(x.ville), region:txt(x.region), obs:txt(x.observations)})).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date));
   cacheZ.set(id, {t:Date.now(), data});
   return data;
@@ -5117,8 +5140,8 @@ function detectTxt(){
   const D = detecterMode(), nom = m => m === 'global' ? B('Tranche atteinte', 'Tier reached') : B('Progressif', 'Progressive');
   const mois = maintenant().slice(0,7), cumul = rechargesCalc().filter(r => r.mois === mois).reduce((s,r) => s + r.kwhEff, 0);
   const t1 = S.cfg.tranches[0].max, reste = t1 != null && cumul < t1 ? Math.ceil((t1 - cumul) * S.cfg.tranches[0].prix / 500) * 500 : null;
-  const comment = B(`<b>Pas besoin de reçu</b> pour savoir quel mode applique la Socadel. Il suffit d'une recharge qui fait passer le cumul du mois au-dessus de ${f(t1 ?? S.cfg.seuil,0)} kWh, et de noter les kWh vraiment reçus : ils figurent dans le SMS de paiement (Orange Money, MTN MoMo), et sinon le boîtier les affiche avec le code <b>817 ↵</b> juste après la recharge. Saisissez-les dans la case kWh de la recharge (ou via la vérification du compteur) : l'application compare alors d'elle-même les deux modes.`,
-    `<b>No receipt needed</b> to find out which mode Socadel uses. All it takes is a top-up that brings the month's total above ${f(t1 ?? S.cfg.seuil,0)} kWh, and the kWh actually received: they are in the payment SMS (Orange Money, MTN MoMo), otherwise the keypad shows them with code <b>817 ↵</b> right after the top-up. Enter them in the top-up's kWh box (or through the meter check): the app then compares both modes by itself.`)
+  const comment = B(`<b>Pas besoin de reçu</b> pour savoir quel mode applique la Socadel. Il suffit d'une recharge qui fait passer le cumul du mois au-dessus de ${f(__nn(t1, S.cfg.seuil),0)} kWh, et de noter les kWh vraiment reçus : ils figurent dans le SMS de paiement (Orange Money, MTN MoMo), et sinon le boîtier les affiche avec le code <b>817 ↵</b> juste après la recharge. Saisissez-les dans la case kWh de la recharge (ou via la vérification du compteur) : l'application compare alors d'elle-même les deux modes.`,
+    `<b>No receipt needed</b> to find out which mode Socadel uses. All it takes is a top-up that brings the month's total above ${f(__nn(t1, S.cfg.seuil),0)} kWh, and the kWh actually received: they are in the payment SMS (Orange Money, MTN MoMo), otherwise the keypad shows them with code <b>817 ↵</b> right after the top-up. Enter them in the top-up's kWh box (or through the meter check): the app then compares both modes by itself.`)
     + (reste ? ' ' + B(`Ce mois-ci, vous en êtes à ${f(cumul,1)} kWh : une recharge de plus de ${f(reste,0)} F environ franchira le seuil.`, `This month you are at ${f(cumul,1)} kWh: a top-up of more than about ${f(reste,0)} F will cross the threshold.`) : '');
   if (!D.n) return '🔎 ' + comment;
   if (!D.gagnant) return '🔎 ' + B(`${D.n} recharge(s) franchissant un seuil ont leurs kWh, mais elles ne permettent pas encore de trancher entre les deux modes (écarts trop grands ou trop proches, peut-être d'autres frais).`, `${D.n} top-up(s) crossing a threshold have their kWh, but they do not yet settle which mode applies (gaps too large or too close, maybe other fees).`) + '<br>' + comment;
@@ -5127,7 +5150,7 @@ function detectTxt(){
     + (ok ? ' ' + B("C'est le mode réglé.", 'This is the mode set.') : `<br><button type="button" class="sec" id="g-detect-ok" data-mode="${D.gagnant}">${B(`Passer au mode « ${nom(D.gagnant)} »`, `Switch to "${nom(D.gagnant)}" mode`)}</button>`);
 }
 function reglages(){
-  $('g-tr').innerHTML = S.cfg.tranches.map((t,i) => `<div class="tr"><div><label>${B(`Tranche ${i+1} — jusqu'à (kWh)`, `Tier ${i+1} — up to (kWh)`)}</label><input type="number" id="g-max${i}" value="${t.max ?? ''}" ${t.max == null ? `placeholder="${B('au-delà', 'beyond')}" disabled` : ''}></div><div><label>Prix (FCFA/kWh)</label><input type="number" id="g-prix${i}" step="0.01" value="${t.prix}"></div></div>`).join('');
+  $('g-tr').innerHTML = S.cfg.tranches.map((t,i) => `<div class="tr"><div><label>${B(`Tranche ${i+1} — jusqu'à (kWh)`, `Tier ${i+1} — up to (kWh)`)}</label><input type="number" id="g-max${i}" value="${__nn(t.max, '')}" ${t.max == null ? `placeholder="${B('au-delà', 'beyond')}" disabled` : ''}></div><div><label>Prix (FCFA/kWh)</label><input type="number" id="g-prix${i}" step="0.01" value="${t.prix}"></div></div>`).join('');
   $('g-tva').value = S.cfg.tva; $('g-seuil').value = S.cfg.seuil; $('g-mode').value = S.cfg.mode; $('g-usage').value = S.cfg.usage || 'dom';
   $('g-detect').innerHTML = detectTxt();
 }
@@ -5724,7 +5747,7 @@ function icNoeud(e){
 }
 function iconiser(racine){
   if (!racine) return;
-  if (racine.nodeType === 1 && (racine.tagName === 'SELECT' || racine.tagName === 'OPTION' || racine.querySelector?.('option'))) {
+  if (racine.nodeType === 1 && (racine.tagName === 'SELECT' || racine.tagName === 'OPTION' || (racine.querySelector && racine.querySelector('option')))) {
     (racine.tagName === 'OPTION' ? [racine] : racine.querySelectorAll('option')).forEach(o => { if (RX_E1.test(o.text)) o.text = o.text.replace(RX_E, '').trim(); });
   }
   const T = [];
@@ -5757,9 +5780,9 @@ function toast(msg){
   t.classList.add('on'); clearTimeout(toast.m); toast.m = setTimeout(() => t.classList.remove('on'), 2600);
 }
 {
-  const a1 = window.alert.bind(window), c1 = window.confirm.bind(window), net = m => String(m ?? '').replace(RX_E, '').replace(/\s{2,}/g, ' ').trim();
-  window.alert = m => { const t = TR(String(m ?? '')); if (t.length < 90 && /enregistr|ajouté|copié|saved|added|copied/i.test(t) && !/impossible|erreur|error|cannot/i.test(t)) toast(t); else a1(net(t)); };
-  window.confirm = m => c1(net(TR(String(m ?? ''))));
+  const a1 = window.alert.bind(window), c1 = window.confirm.bind(window), net = m => String(__nn(m, '')).replace(RX_E, '').replace(/\s{2,}/g, ' ').trim();
+  window.alert = m => { const t = TR(String(__nn(m, ''))); if (t.length < 90 && /enregistr|ajouté|copié|saved|added|copied/i.test(t) && !/impossible|erreur|error|cannot/i.test(t)) toast(t); else a1(net(t)); };
+  window.confirm = m => c1(net(TR(String(__nn(m, '')))));
 }
 
 /* Pages : titre et description de l'en-tête */
@@ -5891,7 +5914,7 @@ $('sb-voile').onclick = sbFermer;
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') sbFermer();
   // les cartes cliquables (role=button) répondent aussi au clavier
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button][data-p]')) { e.preventDefault(); e.target.click(); }
+  if ((e.key === 'Enter' || e.key === ' ') && (e.target.matches && e.target.matches('[role=button][data-p]'))) { e.preventDefault(); e.target.click(); }
 });
 try { if (localStorage.getItem('ac237-sb-mini') === '1') document.body.classList.add('sb-mini'); } catch(e) {}
 $('sb-pli').onclick = () => {
@@ -5908,7 +5931,7 @@ $('sb').querySelectorAll('.sb-liste button').forEach(b => { b.title = b.textCont
 const ANIM = {};
 function compter(el, v, d = 1){
   if (!el || !isFinite(v)) return;
-  const de = ANIM[el.id] ?? 0; ANIM[el.id] = v;
+  const de = __nn(ANIM[el.id], 0); ANIM[el.id] = v;
   if (matchMedia('(prefers-reduced-motion:reduce)').matches || Math.abs(v - de) < 1e-9) { el.textContent = f(v, d); return; }
   const t0 = performance.now(), du = 700;
   const pas = t => { const k = Math.min(1, (t - t0) / du), e = 1 - Math.pow(1 - k, 3); el.textContent = f(de + (v - de) * e, d); if (k < 1) requestAnimationFrame(pas); };
@@ -5936,7 +5959,7 @@ const NU_CLE = 'ac237-compte', NU_LIE = 'ac237-compte-lie', NU_COPIE = 'suivi-co
 const NU_LOCAL = ['appareil', 'push', 'actif', 'giroVeille', 'giroVus', 'lang', 'theme', 'rappel', 'paDetect', 'carte', 'open'];
 const nuStable = v => v && typeof v === 'object'
   ? (Array.isArray(v) ? '[' + v.map(nuStable).join(',') + ']' : '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + nuStable(v[k])).join(',') + '}')
-  : (JSON.stringify(v) ?? 'null');
+  : (__nn(JSON.stringify(v), 'null'));
 const nuEgal = (a, b) => nuStable(a) === nuStable(b);
 const nuObjet = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const nuIds = a => Array.isArray(a) && a.every(x => nuObjet(x) && x.id != null);
@@ -5977,7 +6000,7 @@ function nuPremiere(loc, dist){
   if (loc.compteurs.length) dist.compteurs = rc.filter(c => !nuVide(c));   // et le compteur vide venu d'un autre appareil aussi
   return loc;
 }
-const nuLire = (k, def = null) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch(e) { return def; } };
+const nuLire = (k, def = null) => { try { return __nn(JSON.parse(localStorage.getItem(k)), def); } catch(e) { return def; } };
 const nuEcrire = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
 const nuBaseCle = () => 'ac237-nuage-base-' + NU.session.user.id;
 
@@ -6083,7 +6106,7 @@ async function nuageSync(manuel){
     for (let essai = 0; ; essai++) {
       if (essai > 4) throw {code:'conflit'};
       const rows = await nuApi('GET', '/rest/v1/sauvegardes?select=donnees,version&user_id=eq.' + uid);
-      const dist = Array.isArray(rows) && rows[0] ? rows[0] : null, base = nuLire(nuBaseCle()) ?? undefined;
+      const dist = Array.isArray(rows) && rows[0] ? rows[0] : null, base = __nn(nuLire(nuBaseCle()), undefined);
       NU.sale = false;
       let loc = nuPartie(DB);
       if (dist && base === undefined) loc = NU.remplacer ? dist.donnees : nuPremiere(loc, dist.donnees);
@@ -6497,5 +6520,30 @@ if (document.readyState === 'complete') setTimeout(chargerFond, 200);
 else addEventListener('load', () => setTimeout(chargerFond, 200), {once:true});
 
 </script>
+<script>
+/* Écran de secours : si le programme principal n'a pas démarré (navigateur trop ancien), on explique quoi faire
+   au lieu de laisser une page vide. JavaScript ancien exprès. */
+setTimeout(function(){
+  if (window.ac237AppOK) return;
+  var android = /Android/i.test(navigator.userAgent || '');
+  var adresse = 'https://placidon.github.io/suivi-compteur/index.html';
+  var chrome = 'intent://placidon.github.io/suivi-compteur/index.html#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(adresse) + ';end';
+  var d = document.createElement('div');
+  d.setAttribute('role', 'alert');
+  d.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#F6F8F7;color:#0F1A15;font:16px/1.5 system-ui,-apple-system,Roboto,Arial,sans-serif;padding:28px 20px;overflow:auto;text-align:center';
+  d.innerHTML = '<div style="max-width:420px;margin:0 auto">'
+    + '<div style="font-size:54px">💡</div>'
+    + '<h1 style="font-size:22px;margin:8px 0 12px">Alerte Coupure 237</h1>'
+    + '<p style="margin:0 0 18px">Le navigateur de cette application est trop ancien pour ouvrir Alerte Coupure 237.<br><b>Ouvrez-la dans Chrome</b> : c\'est gratuit et ça marche tout de suite.</p>'
+    + (android ? '<a href="' + chrome + '" style="display:block;background:#047857;color:#fff;text-decoration:none;font-weight:700;padding:15px;border-radius:14px;margin:0 0 14px">Ouvrir dans Chrome</a>' : '')
+    + '<p style="margin:0 0 8px;color:#4B5A53;font-size:15px">Sinon, touchez <b>⋯</b> en haut à droite, puis <b>« Ouvrir dans le navigateur »</b>, ou copiez cette adresse dans votre navigateur :</p>'
+    + '<p style="margin:0 0 22px;font-weight:700;word-break:break-all">' + adresse + '</p>'
+    + '<hr style="border:0;border-top:1px solid #D3DAD6;margin:0 0 16px">'
+    + '<p style="margin:0;color:#4B5A53;font-size:14px">This browser is too old for Alerte Coupure 237. Please open it in Chrome' + (android ? ' (button above)' : '') + ', or tap ⋯ then “Open in browser”.</p>'
+    + '</div>';
+  document.body.appendChild(d);
+}, 2500);
+</script>
+<noscript><div style="position:fixed;inset:0;z-index:99999;background:#F6F8F7;padding:28px 20px;text-align:center;font:16px/1.5 sans-serif">Alerte Coupure 237 a besoin de JavaScript. Ouvrez ce lien dans Chrome : https://placidon.github.io/suivi-compteur/index.html</div></noscript>
 </body>
 </html>
