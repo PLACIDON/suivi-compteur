@@ -2689,7 +2689,23 @@ function rendreBref(pret){
   const zoneNom = z => VILLES[z] ? VILLES[z].nom : nomCarte(z);
   f.innerHTML = `<h3 style="margin:14px 0 4px;font-size:15px">${B('Derniers signalements', 'Latest reports')}</h3>` + (F == null ? `<p class="mut">${B('Indisponibles pour le moment.', 'Unavailable right now.')}</p>`
     : !F.length ? `<p class="mut">${B("Aucun signalement depuis 6 heures. Quand le courant est coupé chez vous, touchez « Coupé chez moi » plus haut : vos voisins le verront ici.", 'No report in the last 6 hours. When your power is cut, tap “Power cut here” above: your neighbours will see it here.')}</p>`
-    : '<ul>' + F.map(x => `<li>${ico[x.etat] || '•'} <b>${esc(x.libelle)}</b> <span class="mut">(${esc(zoneNom(x.zone))})</span> · ${mot[x.etat] || esc(x.etat)} · <span class="mut">${ilYa(x.quand)}</span></li>`).join('') + '</ul>');
+    : '<ul>' + F.map(x => `<li>${ligneSig(x)} · <span class="mut">${ilYa(x.quand)}</span></li>`).join('') + '</ul>'
+      + `<p class="mut" style="font-size:12px;margin:4px 0 0">${B(`🟠 à confirmer : moins de ${SEUIL_SIG} téléphones · 🔴 confirmé : au moins ${SEUIL_SIG} téléphones du même quartier.`, `🟠 to be confirmed: fewer than ${SEUIL_SIG} phones · 🔴 confirmed: at least ${SEUIL_SIG} phones in the same neighbourhood.`)}</p>`);
+  /* Une ligne de la liste. Nouvelle forme (v2) : nombres de téléphones par état. Ancienne forme : un signalement brut,
+     jamais présenté comme confirmé. */
+  function ligneSig(x){
+    const lieu = `<b>${esc(x.libelle)}</b> <span class="mut">(${esc(zoneNom(x.zone))})</span>`;
+    const nbTxt = n => n > 1 ? B(`${n} signalements`, `${n} reports`) : B('1 signalement', '1 report');
+    if (x.coupes == null && x.instables == null && x.revenus == null) {
+      if (x.etat === 'revenu') return `🟢 ${lieu} · ${mot.revenu}`;
+      return `🟠 ${lieu} · ${mot[x.etat] || esc(x.etat)} · <span class="mut">${B('à confirmer', 'to be confirmed')}</span>`;
+    }
+    const etat = (n, motEtat, icoConf) => n >= SEUIL_SIG ? `${icoConf} ${lieu} · ${motEtat} · <b>✅ ${B('confirmé', 'confirmed')}</b> <span class="mut">(${nbTxt(n)})</span>`
+      : `🟠 ${lieu} · ${motEtat} · <span class="mut">${B('à confirmer', 'to be confirmed')} (${nbTxt(n)})</span>`;
+    if (x.coupes > 0) return etat(x.coupes, mot.coupe, '🔴');
+    if (x.instables > 0) return etat(x.instables, mot.instable, '🟣');
+    return `🟢 ${lieu} · ${mot.revenu}${x.revenus > 1 ? ` <span class="mut">(${nbTxt(x.revenus)})</span>` : ''}`;
+  }
 }
 
 /* ---------- Carte lumière ----------
@@ -2729,7 +2745,12 @@ async function chargerCarte(force){
     z[zone] = e;
   }));
   let fil = null;
-  if (sigActif()) try { const l = await rpc('derniers_signalements', {p_zone:''}); fil = Array.isArray(l) ? l : []; } catch(er){}
+  if (sigActif()) {
+    /* Version 2 : une ligne par quartier, nombre de téléphones, essais (coupé puis revenu en moins de 2 min) ignorés.
+       Si le serveur ne la connaît pas encore, on garde l'ancienne liste. */
+    try { const l = await rpc('derniers_signalements_v2', {p_zone:''}); if (Array.isArray(l)) fil = l; } catch(er){}
+    if (fil == null) try { const l = await rpc('derniers_signalements', {p_zone:''}); fil = Array.isArray(l) ? l : []; } catch(er){}
+  }
   carte = {...carte, z, fil, t:new Date(), charge:false};
   rendreCarte();
 }
