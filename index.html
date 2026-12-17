@@ -2544,8 +2544,8 @@ function acAide(){
   } else {
     if (integre) {
       info = B('Dans le menu ⋯ de Facebook ou de votre application, choisissez « Ouvrir dans le navigateur ». Vous devrez peut-être choisir à nouveau votre quartier.','In the ⋯ menu of Facebook or your current app, select “Open in browser”. You may need to select your area again.');
-      if (android && location.protocol === 'https:' && location.hostname === 'placidon.github.io')
-        actions = `<a href="intent://placidon.github.io/suivi-compteur/index.html#Intent;scheme=https;package=com.android.chrome;end">${B('Ouvrir dans Chrome','Open in Chrome')}</a>`;
+      if (android && location.protocol === 'https:' && !/^(localhost|127\.)/.test(location.hostname))
+        actions = `<a href="intent://${location.host}${location.pathname.replace(/[^/]*$/, '')}index.html#Intent;scheme=https;package=com.android.chrome;end">${B('Ouvrir dans Chrome','Open in Chrome')}</a>`;
     }
     const etapes = ios ? [B('Ouvrez cette page dans Safari.','Open this page in Safari.'),B('Touchez Partager, puis « Sur l’écran d’accueil ».','Tap Share, then “Add to Home Screen”.'),B('Touchez « Ajouter », puis ouvrez l’icône Coupure 237.','Tap “Add”, then open the Coupure 237 icon.')]
       : android ? [B('Ouvrez cette page dans Chrome.','Open this page in Chrome.'),B('Dans le menu ⋮, choisissez « Ajouter à l’écran d’accueil » ou « Installer l’application » si disponible.','In the ⋮ menu choose “Add to Home screen” or “Install app” if available.'), B('Confirmez, puis ouvrez Coupure 237 depuis son icône.','Confirm, then open Coupure 237 from its icon.')]
@@ -4266,7 +4266,7 @@ function rapportHtml(P, photos){
   ${photos && photos.length ? `<h3>${B('Photos de preuve', 'Evidence photos')}</h3><div class="rp-photos">${photos.map(x => `<figure><img src="${x.url}" alt=""><figcaption>${esc(pvNom(x.legende))} — ${dateFr(x.dt)}${x.note ? ' — ' + esc(x.note) : ''}</figcaption></figure>`).join('')}</div>` : ''}
   <div class="rp-pied">${B("Valeurs saisies par l'utilisateur ou lues sur le boîtier du compteur avec l'application Alerte Coupure 237. Ce document peut accompagner une réclamation auprès de la Socadel ou d'une association de consommateurs ; joignez-y les reçus de recharge.", 'Values entered by the user or read on the meter keypad with the Alerte Coupure 237 app. This document can support a claim to Socadel or a consumer association; attach the top-up receipts.')}
     <div class="rp-sign"><div>${B('Nom et signature', 'Name and signature')}</div><div>${B('Date', 'Date')}</div></div>
-    <p>Alerte Coupure 237 · placidon.github.io/suivi-compteur</p></div>`;
+    <p>Alerte Coupure 237 · ${esc(location.host + location.pathname.replace(/[^/]*$/, '').replace(/\/$/, ''))}</p></div>`;
 }
 const conso_ = R => conso(R);
 /* ---------- Horloge (802, 803) et numéro (804) du compteur ---------- */
@@ -5235,7 +5235,8 @@ function soutienInit(){
   });
 }
 /* ---------- Partager l'application : envoie le lien de la page de présentation ---------- */
-const PRESENTATION = 'https://placidon.github.io/suivi-compteur/presentation.html';
+/* Adresse de la page de présentation sur le site où l'appli est ouverte (GitHub Pages ou le miroir Vercel). */
+const PRESENTATION = /^https:$/.test(location.protocol) ? new URL('presentation.html', location.href).href : 'https://placidon.github.io/suivi-compteur/presentation.html';
 function partageInit(){
   $('p-plus').querySelector('[data-p="manuel"]').insertAdjacentHTML('afterend',
     `<button type="button" id="partager">📣 <b>${B("Partager l'application", 'Share the app')}</b><small>${B('Envoyer le lien à un proche : WhatsApp, SMS, e-mail…', 'Send the link to someone: WhatsApp, SMS, e-mail…')}</small></button>`);
@@ -6666,7 +6667,7 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '60.0 — ' + B('17 déc. 2026', '17 Dec 2026')  /* à changer avec le CACHE de sw.js */;
+const VERSION = '60.1 — ' + B('17 déc. 2026', '17 Dec 2026')  /* à changer avec le CACHE de sw.js */;
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 /* Une seule ligne par identifiant et par jour. Les étapes s'ajoutent à la ligne du jour.
    Le serveur existant continue de recevoir les visites sans dépendre de la migration v60. */
@@ -6874,8 +6875,9 @@ else addEventListener('load', () => setTimeout(chargerFond, 200), {once:true});
 setTimeout(function(){
   if (window.ac237AppOK) return;
   var android = /Android/i.test(navigator.userAgent || '');
-  var adresse = 'https://placidon.github.io/suivi-compteur/index.html';
-  var chrome = 'intent://placidon.github.io/suivi-compteur/index.html#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(adresse) + ';end';
+  var dossier = location.pathname.replace(/[^\/]*$/, '');
+  var adresse = location.protocol === 'https:' ? 'https://' + location.host + dossier + 'index.html' : 'https://placidon.github.io/suivi-compteur/index.html';
+  var chrome = 'intent://' + adresse.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(adresse) + ';end';
   var d = document.createElement('div');
   d.setAttribute('role', 'alert');
   d.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#F6F8F7;color:#0F1A15;font:16px/1.5 system-ui,-apple-system,Roboto,Arial,sans-serif;padding:28px 20px;overflow:auto;text-align:center';
