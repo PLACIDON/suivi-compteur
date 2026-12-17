@@ -53,13 +53,24 @@
   <div id="tableau" hidden>
     <div class="cartes" id="cartes"></div>
     <div class="deux">
-      <section><h2>Utilisateurs par jour (30 derniers jours)</h2><table id="jours"></table></section>
+      <section><h2>Appareils par jour (30 derniers jours)</h2><div style="overflow:auto"><table id="jours"></table></div>
+<p class="mut">Un identifiant par navigateur. La colonne « Par icône » indique les ouvertures en mode autonome, y compris celles des installations anciennes. Un même téléphone peut avoir plusieurs identifiants.</p></section>
       <div>
         <section><h2>Par ville (30 jours)</h2><table id="villes"></table></section>
         <section><h2>Par langue (30 jours)</h2><table id="langues"></table></section>
       </div>
     </div>
-    <section id="avis-sec"><h2>✉️ Avis des utilisateurs <span id="avis-nb" class="mut"></span></h2>
+    <section><h2>Utilisation et retours</h2>
+<p id="parcours-etat" class="mut" role="status">Vérification des données…</p>
+<div id="parcours-detail" hidden>
+<h3>Utilisation du programme</h3><div style="overflow:auto"><table id="parcours"></table></div>
+<p class="mut">Appareils distincts par jour en version 60 ou ultérieure. Un résultat comprend une consultation sans coupure annoncée. Les alertes correspondent à une configuration synchronisée, sans garantie de réception.</p>
+<h3>Ajout à l’écran d’accueil</h3><div style="overflow:auto"><table id="installations"></table></div>
+<p class="mut">Un accord donné à l’invite ne garantit pas la fin de l’installation. Les confirmations proviennent des navigateurs qui les transmettent. La première ouverture autonome peut être plus tardive. Ces colonnes ne s’additionnent pas.</p>
+<h3>Retours après la première visite</h3><div style="overflow:auto"><table id="retours"></table></div>
+<p class="mut">Part des nouveaux identifiants de chaque date qui reviennent exactement un jour ou sept jours plus tard. Un tiret signale une journée encore incomplète ou l’absence de nouveaux visiteurs.</p>
+</div></section>
+<section id="avis-sec"><h2>✉️ Avis des utilisateurs <span id="avis-nb" class="mut"></span></h2>
       <p class="mut">Messages envoyés depuis Menu → « Donner mon avis ». Ils ne sont pas publiés. Cliquez « Lu » une fois traité.</p>
       <div id="avis"></div></section>
     <section><h2>Autres chiffres de l'application</h2><table id="autres"></table></section>
@@ -108,6 +119,23 @@ function lignes(id, entetes, rangs){
 const ville = v => esc(String(v || '—').replace(/^[vr]:/, '').replace(/_/g, ' ').toLowerCase().replace(/(^|[\s-])\p{L}/gu, m => m.toUpperCase())) || '—';
 const LANG = {fr:'Français', en:'English', pid:'Pidgin'};
 
+async function parcoursCharger(){
+  $('parcours-detail').hidden = true;
+  try {
+    const rows = await api('/rest/v1/rpc/stats_parcours', {}, await jeton());
+    if (!Array.isArray(rows)) throw new Error();
+    const jour = r => new Date(r.jour+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+    const taux = (r,n) => n == null || !r.nouveaux ? '—' : nf(n)+' / '+nf(r.nouveaux)+' ('+Math.round(n*100/r.nouveaux)+' %)';
+    const v60 = rows.filter(r => r.suivis > 0);
+    lignes('parcours',['Jour','Actifs v60+','Résultats','Quartiers gardés','Alertes configurées'],v60.map(r=>[jour(r),nf(r.suivis),nf(r.resultats),nf(r.quartiers),nf(r.alertes)]));
+    lignes('installations',['Jour','Accords','Confirmations','Premières ouvertures par icône'],rows.map(r=>[jour(r),r.suivis ? nf(r.accords):'—',r.suivis ? nf(r.confirmations):'—',nf(r.premieres_icones)]));
+    lignes('retours',['Première visite','Nouveaux','J+1','J+7'],rows.map(r=>[jour(r),nf(r.nouveaux),taux(r,r.j1),taux(r,r.j7)]));
+    $('parcours-detail').hidden = false;
+    $('parcours-etat').textContent = '30 derniers jours · heure du Cameroun. Les étapes sont mesurées depuis la mise en service de la version 60.';
+  } catch(e) {
+    $('parcours-etat').textContent = 'Détails indisponibles. Vérifiez la connexion et la mise à jour du serveur v60. Les nombres d’ouvertures ci-dessus restent consultables.';
+  }
+}
 async function charger(){
   $('maj').textContent = 'Chargement…';
   let d;
@@ -120,17 +148,17 @@ async function charger(){
   montrer(true);
   $('maj').textContent = 'Mis à jour le ' + new Date().toLocaleString('fr-FR', {dateStyle:'full', timeStyle:'short'});
   const c = [[d.aujourdhui, "Utilisateurs aujourd'hui"], [d.hier, 'Hier'], [d.sept_jours, '7 derniers jours'], [d.trente_jours, '30 derniers jours'],
-             [d.installee_30j, 'Application installée (30 j)'], [d.depuis_debut, 'Depuis le début du comptage']];
+             [d.installee_30j, 'Ouverture par icône (30 j)'], [d.depuis_debut, 'Depuis le début du comptage']];
   $('cartes').innerHTML = c.map(([n, t]) => `<div class="carte"><b>${nf(n)}</b><span>${t}</span></div>`).join('');
-  lignes('jours', ['Jour', 'Utilisateurs', 'Nouveaux', 'Appli installée'],
-    d.par_jour.map(r => [new Date(r.jour + 'T12:00').toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'}), nf(r.utilisateurs), nf(r.nouveaux), nf(r.app_installee)]));
+  lignes('jours', ['Jour', 'Actifs', 'Nouveaux', 'Déjà vus', 'Par icône'],
+    d.par_jour.map(r => [new Date(r.jour + 'T12:00').toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'}), nf(r.utilisateurs), nf(r.nouveaux), nf(r.utilisateurs - r.nouveaux), nf(r.app_installee)]));
   lignes('villes', ['Ville', 'Utilisateurs'], d.par_ville.map(r => [ville(r.ville), nf(r.utilisateurs_30_jours)]));
   lignes('langues', ['Langue', 'Utilisateurs'], d.par_langue.map(r => [esc(LANG[r.langue] || r.langue || '—'), nf(r.n)]));
   lignes('autres', ['', 'Nombre'], [
     ['Signalements « Coupé / Revenu »', nf(d.signalements)], ['Téléphones ayant fait un signalement', nf(d.signalements_appareils)],
     ["Téléphones ayant utilisé l'IA", nf(d.ia_appareils)], ['Comptes créés', nf(d.comptes)],
     ['Abonnés aux alertes par e-mail', nf(d.abonnes_email)], ['Téléphones avec notifications', nf(d.notifications)]]);
-  site(); avis();
+  site(); avis(); parcoursCharger();
 }
 const TYPE = {idee:'💡 Idée', probleme:'🐞 Problème', merci:'💚 Merci', autre:'💬 Autre'};
 async function avis(){
