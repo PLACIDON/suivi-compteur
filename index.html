@@ -11,8 +11,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Alerte Coupure 237 — Sachez avant la coupure">
 <meta property="og:description" content="Coupures annoncées dans votre quartier et crédit de votre compteur prépayé, sur votre téléphone. Gratuit, sans inscription, sans publicité.">
-<meta property="og:url" content="https://placidon.github.io/suivi-compteur/">
-<meta property="og:image" content="https://placidon.github.io/suivi-compteur/partage.jpg">
+<meta property="og:url" content="https://alerte-coupure-237.vercel.app/">
+<meta property="og:image" content="https://alerte-coupure-237.vercel.app/partage.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -3674,39 +3674,123 @@ function giroReveilPrevu(){
   const V = DB.giroVeille;
   if (V && V.fin) GIRO.reveil = setTimeout(() => majGiro(), Math.min(Math.max(V.fin - Date.now() + 500, 1000), 2147483000));
 }
-/* Sirène de gyrophare : son montant et descendant (Web Audio), quelques secondes. Sur iPhone, il faut avoir touché l'écran. */
+/* Sirène de gyrophare : son montant et descendant, quelques secondes. Sur iPhone, il faut avoir touché l'écran. */
 /* iPhone : par défaut, le son d'une page est coupé par le bouton « silencieux » et n'est permis qu'après un toucher.
-   On demande une session audio de type « lecture » (iOS 17 et plus) et on prépare le son dès le premier toucher. */
+   v60.2 : sur iOS 17 et 18, un contexte Web Audio gardé toute la vie de la page peut rester bloqué (état « interrupted »,
+   ou muet après un passage en arrière-plan) ; resume() n'aboutit alors jamais et la sirène se taisait, même au bouton « Sirène ».
+   Sur iPhone, la sirène passe donc d'abord par un élément <audio> (son fabriqué une seule fois, lancé dans le toucher), qui
+   suit le canal « média » et sonne même interrupteur silencieux ; le contexte Web Audio, gardé en secours, est recréé
+   quand il est bloqué. Sur les autres téléphones et ordinateurs, la sirène Web Audio reste la même. */
 const camActive = () => typeof CAM !== 'undefined' && !!(CAM.flux || CAM.demande);
+const SON_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/* Sirène : 4 séquences de 5 secondes, séparées de 1,5 seconde de silence (environ 25 secondes en tout). */
+const SIRENE = {n:4, duree:5, pause:1.5};
+// session audio « lecture » (iOS 17 et plus), posée seulement si elle a changé : la reposer à chaque toucher n'apporte rien
+function sessionLecture(){
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch(e) {}
+}
 function sonPret(){
   // pendant la caméra, pas de son ni de session « lecture » : sur iPhone elles empêchent la caméra de donner des images
   if (camActive()) return null;
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e) {}
+  sessionLecture();
   const A = window.AudioContext || window.webkitAudioContext;
   if (!A) return null;
-  const C = GIRO.ctx || (GIRO.ctx = new A());
-  if (C.state !== 'running') C.resume().catch(() => {});
+  let C = GIRO.ctx;
+  // contexte fermé, bloqué par iOS, ou resté sans réponse au dernier essai : on en crée un neuf (créé dans un toucher, il démarre)
+  if (C && (C.state === 'closed' || C.state === 'interrupted' || GIRO.ctxBloque)) {
+    try { if (C.state !== 'closed') C.close().catch(() => {}); } catch(e) {}
+    C = GIRO.ctx = null; GIRO.ctxBloque = false; GIRO.debloque = false;
+  }
+  if (!C) C = GIRO.ctx = new A();
+  if (C.state !== 'running') reprendre(C);
   return C;
 }
+/* resume() ; sur iPhone, s'il n'a pas abouti au bout de 1,5 s, le contexte est noté bloqué et le prochain toucher en crée un neuf. */
+function reprendre(C){
+  let fait = false;
+  const p = C.resume().then(() => { fait = true; if (SON_IOS && C.state !== 'running' && GIRO.ctx === C) GIRO.ctxBloque = true; },
+    () => { fait = true; if (SON_IOS && GIRO.ctx === C) GIRO.ctxBloque = true; });
+  if (SON_IOS) setTimeout(() => { if (!fait && GIRO.ctx === C && C.state !== 'running') GIRO.ctxBloque = true; }, 1500);
+  return p;
+}
+/* iPhone : le son de la sirène en fichier WAV (une séquence de 5 s puis 1,5 s de silence, lue en boucle), fabriqué une fois. */
+function sireneWav(){
+  if (GIRO.wav) return GIRO.wav;
+  const sr = 16000, D = SIRENE.duree, P = SIRENE.pause, n = Math.round(sr * (D + P)), ns = Math.round(sr * D), x = new Float32Array(n);
+  let ph = 0, max = 0;
+  for (let i = 0; i < ns; i++) {
+    const t = i / sr, tri = 1 - 4 * Math.abs(((0.55 * t + 0.25) % 1) - 0.5);   // même balayage que la version Web Audio : 480 à 1320 Hz
+    const fr = 900 + 420 * tri;
+    ph += 2 * Math.PI * fr / sr;
+    // dent de scie et carré mêlés, sans harmoniques au-dessus de 2 600 Hz (comme le filtre de la version Web Audio)
+    let s = 0;
+    for (let k = 1; k * fr < 2600; k++) s += Math.sin(k * ph) / k * (k % 2 ? 2 : 1);
+    s *= Math.min(1, t / 0.15, (D - t) / 0.3);
+    x[i] = s; if (Math.abs(s) > max) max = Math.abs(s);
+  }
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), txt = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  txt(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); txt(8, 'WAVE'); txt(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); txt(36, 'data'); v.setUint32(40, n * 2, true);
+  const k = max ? 0.8 / max : 0;
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(x[i] * k * 32767), true);
+  return GIRO.wav = URL.createObjectURL(new Blob([buf], {type:'audio/wav'}));
+}
+function sireneElement(){
+  if (!GIRO.el) { const a = new Audio(); a.preload = 'auto'; a.loop = true; a.setAttribute('playsinline', ''); GIRO.el = a; }
+  if (!GIRO.el.getAttribute('src')) GIRO.el.src = sireneWav();
+  return GIRO.el;
+}
 ['touchend', 'pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
+  if (camActive()) return;
+  // iPhone : au premier vrai toucher, l'élément <audio> est lancé puis arrêté aussitôt (sans son) ; iOS le laisse ensuite
+  // sonner tout seul, par exemple quand une alerte grave arrive ou à l'heure du préavis de coupure
+  if (SON_IOS && ev !== 'pointerdown' && !GIRO.elPret && !GIRO.sons) {
+    try { const a = sireneElement(), p = a.play(); a.pause(); a.currentTime = 0; if (p && p.catch) p.catch(() => {}); GIRO.elPret = true; } catch(e) {}
+  }
   const C = sonPret();
   if (!C) return;
   if (!GIRO.debloque) { try { const b = C.createBuffer(1, 1, 22050), src = C.createBufferSource(); src.buffer = b; src.connect(C.destination); src.start(0); GIRO.debloque = true; } catch(e) {} }
   // sirène en attente (alerte arrivée quand le son n'était pas encore permis) : elle part maintenant
-  if (GIRO.attente) (C.state === 'running' ? Promise.resolve() : C.resume()).then(() => { if (GIRO.attente && C.state === 'running') { const d = GIRO.attente; GIRO.attente = 0; sireneJouer(d); } }).catch(() => {});
+  if (GIRO.attente && SON_IOS && ev !== 'pointerdown') { const d = GIRO.attente; GIRO.attente = 0; sireneJouer(d); }
+  else if (GIRO.attente) (C.state === 'running' ? Promise.resolve() : C.resume()).then(() => { if (GIRO.attente && C.state === 'running') { const d = GIRO.attente; GIRO.attente = 0; sireneJouer(d); } }).catch(() => {});
 }, true));
 /* Retour dans l'application (iPhone) : le son est souvent suspendu ; une sirène due attendra le premier toucher. */
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !camActive() && GIRO.ctx && GIRO.ctx.state !== 'running') GIRO.ctx.resume().catch(() => {}); });
-/* Sirène : 4 séquences de 5 secondes, séparées de 1,5 seconde de silence (environ 25 secondes en tout). */
-const SIRENE = {n:4, duree:5, pause:1.5};
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !camActive() && GIRO.ctx && GIRO.ctx.state !== 'running') reprendre(GIRO.ctx).catch(() => {}); });
 function sireneJouer(sec){
+  try {
+    if (camActive()) return;
+    if (SON_IOS && sireneIOS(sec)) return;
+    sireneWebAudio(sec);
+  } catch(e){}
+}
+/* iPhone : la sirène par l'élément <audio>, arrêtée au bout des 4 séquences. Refusée (pas encore de toucher) : essai Web Audio. */
+function sireneIOS(sec){
+  let a;
+  try { a = sireneElement(); } catch(e) { return false; }
+  sessionLecture();
+  sireneStop();
+  GIRO.attente = 0;
+  const marque = {el:a};
+  GIRO.sons = marque;
+  $('giro').classList.add('son');
+  try { a.muted = false; a.loop = true; a.currentTime = 0; } catch(e) {}
+  const p = a.play();
+  GIRO.minuterieSon = setTimeout(() => { if (GIRO.sons === marque) sireneStop(); }, (SIRENE.n * (SIRENE.duree + SIRENE.pause) - SIRENE.pause) * 1000);
+  if (p && p.catch) p.catch(() => {
+    if (GIRO.sons !== marque) return;
+    clearTimeout(GIRO.minuterieSon); GIRO.sons = null; $('giro').classList.remove('son');
+    sireneWebAudio(sec);
+  });
+  return true;
+}
+function sireneWebAudio(sec){
   try {
     const C = sonPret();
     if (!C) return;
     if (C.state !== 'running') {
       // son pas encore permis par le téléphone : on essaie de le réveiller, sinon il partira au premier toucher
       GIRO.attente = sec;
-      C.resume().then(() => { if (GIRO.attente && C.state === 'running') { GIRO.attente = 0; sireneJouer(sec); } }).catch(() => {});
+      reprendre(C).then(() => { if (GIRO.attente && C.state === 'running') { GIRO.attente = 0; sireneJouer(sec); } }).catch(() => {});
       return;
     }
     GIRO.attente = 0;
@@ -3733,7 +3817,9 @@ function sireneJouer(sec){
   } catch(e){}
 }
 function sireneStop(){
-  if (GIRO.sons) GIRO.sons.forEach(n => { try { n.stop(); } catch(e){} });
+  clearTimeout(GIRO.minuterieSon);
+  if (GIRO.sons && GIRO.sons.el) { try { GIRO.sons.el.pause(); GIRO.sons.el.currentTime = 0; } catch(e){} }
+  else if (GIRO.sons) GIRO.sons.forEach(n => { try { n.stop(); } catch(e){} });
   GIRO.sons = null; $('giro').classList.remove('son');
   if (navigator.vibrate) navigator.vibrate(0);
 }
@@ -5852,6 +5938,9 @@ function camReprendre(){
 // son coupé pendant toute la lecture. iPhone : une session audio « lecture » (sirène en mode silencieux) empêche la caméra de donner des images
 async function camSilence(){
   sireneStop(); GIRO.attente = 0;
+  // l'élément <audio> de la sirène (iPhone) est vidé : préparé au toucher sur le bouton, il gardait la session audio et la caméra restait noire.
+  // Il sera préparé de nouveau au premier toucher après la lecture.
+  if (GIRO.el) { try { GIRO.el.pause(); GIRO.el.removeAttribute('src'); GIRO.el.load(); } catch(e) {} GIRO.elPret = false; }
   try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch(e) {}
   // sans regarder l'état : un réveil du son demandé par le toucher sur le bouton peut être encore en cours
   if (GIRO.ctx && GIRO.ctx.state !== 'closed') await Promise.race([GIRO.ctx.suspend().catch(() => {}), camPause(500)]);
@@ -6728,7 +6817,7 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '60.2 — ' + B('22 déc. 2026', '22 Dec 2026')  /* à changer avec le CACHE de sw.js */;
+const VERSION = '60.3 — ' + B('22 déc. 2026', '22 Dec 2026')  /* à changer avec le CACHE de sw.js */;
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 /* Une seule ligne par identifiant et par jour. Les étapes s'ajoutent à la ligne du jour.
    Le serveur existant continue de recevoir les visites sans dépendre de la migration v60. */
@@ -6955,6 +7044,6 @@ setTimeout(function(){
   document.body.appendChild(d);
 }, 2500);
 </script>
-<noscript><div style="position:fixed;inset:0;z-index:99999;background:#F6F8F7;padding:28px 20px;text-align:center;font:16px/1.5 sans-serif">Alerte Coupure 237 a besoin de JavaScript. Ouvrez ce lien dans Chrome : https://placidon.github.io/suivi-compteur/index.html</div></noscript>
+<noscript><div style="position:fixed;inset:0;z-index:99999;background:#F6F8F7;padding:28px 20px;text-align:center;font:16px/1.5 sans-serif">Alerte Coupure 237 a besoin de JavaScript. Ouvrez ce lien dans Chrome : https://alerte-coupure-237.vercel.app/index.html</div></noscript>
 </body>
 </html>
