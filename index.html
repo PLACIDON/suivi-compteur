@@ -736,7 +736,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .h-choix small{display:block;font-weight:400;color:var(--mut);font-size:12px}
 .h-detail{display:block;width:100%;margin:12px 0 0;background:none;color:var(--acc);border:0;font-weight:600;font-size:14px}
 #cam.film video{object-fit:contain}
-#cam.film .cam-cadre,#cam.film .cam-etapes{display:none}
+#cam.film .cam-cadre,#cam.film .cam-etapes,#cam.sansvue .cam-vue{display:none}
 .cam-etat{font-weight:600;min-height:1.4em;margin:10px 0 0}
 .cam-fichier{display:inline-block;padding:11px 14px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;margin-top:12px;color:var(--acc);border:1px solid var(--acc)}
 .cam-codes{margin-top:14px}.cam-codes summary{cursor:pointer;color:var(--acc);font-weight:600}
@@ -3677,7 +3677,7 @@ function giroReveilPrevu(){
 /* Sirène de gyrophare : son montant et descendant (Web Audio), quelques secondes. Sur iPhone, il faut avoir touché l'écran. */
 /* iPhone : par défaut, le son d'une page est coupé par le bouton « silencieux » et n'est permis qu'après un toucher.
    On demande une session audio de type « lecture » (iOS 17 et plus) et on prépare le son dès le premier toucher. */
-const camActive = () => typeof CAM !== 'undefined' && !!CAM.flux;
+const camActive = () => typeof CAM !== 'undefined' && !!(CAM.flux || CAM.demande);
 function sonPret(){
   // pendant la caméra, pas de son ni de session « lecture » : sur iPhone elles empêchent la caméra de donner des images
   if (camActive()) return null;
@@ -5256,7 +5256,7 @@ function partageInit(){
   };
 }
 function aller(p, histo){
-  if (p !== 'releves' && typeof camFermer === 'function' && CAM.flux) camFermer();
+  if (p !== 'releves' && typeof camFermer === 'function' && (CAM.flux || CAM.demande)) camFermer();
   if (p === 'home') rendreHome();
   if (p === 'alertes') { rendreRappel(); pushJournal(); }
   if (p === 'appareils') rendreMesure();
@@ -5716,11 +5716,12 @@ $('v-add').onclick = () => {
 };
 
 /* ---------- Lecture du boîtier par la caméra (lecteur.js) ---------- */
-const CAM = {flux:null, minuterie:null, acc:null, fin:0, mode:'releve', vus:{}};
+const CAM = {flux:null, minuterie:null, acc:null, fin:0, mode:'releve', vus:{}, demande:0, essais:0, noir:0};
 function camEtat(t){ $('cam-etat').textContent = t; }
 function camArreter(){
   clearTimeout(CAM.minuterie); CAM.minuterie = null; clearTimeout(CAM.garde);
-  if (CAM.flux) CAM.flux.getTracks().forEach(t => t.stop());
+  CAM.demande = 0;   // annule aussi une ouverture de caméra encore en attente (autorisation affichée)
+  if (CAM.flux) CAM.flux.getTracks().forEach(t => { t.onended = null; t.stop(); });
   CAM.flux = null; CAM.film = 0; $('cam').classList.remove('film');
   const v = $('cam-v'); v.srcObject = null;
   if (v.getAttribute('src')) { try { v.pause(); } catch(e) {} v.removeAttribute('src'); try { v.load(); } catch(e) {} }
@@ -5818,42 +5819,95 @@ function camCoherence(r){
 function camBoucle(){
   const v = $('cam-v');
   if (!CAM.flux) return;
-  if (v.readyState >= 2 && v.videoWidth) CAM.acc.ajouter(camImage(v, v.videoWidth, v.videoHeight));
+  if (v.readyState >= 2 && v.videoWidth) {
+    CAM.acc.ajouter(camImage(v, v.videoWidth, v.videoHeight));
+    if (!camNoire()) CAM.noir = 0;
+    else if (!CAM.noir) CAM.noir = Date.now();
+    else if (Date.now() - CAM.noir > 4000) { camReprendre(); return; }   // image toute noire : la caméra est coupée par le téléphone
+  }
   if (camBilan(Date.now() > CAM.fin)) return;
-  if (Date.now() > CAM.fin) { camArreter(); return; }
+  if (Date.now() > CAM.fin) { const t = $('cam-etat').textContent; camArreter(); camEchec(t); return; }
   CAM.minuterie = setTimeout(camBoucle, CAM.mode === 'codes' ? 60 : 220);   // codes : la valeur ne reste que 2 à 3 s
 }
-async function camDemarrer(mode){
-  try { await chargerScript('lecteur.js'); } catch(er){}
-  if (!window.LecteurCIU) return alert(B('Le lecteur n\'est pas chargé : rechargez la page avec une connexion.', 'The reader is not loaded: reload the page while online.'));
+/* La dernière image analysée est-elle entièrement noire ? (iPhone : caméra coupée par une session audio, un appel…) */
+function camNoire(){
+  const c = camImage.c;
+  if (!c || !c.width) return false;
+  const d = c.getContext('2d', {willReadFrequently:true}).getImageData(0, 0, c.width, c.height).data, pas = Math.max(4, Math.floor(d.length / 1600) * 4);
+  for (let i = 0; i < d.length; i += pas) if (d[i] > 14 || d[i + 1] > 14 || d[i + 2] > 14) return false;
+  return true;
+}
+/* Échec : pas de rectangle noir, le message seul, bien visible à l'écran. */
+function camEchec(t){
+  $('cam').classList.add('sansvue'); camEtat(t);
+  try { $('cam-etat').scrollIntoView({block:'center'}); } catch(e) {}
+}
+/* Plus d'image : une seule reprise automatique, avec des réglages plus simples ; ensuite on explique. */
+function camReprendre(){
+  if (CAM.essais < 1) { CAM.essais++; camArreter(); camOuvrir(true); return; }
   camArreter();
-  CAM.mode = mode; CAM.vus = {}; $('ck-etat').textContent = '';
+  camEchec(B("La caméra ne donne pas d'image. Fermez complètement l'application (et tout appel ou autre application qui utilise la caméra), rouvrez-la et touchez de nouveau « Lire le boîtier avec la caméra ». Sinon, prenez une photo du boîtier et choisissez-la ci-dessous.",
+             'The camera gives no picture. Fully close the app (and any call or other app using the camera), reopen it and tap “Read the keypad with the camera” again. Otherwise take a photo of the keypad and choose it below.'));
+}
+// son coupé pendant toute la lecture. iPhone : une session audio « lecture » (sirène en mode silencieux) empêche la caméra de donner des images
+async function camSilence(){
+  sireneStop(); GIRO.attente = 0;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch(e) {}
+  // sans regarder l'état : un réveil du son demandé par le toucher sur le bouton peut être encore en cours
+  if (GIRO.ctx && GIRO.ctx.state !== 'closed') await Promise.race([GIRO.ctx.suspend().catch(() => {}), camPause(500)]);
+}
+async function camDemarrer(mode){
+  camArreter();
+  CAM.demande = Date.now();   // dès le toucher : la sirène ne peut plus reprendre la main
+  try { await chargerScript('lecteur.js'); } catch(er){}
+  if (!window.LecteurCIU) { CAM.demande = 0; return alert(B('Le lecteur n\'est pas chargé : rechargez la page avec une connexion.', 'The reader is not loaded: reload the page while online.')); }
+  camArreter();
+  CAM.mode = mode; CAM.vus = {}; CAM.essais = 0; $('ck-etat').textContent = '';
   (mode === 'codes' ? $('ck-cam') : $('cam-go')).after($('cam'));   // la vue caméra se place sous le bouton touché
   $('cam').hidden = false; $('cam-go').hidden = mode === 'releve'; $('ck-cam').hidden = mode === 'codes';
-  CAM.acc = window.LecteurCIU.Accumulateur(3); CAM.fin = Date.now() + (mode === 'codes' ? 240000 : 40000);
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camEtat(B('Caméra indisponible ici : choisissez plutôt une vidéo ou une photo du boîtier.', 'Camera unavailable here: choose a video or photo of the keypad instead.')); return; }
+  CAM.acc = window.LecteurCIU.Accumulateur(3); CAM.fin = Date.now() + (mode === 'codes' ? 240000 : 90000);   // le temps de taper 801 ↵ et de voir les deux valeurs
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camEchec(B('Caméra indisponible ici : choisissez plutôt une vidéo ou une photo du boîtier.', 'Camera unavailable here: choose a video or photo of the keypad instead.') + camDansReseau()); return; }
+  await camOuvrir(false);
+}
+/* Navigateur intégré de Facebook, Messenger ou Instagram : il refuse souvent la caméra. */
+const camDansReseau = () => /FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(navigator.userAgent)
+  ? B(" Vous êtes dans le navigateur de Facebook, qui bloque souvent la caméra : touchez « ⋯ » en haut à droite, puis « Ouvrir dans le navigateur » (Chrome ou Safari).", ' You are in the Facebook browser, which often blocks the camera: tap “⋯” at the top right, then “Open in browser” (Chrome or Safari).') : '';
+async function camOuvrir(simple){
+  const jeton = CAM.demande = Date.now() + Math.random();
+  const annule = () => CAM.demande !== jeton;   // « Arrêter », autre page ou second toucher pendant l'attente
+  $('cam').classList.remove('sansvue'); CAM.noir = 0;
+  camEtat(B('Ouverture de la caméra…', 'Opening the camera…'));
+  let flux = null;
   try {
-    // iPhone : la session audio « lecture » (sirène en mode silencieux) empêche la caméra de donner des images : on la neutralise pendant la lecture
-    sireneStop(); GIRO.attente = 0;
-    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch(e) {}
-    if (GIRO.ctx && GIRO.ctx.state === 'running') await GIRO.ctx.suspend().catch(() => {});
-    try { CAM.flux = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}, audio:false}); }
+    await camSilence();
+    if (simple) await camPause(600);
+    if (annule()) return;
+    const SIMPLE = {video:{facingMode:'environment'}, audio:false};
+    try { flux = await navigator.mediaDevices.getUserMedia(simple ? SIMPLE : {video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}, audio:false}); }
     catch (e1) {   // caméra prise une seconde par l'appareil, ou réglages refusés : un second essai, plus simple
-      if (e1 && (e1.name === 'NotAllowedError' || e1.name === 'SecurityError')) throw e1;
+      if (annule() || (e1 && (e1.name === 'NotAllowedError' || e1.name === 'SecurityError'))) throw e1;
       await camPause(600);
-      CAM.flux = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false});
+      flux = await navigator.mediaDevices.getUserMedia(SIMPLE);
     }
-    const v = $('cam-v'); v.srcObject = CAM.flux;
-    try { await v.play(); } catch(e2) {}   // un refus de lecture n'est pas un refus de la caméra : la garde de 4 s dira s'il n'y a pas d'image
+    if (annule()) { flux.getTracks().forEach(t => t.stop()); return; }   // sinon la caméra restait allumée, et « occupée » au prochain essai
+    await camSilence();
+    if (annule()) { flux.getTracks().forEach(t => t.stop()); return; }
+    CAM.flux = flux;
+    // le temps passé sur la demande d'autorisation ne compte pas
+    CAM.fin = Math.max(CAM.fin, Date.now() + (CAM.mode === 'codes' ? 240000 : 90000));
+    flux.getVideoTracks().forEach(t => { t.onended = () => { if (CAM.flux === flux && !document.hidden) camReprendre(); }; });
+    const v = $('cam-v'); v.srcObject = flux;
     camEtat(B('Recherche de l\'écran du boîtier…', 'Looking for the keypad screen…'));
+    // aucune image au bout de 4 secondes : on relance une fois, puis on le dit au lieu de laisser un écran noir
+    CAM.garde = setTimeout(() => { if (CAM.flux === flux && !(v.videoWidth && v.readyState >= 2)) camReprendre(); }, 4000);
+    const lecture = v.play(); if (lecture && lecture.catch) lecture.catch(() => {});   // un refus de lecture n'est pas un refus de la caméra
     camBoucle();
-    // aucune image au bout de 4 secondes : on le dit au lieu de laisser un écran noir
-    CAM.garde = setTimeout(() => { if (CAM.flux && !(v.videoWidth && v.readyState >= 2)) camEtat(B("La caméra ne donne pas d'image. Touchez « Arrêter », fermez complètement l'application, rouvrez-la et réessayez ; sinon, choisissez une vidéo ou une photo du boîtier.", 'The camera gives no picture. Tap “Stop”, fully close the app, reopen it and try again; otherwise choose a video or photo of the keypad.')); }, 4000);
   } catch (e) {
+    if (annule()) return;
     camArreter();
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const n = e && e.name;
-    camEtat(n === 'NotAllowedError' || n === 'SecurityError'
+    camEchec((n === 'NotAllowedError' || n === 'SecurityError'
       ? (ios
         ? B("La caméra est refusée pour cette application. Sur iPhone : Réglages › Safari › Caméra › « Autoriser » (ou, dans Safari, touchez « aA » › Réglages du site web › Caméra › Autoriser). Fermez ensuite complètement l'application et rouvrez-la. En attendant, choisissez une vidéo ou une photo du boîtier.",
             "The camera is blocked for this app. On iPhone: Settings › Safari › Camera › “Allow” (or in Safari tap “aA” › Website Settings › Camera › Allow). Then fully close and reopen the app. Meanwhile, choose a video or photo of the keypad.")
@@ -5862,9 +5916,15 @@ async function camDemarrer(mode){
       : n === 'NotFoundError' || n === 'OverconstrainedError'
       ? B('Aucune caméra utilisable sur cet appareil : choisissez une vidéo ou une photo du boîtier.', 'No usable camera on this device: choose a video or photo of the keypad.')
       : B("La caméra est occupée (appel en cours, autre application ou autre onglet qui l'utilise). Fermez-les, fermez complètement cette application, rouvrez-la et réessayez ; sinon, choisissez une vidéo ou une photo du boîtier.",
-          'The camera is busy (a call, another app or tab is using it). Close them, fully close this app, reopen it and try again; otherwise choose a video or photo of the keypad.'));
+          'The camera is busy (a call, another app or tab is using it). Close them, fully close this app, reopen it and try again; otherwise choose a video or photo of the keypad.')) + camDansReseau());
   }
 }
+/* Retour dans l'application après un appel ou un changement d'application : le téléphone a pu couper la caméra. */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !CAM.flux) return;
+  if (CAM.flux.getVideoTracks().some(t => t.readyState === 'ended')) { CAM.essais = 0; camReprendre(); }
+  else { const l = $('cam-v').play(); if (l && l.catch) l.catch(() => {}); CAM.noir = 0; }
+});
 $('cam-go').onclick = () => camDemarrer('releve');
 $('cam-stop').onclick = camFermer;
 $('cam-f').onchange = e => { const fi = e.target.files[0]; e.target.value = ''; camFichier(fi); };
@@ -5934,12 +5994,13 @@ async function camFichier(fichier, mode){
     (mode === 'codes' ? $('ck-cam') : $('cam-go')).after($('cam'));
     $('cam-go').hidden = mode === 'releve'; $('ck-cam').hidden = mode === 'codes';
   }
-  $('cam').hidden = false;
+  $('cam').hidden = false; $('cam').classList.remove('sansvue');
   const url = URL.createObjectURL(fichier), image = (fichier.type || '').startsWith('image/') || /\.(jpe?g|png|heic|webp)$/i.test(fichier.name || '');
   const jeton = CAM.film = Date.now();           // « Arrêter » ou un autre fichier annule cette analyse
   const actif = () => CAM.film === jeton;
   try {
     if (image) {
+      $('cam').classList.add('sansvue');   // pas de rectangle noir pour une photo
       camEtat(B('Lecture de la photo…', 'Reading the photo…'));
       CAM.acc = window.LecteurCIU.Accumulateur(1);
       const im = new Image(); im.src = url; await im.decode();
@@ -6667,7 +6728,7 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '60.1 — ' + B('17 déc. 2026', '17 Dec 2026')  /* à changer avec le CACHE de sw.js */;
+const VERSION = '60.2 — ' + B('22 déc. 2026', '22 Dec 2026')  /* à changer avec le CACHE de sw.js */;
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 /* Une seule ligne par identifiant et par jour. Les étapes s'ajoutent à la ligne du jour.
    Le serveur existant continue de recevoir les visites sans dépendre de la migration v60. */
