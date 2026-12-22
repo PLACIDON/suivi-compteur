@@ -23,7 +23,7 @@
     }
     return { m, w, h, pas };
   }
-  function composante(M) {
+  function composante(M, max) {
     const { m, w, h, pas } = M, vu = new Uint8Array(w * h), pile = [];
     const tous = [];
     for (let s = 0; s < w * h; s++) {
@@ -44,10 +44,10 @@
       }
       const bw = x1 - x0 + 1, bh = y1 - y0 + 1, r = Math.max(bw, bh) / Math.min(bw, bh);
       if (n < 150 || r < 1.3 || r > 4.5 || n / (bw * bh) < 0.4) continue;
-      tous.push({ n, couche: bw < bh, bord: x0 <= 0 || y0 <= 0 || x1 >= w - 1 || y1 >= h - 1,
+      tous.push({ n, plein: n / (bw * bh), couche: bw < bh, bord: x0 <= 0 || y0 <= 0 || x1 >= w - 1 || y1 >= h - 1,
         tl: [pa[0] * pas, pa[1] * pas], tr: [(pc[0] + 1) * pas, pc[1] * pas], br: [(pb[0] + 1) * pas, (pb[1] + 1) * pas], bl: [pe[0] * pas, (pe[1] + 1) * pas] });
     }
-    return tous.sort((a, b) => b.n - a.n).slice(0, 2);
+    return tous.sort((a, b) => b.n - a.n).slice(0, max || 2);
   }
   function quads(img) {
     const L = [];
@@ -55,6 +55,34 @@
     for (const f of [(r, g, b) => b > 135 && g > 115 && b - r > 12, (r, g, b) => b > 85 && g > 80 && b - r > 6 && b >= g - 4, (r, g, b) => r - b < 9 && r + g + b > 150 && r + g + b < 700])
       for (const c of composante(masque(img, f))) if (!L.some(o => Math.abs(o.tl[0] - c.tl[0]) + Math.abs(o.tl[1] - c.tl[1]) + Math.abs(o.br[0] - c.br[0]) + Math.abs(o.br[1] - c.br[1]) < 12)) L.push(c);
     return L;
+  }
+  /* 1 bis. Écran gris (rétroéclairage éteint), lumière forte ou photo délavée : la couleur ne dit plus rien.
+     On cherche alors un rectangle plus sombre, ou un peu plus bleu, que le boîtier qui l'entoure, à plusieurs seuils
+     tirés de l'image elle-même. Employé seulement quand la première méthode n'a rien lu. */
+  function quadsAdaptes(img) {
+    const W = img.width, H = img.height, d = img.data, pas = Math.max(1, Math.round(Math.max(W, H) / 320));
+    const w = Math.floor(W / pas), h = Math.floor(H / pas), N = w * h, Y = new Float32Array(N), C = new Float32Array(N), L = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = ((y * pas) * W + x * pas) * 4, o = y * w + x, l = d[i] * 0.3 + d[i + 1] * 0.55 + d[i + 2] * 0.15;
+      Y[o] = l; C[o] = (d[i + 2] - d[i]) / (l + 40);
+    }
+    // seuils tirés des tons de l'image elle-même (quantiles) : ils suivent la lumière
+    for (const [T, sens, parts] of [[Y, -1, [0.15, 0.22, 0.29, 0.36, 0.43, 0.5, 0.57, 0.64, 0.71, 0.78]], [C, 1, [0.5, 0.6, 0.7, 0.8, 0.88, 0.94]]]) {
+      const tri = Float32Array.from(T).sort();
+      for (const p of parts) {
+        const t = tri[Math.floor(p * (N - 1))], m = new Uint8Array(N);
+        for (let i = 0; i < N; i++) m[i] = sens < 0 ? (T[i] < t ? 1 : 0) : (T[i] > t ? 1 : 0);
+        for (const c of composante({ m, w, h, pas }, 6)) if (!c.bord && c.plein > 0.6) L.push(c);
+      }
+    }
+    // un même écran trouvé à plusieurs seuils : on garde les contours les mieux remplis, au plus trois par endroit
+    L.sort((a, b) => b.plein - a.plein);
+    const G = [];
+    for (const c of L) {
+      const pres = G.filter(o => Math.abs(o.tl[0] - c.tl[0]) + Math.abs(o.tl[1] - c.tl[1]) + Math.abs(o.br[0] - c.br[0]) + Math.abs(o.br[1] - c.br[1]) < 60);
+      if (pres.length < 2 && !pres.some(o => Math.abs(o.tl[0] - c.tl[0]) + Math.abs(o.tl[1] - c.tl[1]) + Math.abs(o.br[0] - c.br[0]) + Math.abs(o.br[1] - c.br[1]) < 6)) G.push(c);
+    }
+    return G.sort((a, b) => b.n - a.n).slice(0, 5);
   }
   /* 2. Redresser l'écran. */
   // homographie carré unité -> quadrilatère (tl, tr, br, bl)
@@ -94,6 +122,7 @@
     on: 0.5, off: 0.32
   };
   const CW = 440, CH = 200;
+  let CONTRASTE = 0.07;   // contraste minimal des segments (abaissé pour un écran gris ou délavé)
   const MOTIFS = { // a b c d e f g
     '1111110': '0', '0110000': '1', '1101101': '2', '1111001': '3', '0110011': '4', '1011011': '5', '1011111': '6',
     '1110000': '7', '1111111': '8', '1111011': '9', '1110010': '7', '1110011': '9', '0011111': '6',
@@ -131,7 +160,7 @@
     const S = xs.map(x => segments(I, w, h, x, yb, H, L, pente));
     let C = 0, fond = 0, n = 0;
     for (const s of S) if (s) { for (const v of s.d) if (v > C) C = v; fond += s.fond; n++; }
-    if (!n || C < 0.07 * fond / n || C < 6) return null;      // pas assez de contraste : rien d'écrit ici
+    if (!n || C < CONTRASTE * fond / n || C < 5) return null;      // pas assez de contraste : rien d'écrit ici
     let txt = '', marge = 9;
     const seuil = (P.on + P.off) / 2 * C;
     for (const s of S) {
@@ -152,15 +181,25 @@
 
   const FAUX = /^(500|580|50 |58 ) ?$/;   // morceaux de C.50.0 / 15.8.0 lus avec la grille décalée
   const ETIQ = /^(C500|1580|003[0-9 ]|[0-9]{3} )$/;   // tout code à 3 chiffres (800, 006, 813…, ou un code ajouté par l'abonné)
-  function lireRedresse(G, w, h, dbg) {
+  function lireRedresse(G, w, h, dbg, adapte) {
     const I = integrale(G, w, h);
+    CONTRASTE = adapte ? 0.035 : 0.07;
     // encre : nettement plus sombre que le voisinage
-    const r = Math.round(h / 5), noir = new Uint8Array(w * h);
+    const r = Math.round(h / 5), noir = new Uint8Array(w * h), rap = new Float32Array(w * h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const xa = Math.max(0, x - r), xb = Math.min(w, x + r + 1), ya = Math.max(0, y - r), yb = Math.min(h, y + r + 1);
       const moy = (I[yb * (w + 1) + xb] - I[ya * (w + 1) + xb] - I[yb * (w + 1) + xa] + I[ya * (w + 1) + xa]) / ((xb - xa) * (yb - ya));
-      if (G[y * w + x] < moy * 0.86) noir[y * w + x] = 1;
+      rap[y * w + x] = G[y * w + x] / (moy || 1);
     }
+    // seuil d'encre : 0,86 d'habitude ; sinon à mi-chemin entre le fond et les traits les plus sombres de cet écran
+    let encre = 0.86;
+    if (adapte) {
+      const ech = [];
+      for (let y = Math.round(h * 0.15); y < h * 0.9; y += 2) for (let x = Math.round(w * 0.06); x < w * 0.94; x += 2) ech.push(rap[y * w + x]);
+      ech.sort((a, b) => a - b);
+      encre = Math.min(0.965, Math.max(0.6, (ech[Math.floor(ech.length * 0.015)] + ech[Math.floor(ech.length * 0.6)]) / 2));
+    }
+    for (let i = 0; i < w * h; i++) if (rap[i] < encre) noir[i] = 1;
     // le cadre sombre de l'écran n'est pas de l'encre : on retire ce qui touche le bord
     const pile = [];
     const semer = p => { if (noir[p] === 1) { noir[p] = 2; pile.push(p); } };
@@ -274,21 +313,34 @@
 
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   function lire(img, dbg) {
-    const tous = quads(img), Q = tous.filter(q => !q.bord).sort((a, b) => b.n - a.n);
     let niveau = 0;
     const fin = r => { lire.niveau = niveau; return r; };
-    for (const q0 of Q) {
-      for (const q of q0.couche ? [tourner(q0, 1), tourner(q0, -1)] : [q0]) {
-        const lw = (dist(q.tl, q.tr) + dist(q.bl, q.br)) / 2, lh = (dist(q.tl, q.bl) + dist(q.tr, q.br)) / 2;
-        if (lw < 70 || lw / lh < 1.5 || lw / lh > 3.6) continue;
-        if (niveau < 1) niveau = 1;
-        const L = lireRedresse(redresser(img, q, CW, CH, true), CW, CH, dbg);
-        if (L && typeof L !== 'string') niveau = Math.max(niveau, L.etiq ? 3 : 2);
-        if (dbg) dbg.push(typeof L === 'string' ? L : `[${L.grand}|${L.etiq}]`);
-        const r = interpreter(L);
-        if (r) { r.ecran = { x0: Math.min(q.tl[0], q.bl[0]), y0: Math.min(q.tl[1], q.tr[1]), x1: Math.max(q.tr[0], q.br[0]), y1: Math.max(q.bl[1], q.br[1]) }; r.brut = L; niveau = 4; return fin(r); }
+    const essayer = (liste, adapte) => {
+      for (const q0 of liste) {
+        for (const q of q0.couche ? [tourner(q0, 1), tourner(q0, -1)] : [q0]) {
+          const lw = (dist(q.tl, q.tr) + dist(q.bl, q.br)) / 2, lh = (dist(q.tl, q.bl) + dist(q.tr, q.br)) / 2;
+          if (lw < 70 || lw / lh < 1.5 || lw / lh > 3.6) continue;
+          if (niveau < 1 && !adapte) niveau = 1;
+          const L = lireRedresse(redresser(img, q, CW, CH, true), CW, CH, dbg, adapte);
+          if (L && typeof L !== 'string') niveau = Math.max(niveau, L.etiq ? 3 : 2);
+          if (dbg) dbg.push((adapte ? '+' : '') + (typeof L === 'string' ? L : `[${L.grand}|${L.etiq}]`));
+          const r = interpreter(L);
+          // méthode adaptée : seulement les codes connus, pour qu'une étiquette mal lue ne crée jamais un code inventé
+          if (r && adapte && /^c\d/.test(r.code) && r.code !== 'c800' && !AUTRES.includes(r.code.slice(1))) continue;
+          if (r) { r.adapte = !!adapte; r.ecran = { x0: Math.min(q.tl[0], q.bl[0]), y0: Math.min(q.tl[1], q.tr[1]), x1: Math.max(q.tr[0], q.br[0]), y1: Math.max(q.bl[1], q.br[1]) }; r.brut = L; niveau = 4; return r; }
+        }
       }
-    }
+      return null;
+    };
+    const Q = quads(img).filter(q => !q.bord).sort((a, b) => b.n - a.n);
+    const r1 = essayer(Q, false);
+    if (r1) return fin(r1);
+    // téléphone lent : la seconde méthode laisse passer autant de temps qu'elle en a pris, pour que la caméra reste fluide
+    const t0 = Date.now();
+    if (lire.duree > 250 && t0 - lire.finAdapte < lire.duree) return fin(null);
+    const r2 = essayer(Q, true) || essayer(quadsAdaptes(img), true);
+    lire.finAdapte = Date.now(); lire.duree = lire.finAdapte - t0;
+    if (r2) return fin(r2);
     return fin(null);
   }
 
