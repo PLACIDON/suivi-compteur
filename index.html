@@ -2917,9 +2917,10 @@ function carteL(){
 }
 function lEtat(){
   if (!LM.etat) return;
-  const z = Object.values(carte.z), ko = carte.t && z.length && z.every(e => e.err);
-  LM.etat.className = 'lm-etat' + (carte.t && !ko && !LM.tuileKo ? ' ok' : '');
-  LM.etat.textContent = carte.charge ? B('Chargement…', 'Loading…') : !carte.t ? B('Données non chargées', 'Data not loaded') : ko ? B('Données indisponibles', 'Data unavailable')
+  const ko = carteKo();
+  LM.etat.className = 'lm-etat' + (carte.t && !ko && !carte.secours && !LM.tuileKo ? ' ok' : '');
+  LM.etat.textContent = carte.charge ? B('Chargement…', 'Loading…') : !carte.t ? B('Données non chargées', 'Data not loaded') : ko ? B('Site ENEO en panne', 'ENEO site down')
+    : carte.secours ? B('Programme lu à ', 'Schedule read at ') + heureCourte(carte.secours)
     : LM.tuileKo ? B('Fond de carte hors ligne', 'Background map offline') : B('À jour à ', 'Updated ') + carte.t.toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'});
 }
 function lPoint(lat, lon, classe, taille, texte, nom, agir){
@@ -3007,8 +3008,13 @@ async function chargerCarte(force){
   carte.charge = true; rendreCarte();
   if (force) cacheZ.clear();
   if (!DB.carte) { DB.carte = true; sauver(); }
-  const regions = new Map();
-  await Promise.all(REG[''].map(async id => { try { regions.set(id, await lireRegion(id)); } catch(e){} }));
+  const regions = new Map(), secours = [];
+  /* Si le site d'ENEO ne répond pas (il renvoie parfois une page d'erreur pendant des heures), on reprend la
+     dernière copie du programme lue aujourd'hui sur ce téléphone, en le disant clairement sur la carte. */
+  await Promise.all(REG[''].map(async id => {
+    try { const d = await lireRegion(id); regions.set(id, d); garderProg(id, d); }
+    catch(e){ const c = progSecours(id); if (c) { regions.set(id, c.data); secours.push(c.t); } }
+  }));
   const n = maintenant(), auj = n.slice(0,10), h = n.slice(11,16), z = {};
   await Promise.all([...AMPOULES.map(a => a[0]), ...Object.keys(VILLES).filter(k => VILLES[k].region)].map(async zone => {
     const V = VILLES[zone] && VILLES[zone].region ? VILLES[zone] : null;
@@ -3034,9 +3040,22 @@ async function chargerCarte(force){
     try { const l = await rpc('derniers_signalements_v2', {p_zone:''}); if (Array.isArray(l)) fil = l; } catch(er){}
     if (fil == null) try { const l = await rpc('derniers_signalements', {p_zone:''}); fil = Array.isArray(l) ? l : []; } catch(er){}
   }
-  carte = {...carte, z, fil, t:new Date(), charge:false};
+  carte = {...carte, z, fil, t:new Date(), secours:secours.length ? Math.min(...secours) : 0, charge:false};
   rendreCarte();
 }
+/* Copie du programme du jour, région par région, pour les heures où le site d'ENEO ne répond pas. */
+const cleProg = id => 'ac-prog-' + id;
+function garderProg(id, data){
+  const auj = maintenant().slice(0,10);
+  try { localStorage.setItem(cleProg(id), JSON.stringify({t:Date.now(), jour:auj, data:data.filter(x => x.date === auj)})); } catch(e){}
+}
+function progSecours(id){
+  try { const c = JSON.parse(localStorage.getItem(cleProg(id))); if (c && c.jour === maintenant().slice(0,10) && Array.isArray(c.data)) return c; } catch(e){}
+  return null;
+}
+/* Tout le programme officiel manque (site d'ENEO injoignable et aucune copie du jour). */
+const carteKo = () => { const z = Object.values(carte.z); return !!carte.t && z.length > 0 && z.every(e => e.err); };
+const heureCourte = t => new Date(t).toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'});
 const etatCarte = e => !e ? 'inc' : e.sig.some(s => s.coupes >= SEUIL_SIG) ? 'off' : e.sig.some(s => s.instables >= SEUIL_SIG) ? 'inst' : e.prog.length ? 'prog' : e.err ? 'inc' : 'on';
 const nbCarte = e => { const s = etatCarte(e); return s === 'off' ? e.sig.filter(x => x.coupes >= SEUIL_SIG).length : s === 'inst' ? e.sig.filter(x => x.instables >= SEUIL_SIG).length : s === 'prog' ? e.prog.length : 0; };
 function rendreCarte(){
@@ -3044,6 +3063,8 @@ function rendreCarte(){
   $('k-maj').textContent = carte.charge ? B('Chargement…', 'Loading…') : pret ? B('Actualiser la carte', 'Refresh the map') : B('Afficher la carte', 'Show the map');
   $('k-maj').disabled = carte.charge;
   $('k-etat').textContent = carte.charge && !pret ? B('Lecture du programme officiel de tout le pays…', 'Reading the official schedule for the whole country…')
+    : pret && carteKo() ? B("Le site d'ENEO (alert.eneo.cm), d'où vient le programme officiel des coupures, ne répond pas en ce moment : ce n'est pas une panne de l'appli. Les coupures signalées par les habitants restent affichées. Touchez « Actualiser la carte » plus tard.", "ENEO's website (alert.eneo.cm), where the official outage schedule comes from, is not responding right now: this is not an app fault. Outages reported by residents are still shown. Tap “Refresh the map” later.")
+    : pret && carte.secours ? B("Le site d'ENEO ne répond pas : la carte montre le programme officiel lu sur ce téléphone aujourd'hui à ", "ENEO's website is not responding: the map shows the official schedule read on this phone today at ") + heureCourte(carte.secours) + B('. Il a pu changer depuis.', '. It may have changed since.')
     : pret ? B('Situation à ', 'Situation at ') + carte.t.toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'}) + B('. Touchez un point pour le détail.', '. Tap a dot for details.')
     : B('La carte lit le programme de tout le pays (environ 1 Mo de données). Elle se chargera ensuite à chaque ouverture.', 'The map reads the schedule for the whole country (about 1 MB of data). It will then load at each opening.');
   $('k-leg').hidden = $('k-zones').hidden = !pret;
@@ -3069,7 +3090,7 @@ function rendreCarte(){
   if (inst.length) t += `<div class="tip${inst.some(s => s.instables >= SEUIL_SIG) ? ' w' : ''}"><b>⚡ ${B('Courant instable', 'Unstable power')}</b> : ${inst.map(s => esc(s.libelle) + ' (' + s.instables + ')').join(', ')}${inst.some(s => s.instables < SEUIL_SIG) ? ' · ' + B('moins de 3 signalements : à confirmer', 'fewer than 3 reports: to be confirmed') : ''}.</div>`;
   if (e.prog.length) t += `<div class="tip w"><b>${B(`Coupure programmée en cours dans ${e.prog.length} lieu(x)`, `Scheduled outage in progress in ${e.prog.length} place(s)`)}</b> : ${e.prog.slice(0, max).map(p => esc(p.nom.toUpperCase()) + ' <span class="mut">' + esc(p.deb) + '–' + esc(p.fin) + '</span>').join(', ')}${e.prog.length > max ? B(` et ${e.prog.length - max} autres`, ` and ${e.prog.length - max} more`) : ''}.</div>`;
   if (att.length) t += `<div class="tip">${B('Signalements à confirmer', 'Reports to be confirmed')} : ${att.map(s => esc(s.libelle) + ' (' + s.coupes + ')').join(', ')}.</div>`;
-  if (e.err) t += `<div class="tip w">${B('Programme officiel indisponible pour cette zone.', 'Official schedule unavailable for this area.')}</div>`;
+  if (e.err) t += `<div class="tip w">${B("Programme officiel indisponible : le site d'ENEO ne répond pas pour le moment.", "Official schedule unavailable: ENEO's website is not responding right now.")}</div>`;
   else if (!e.prog.length && !conf.length) t += `<div class="tip">${B('Aucune coupure programmée en ce moment.', 'No outage scheduled right now.')}</div>`;
   if (e.avenir) t += `<p class="mut">${B(`${e.avenir} autre(s) lieu(x) concerné(s) plus tard aujourd'hui.`, `${e.avenir} more place(s) affected later today.`)}</p>`;
   if (VILLES[carte.sel]) t += `<button class="sec" data-ville="${carte.sel}">🔍 ${B('Voir les quartiers sur la carte', 'See the neighbourhoods on the map')}</button>`;
@@ -3170,7 +3191,7 @@ function rendreVille(){
     if (att.length) t += `<div class="tip">${B(`${att[0].coupes} signalement(s) de coupure, à confirmer.`, `${att[0].coupes} outage report(s), to be confirmed.`)}</div>`;
     if (!s.prog.length && !s.tard.length && !s.sig.length) t += `<div class="tip">${B("Rien d'annoncé ni signalé pour ce lieu aujourd'hui.", 'Nothing announced or reported for this place today.')}</div>`;
   }
-  if (e.err) t += `<div class="tip w">${B('Programme officiel indisponible pour cette zone.', 'Official schedule unavailable for this area.')}</div>`;
+  if (e.err) t += `<div class="tip w">${B("Programme officiel indisponible : le site d'ENEO ne répond pas pour le moment.", "Official schedule unavailable: ENEO's website is not responding right now.")}</div>`;
   if (hors.length) t += `<p class="mut">${B(`${hors.length} lieu(x) en coupure programmée non situé(s) sur la carte`, `${hors.length} place(s) with a scheduled outage not located on the map`)} : ${hors.slice(0, 40).map(n => esc(n.toUpperCase())).join(', ')}${hors.length > 40 ? '…' : ''}.</p>`;
   t += `<p class="mut">${B('Positions approximatives', 'Approximate positions')} © OpenStreetMap.</p>`;
   $('k-det').innerHTML = t;
@@ -6817,7 +6838,7 @@ function nuageInit(){
 }
 
 $('r-dt').value = $('v-dt').value = maintenant();
-const VERSION = '60.4 — ' + B('22 déc. 2026', '22 Dec 2026')  /* à changer avec le CACHE de sw.js */;
+const VERSION = '60.5 — ' + B('22 déc. 2026', '22 Dec 2026')  /* à changer avec le CACHE de sw.js */;
 $('version').textContent = $('version2').textContent = B("Version de l'application : ", 'App version: ') + VERSION;
 /* Une seule ligne par identifiant et par jour. Les étapes s'ajoutent à la ligne du jour.
    Le serveur existant continue de recevoir les visites sans dépendre de la migration v60. */
